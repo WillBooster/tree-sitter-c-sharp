@@ -535,10 +535,13 @@ module.exports = grammar({
     enum_member_declaration_list: ($) =>
       seq(
         '{',
-        commaSep(
-          choice($.enum_member_declaration, alias(sym('preproc_if_in_enum_member_declaration'), sym('preproc_if')))
+        repeat(
+          choice(
+            seq($.enum_member_declaration, ','),
+            seq(alias(sym('preproc_if_in_enum_member_declaration'), sym('preproc_if')), optional(','))
+          )
         ),
-        optional(','),
+        optional($.enum_member_declaration),
         '}'
       ),
 
@@ -2687,7 +2690,12 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => choice($._top_level_item_no_statement, $.statement)),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false),
-    ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
+    ...preprocIf(
+      '_in_enum_member_declaration',
+      ($) => seq(commaSep1($.enum_member_declaration), optional(',')),
+      0,
+      false
+    ),
     ...preprocIf('_in_attribute_list', ($) => $.attribute_list, -1, false),
 
     preproc_arg: ($) =>
