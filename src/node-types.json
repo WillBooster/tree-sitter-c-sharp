@@ -635,6 +635,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         }
@@ -2593,6 +2597,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         }
@@ -2672,6 +2680,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -2873,6 +2885,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -3308,6 +3324,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         }
@@ -3328,6 +3348,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -3618,6 +3642,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -4242,6 +4270,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -4874,6 +4906,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         },
@@ -5180,6 +5216,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         },
@@ -5249,6 +5289,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -5635,6 +5679,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -6335,6 +6383,10 @@
           "named": true
         },
         {
+          "type": "modifier",
+          "named": true
+        },
+        {
           "type": "statement",
           "named": true
         },
@@ -6412,6 +6464,10 @@
         },
         {
           "type": "method_signature",
+          "named": true
+        },
+        {
+          "type": "modifier",
           "named": true
         },
         {
@@ -6569,6 +6625,10 @@
         },
         {
           "type": "method_signature",
+          "named": true
+        },
+        {
+          "type": "modifier",
           "named": true
         },
         {
@@ -6812,6 +6872,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {

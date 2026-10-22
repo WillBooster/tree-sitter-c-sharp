@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | 'attribute_list' | 'declaration' | 'enum_member_declaration' | 'expression' | 'method_signature' | 'statement'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | 'attribute_list' | 'declaration' | 'enum_member_declaration' | 'expression' | 'method_signature' | 'modifier' | 'statement'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -143,6 +143,17 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [sym('preproc_elif'), sym('preproc_elif_in_modifiers')],
+    [$._modifier, sym('preproc_else_in_modifiers')],
+    [$._modifier, sym('preproc_if_in_modifiers')],
+    [sym('preproc_else'), sym('preproc_else_in_modifiers')],
+    [sym('preproc_if'), sym('preproc_if_in_modifiers')],
+    [sym('preproc_elif_in_top_level'), sym('preproc_elif_in_modifiers')],
+    [$._modifier, $.local_declaration_statement, sym('preproc_else_in_modifiers')],
+    [$._modifier, $.local_declaration_statement, sym('preproc_if_in_modifiers')],
+    [sym('preproc_else_in_top_level'), sym('preproc_else_in_modifiers')],
+    [sym('preproc_if_in_top_level'), sym('preproc_if_in_modifiers')],
+    [$._modifier, $.local_declaration_statement],
     [
       $._pattern_primary_expression,
       $._primary_no_conditional_access_expression,
@@ -494,7 +505,7 @@ module.exports = grammar({
     _class_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'class',
         field('name', $.identifier),
         optional($.type_parameter_list),
@@ -508,7 +519,7 @@ module.exports = grammar({
     _struct_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
         field('name', $.identifier),
@@ -527,7 +538,7 @@ module.exports = grammar({
     _enum_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'enum',
         field('name', $.identifier),
         optional($._enum_base_clause)
@@ -551,7 +562,7 @@ module.exports = grammar({
     _interface_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'interface',
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
@@ -565,7 +576,7 @@ module.exports = grammar({
     _delegate_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'delegate',
         field('type', $.type),
         field('name', $.identifier),
@@ -578,7 +589,7 @@ module.exports = grammar({
     _record_declaration_initializer: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'record',
         optional(choice('class', 'struct')),
         field('name', $.identifier),
@@ -590,6 +601,8 @@ module.exports = grammar({
 
     _declaration_list_body: ($) =>
       choice(seq(field('body', $.declaration_list), sym('_optional_semi')), statementEnd()),
+
+    _modifier: ($) => choice($.modifier, alias(sym('preproc_if_in_modifiers'), sym('preproc_if'))),
 
     modifier: () =>
       prec.right(
@@ -729,7 +742,7 @@ module.exports = grammar({
     operator_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'operator',
@@ -780,7 +793,7 @@ module.exports = grammar({
     conversion_operator_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         choice('implicit', 'explicit'),
         repeat1(choice($.explicit_interface_specifier, 'operator', 'checked')),
         field('type', $.type),
@@ -848,7 +861,7 @@ module.exports = grammar({
       choice($.method_declaration, $.conditional_method_declaration, $.property_declaration, $.operator_declaration),
 
     field_declaration: ($) =>
-      seq(repeat($._attribute_list), repeat($.modifier), $.variable_declaration, statementEnd()),
+      seq(repeat($._attribute_list), repeat($._modifier), $.variable_declaration, statementEnd()),
 
     constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
 
@@ -856,8 +869,8 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         choice(
-          repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
+          repeat($._modifier),
+          prec.dynamic(1, seq(repeat($._modifier), alias('partial', $.modifier), repeat($._modifier)))
         ),
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -884,7 +897,7 @@ module.exports = grammar({
     _method_signature: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
@@ -896,7 +909,7 @@ module.exports = grammar({
     event_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -907,7 +920,7 @@ module.exports = grammar({
     event_field_declaration: ($) =>
       prec.dynamic(
         1,
-        seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
+        seq(repeat($._attribute_list), repeat($._modifier), 'event', $.variable_declaration, statementEnd())
       ),
 
     accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
@@ -915,7 +928,7 @@ module.exports = grammar({
     accessor_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
         $._function_body
       ),
@@ -923,7 +936,7 @@ module.exports = grammar({
     indexer_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
@@ -936,7 +949,7 @@ module.exports = grammar({
     property_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
@@ -1476,7 +1489,7 @@ module.exports = grammar({
     _local_function_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        repeat($._modifier),
         field('type', $.type),
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
@@ -2701,6 +2714,7 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => choice($._top_level_item_no_statement, $.statement)),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...preprocIf('_in_modifiers', ($) => repeat1($.modifier), 0, false),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
     ...preprocIf('_in_attribute_list', ($) => $.attribute_list, -1, false),
 

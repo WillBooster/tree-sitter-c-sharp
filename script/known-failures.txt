@@ -29,7 +29,6 @@ examples/Newtonsoft.Json/Src/Newtonsoft.Json/Linq/JsonPath/QueryExpression.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Schema/JsonSchemaGenerator.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Schema/JsonSchemaNode.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/DefaultContractResolver.cs
-examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/DefaultSerializationBinder.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/JsonArrayContract.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/JsonDictionaryContract.cs
 examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/JsonPrimitiveContract.cs
@@ -47,7 +46,6 @@ examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitT
 examples/nunit/src/NUnitFramework/framework/Internal/DisposeHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/ExceptionHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/OSPlatform.cs
-examples/nunit/src/NUnitFramework/framework/Internal/OverloadResolutionPriorityAttribute.cs
 examples/nunit/src/NUnitFramework/framework/Internal/Reflect.cs
 examples/nunit/src/NUnitFramework/nunitlite.tests/MakeRunSettingsTests.cs
 examples/nunit/src/NUnitFramework/testdata/TestCaseAttributeFixture.cs

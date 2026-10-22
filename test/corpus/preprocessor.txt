@@ -412,3 +412,46 @@ class Following {}
   (class_declaration
     name: (identifier)
     body: (declaration_list)))
+
+================================================================================
+Modifiers inside conditional directives
+================================================================================
+
+class C {
+  public
+#if X
+  override
+#endif
+  void M() {}
+}
+#if X
+public
+#else
+internal
+#endif
+sealed class D {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        (preproc_if
+          condition: (identifier)
+          (modifier))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block))))
+  (class_declaration
+    (preproc_if
+      condition: (identifier)
+      (modifier)
+      alternative: (preproc_else
+        (modifier)))
+    (modifier)
+    name: (identifier)
+    body: (declaration_list)))
