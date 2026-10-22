@@ -238,6 +238,39 @@ class A {}
     (integer_literal)))
 
 ================================================================================
+Malformed warning and checksum pragmas
+================================================================================
+
+#pragma warning suppress 1
+#pragma warning
+#pragma warning disable 1;2
+#pragma warning restore 1,
+#pragma checksum "file.cs" "{406EA660-64CF-4C82-B6F0-42D48172A799}"
+#pragma warning disable 1, CS2 // comment
+class A {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
+    (identifier)
+    (comment))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
 Endregion directive at the end of input without a line break
 ================================================================================
 

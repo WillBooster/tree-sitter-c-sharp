@@ -15,6 +15,7 @@
         "src/identifierCharacters.h",
         "src/nullableRank.h",
         "src/nullableTypes.h",
+        "src/pragmaDirectives.h",
         "src/questionContext.h",
         "src/questionLiterals.h",
         "src/tree_sitter/alloc.h",
