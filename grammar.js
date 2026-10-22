@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | 'attribute_list' | 'declaration' | 'enum_member_declaration' | 'expression' | 'method_signature' | 'statement'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | 'attribute_list' | 'catch_clause' | 'catch_filter_clause' | 'declaration' | 'enum_member_declaration' | 'expression' | 'method_signature' | 'statement'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -143,6 +143,7 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [$.try_statement],
     [
       $._pattern_primary_expression,
       $._primary_no_conditional_access_expression,
@@ -1410,10 +1411,26 @@ module.exports = grammar({
 
     throw_statement: ($) => seq('throw', optional($.expression), statementEnd()),
 
-    try_statement: ($) => seq('try', field('body', $.block), repeat($.catch_clause), optional($.finally_clause)),
+    try_statement: ($) =>
+      seq(
+        'try',
+        field('body', $.block),
+        repeat(choice($.catch_clause, alias(sym('preproc_if_in_catch_clauses'), sym('preproc_if')))),
+        optional($.finally_clause)
+      ),
 
     catch_clause: ($) =>
-      seq('catch', repeat(choice($.catch_declaration, $.catch_filter_clause)), field('body', $.block)),
+      seq(
+        'catch',
+        repeat(
+          choice(
+            $.catch_declaration,
+            $.catch_filter_clause,
+            alias(sym('preproc_if_in_catch_filter'), sym('preproc_if'))
+          )
+        ),
+        field('body', $.block)
+      ),
 
     catch_declaration: ($) => seq('(', field('type', $.type), optional(field('name', $.identifier)), ')'),
 
@@ -2701,6 +2718,8 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => choice($._top_level_item_no_statement, $.statement)),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...preprocIf('_in_catch_clauses', ($) => $.catch_clause),
+    ...preprocIf('_in_catch_filter', ($) => $.catch_filter_clause, 0, false),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
     ...preprocIf('_in_attribute_list', ($) => $.attribute_list, -1, false),
 

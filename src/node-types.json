@@ -1887,6 +1887,10 @@
         {
           "type": "catch_filter_clause",
           "named": true
+        },
+        {
+          "type": "preproc_if",
+          "named": true
         }
       ]
     }
@@ -6307,6 +6311,14 @@
           "named": true
         },
         {
+          "type": "catch_clause",
+          "named": true
+        },
+        {
+          "type": "catch_filter_clause",
+          "named": true
+        },
+        {
           "type": "declaration",
           "named": true
         },
@@ -6384,6 +6396,14 @@
         },
         {
           "type": "base_list",
+          "named": true
+        },
+        {
+          "type": "catch_clause",
+          "named": true
+        },
+        {
+          "type": "catch_filter_clause",
           "named": true
         },
         {
@@ -6541,6 +6561,14 @@
         },
         {
           "type": "base_list",
+          "named": true
+        },
+        {
+          "type": "catch_clause",
+          "named": true
+        },
+        {
+          "type": "catch_filter_clause",
           "named": true
         },
         {
@@ -7675,6 +7703,10 @@
         },
         {
           "type": "finally_clause",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         }
       ]
