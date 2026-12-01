@@ -3000,15 +3000,8 @@ module.exports = grammar({
         '"',
         repeat(
           choice(
-            $.string_literal_content,
-            sym('_file_directive_literal_context'),
-            alias(token.immediate(prec(-1, '\\')), $.string_literal_content),
-            alias(
-              token.immediate(
-                choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'\\?0]/)
-              ),
-              $.escape_sequence
-            )
+            alias(token.immediate(prec(1, /[^"\r\n\u0085\u2028\u2029]+/)), $.string_literal_content),
+            sym('_file_directive_literal_context')
           )
         ),
         token.immediate('"')
@@ -3282,6 +3275,7 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  * @param {'ordinary' | 'required' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
+// code-gauge-allow functionCognitiveComplexity -- Keep directive, content, and alternative line rules together so callers can see which boundaries each option controls.
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
   /** @param {'if' | 'elif' | 'else' | 'endif'} command */
   function directive(command) {

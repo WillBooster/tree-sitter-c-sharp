@@ -27393,8 +27393,16 @@
             "name": "_directive_newline"
           },
           {
-            "type": "SYMBOL",
-            "name": "_constructor_initializer"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_constructor_initializer"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           },
           {
             "type": "FIELD",
@@ -27459,8 +27467,16 @@
             "value": "#else"
           },
           {
-            "type": "SYMBOL",
-            "name": "_constructor_initializer"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_constructor_initializer"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
@@ -27493,8 +27509,16 @@
             "name": "_directive_newline"
           },
           {
-            "type": "SYMBOL",
-            "name": "_constructor_initializer"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_constructor_initializer"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           },
           {
             "type": "FIELD",
@@ -33322,23 +33346,15 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "string_literal_content"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_file_directive_literal_context"
-              },
-              {
                 "type": "ALIAS",
                 "content": {
                   "type": "IMMEDIATE_TOKEN",
                   "content": {
                     "type": "PREC",
-                    "value": -1,
+                    "value": 1,
                     "content": {
-                      "type": "STRING",
-                      "value": "\\"
+                      "type": "PATTERN",
+                      "value": "[^\"\\r\\n\\u0085\\u2028\\u2029]+"
                     }
                   }
                 },
@@ -33346,33 +33362,8 @@
                 "value": "string_literal_content"
               },
               {
-                "type": "ALIAS",
-                "content": {
-                  "type": "IMMEDIATE_TOKEN",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "PATTERN",
-                        "value": "\\\\x[0-9a-fA-F]{1,4}"
-                      },
-                      {
-                        "type": "PATTERN",
-                        "value": "\\\\u[0-9a-fA-F]{4}"
-                      },
-                      {
-                        "type": "PATTERN",
-                        "value": "\\\\U[0-9a-fA-F]{8}"
-                      },
-                      {
-                        "type": "PATTERN",
-                        "value": "\\\\[abefnrtv'\\\\?0]"
-                      }
-                    ]
-                  }
-                },
-                "named": true,
-                "value": "escape_sequence"
+                "type": "SYMBOL",
+                "name": "_file_directive_literal_context"
               }
             ]
           }
