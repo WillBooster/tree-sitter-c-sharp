@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -911,13 +911,11 @@ module.exports = grammar({
         $._function_body
       ),
 
-    method_declaration: ($) => seq($._method_header, $._generic_function_body),
+    method_declaration: ($) => seq($._method_header, $._generic_method_body),
 
-    _generic_function_body: ($) =>
-      seq(
-        repeat($._method_constraint),
-        choice($._function_body, field('body', alias(sym('preproc_if_in_method_body'), sym('preproc_if'))))
-      ),
+    _generic_method_body: ($) => constrainedFunctionBody($, 'preproc_if_in_method_body'),
+
+    _generic_function_body: ($) => constrainedFunctionBody($, 'preproc_if_in_local_function_body'),
 
     _method_constraint: ($) =>
       choice($.type_parameter_constraints_clause, alias(sym('preproc_if_in_method_constraints'), sym('preproc_if'))),
@@ -2833,8 +2831,9 @@ module.exports = grammar({
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
     ...preprocIf('_in_method_constraints', ($) => $._method_constraint),
-    ...preprocIf('_in_method_body', ($) => $._generic_function_body, 0, false, true),
-    ...preprocIf('_in_return_tail', ($) => $._return_tail, 0, false, true),
+    ...preprocIf('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration)), 0, false, true),
+    ...preprocIf('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), 0, false, true),
+    ...preprocIf('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), 0, false, true),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -3291,6 +3290,17 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
         conditionalDirective('elif', $, contentRule($), field('alternative', optional(alternativeBlock())))
       ),
   };
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint' | '_function_body'>} $
+ * @param {string} directive
+ */
+function constrainedFunctionBody($, directive) {
+  return seq(
+    repeat($._method_constraint),
+    choice($._function_body, field('body', alias(sym(directive), sym('preproc_if'))))
+  );
 }
 
 /**

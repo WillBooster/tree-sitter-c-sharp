@@ -1171,6 +1171,7 @@ class C {
     where T : INumber<T>
 #if FAST
     => T.CreateChecked(item);
+  void AfterFast() {}
 #else
   {
     return T.CreateChecked(item);
@@ -1236,6 +1237,11 @@ class C {
                   arguments: (argument_list
                     (argument
                       (identifier)))))
+              (method_declaration
+                returns: (predefined_type)
+                name: (identifier)
+                parameters: (parameter_list)
+                body: (block))
               alternative: (preproc_else
                 body: (block
                   (return_statement
@@ -1298,16 +1304,18 @@ Conditional return alternatives carry their semicolons
 
 class C {
   int Read(bool ready, bool expired) {
-    return ready ? 0 : expired ? -1 :
+    if (ready) return expired ? -1 : ready ? 0 :
 #if DEBUG
 #if TRACE
       ReadTraced();
+      Report();
 #else
       ReadSlow();
 #endif
 #else
       ReadFast();
 #endif
+    return 0;
   }
   int Plain(bool ready) {
     return ready ? 0 : 1;
@@ -1331,29 +1339,37 @@ class C {
             type: (predefined_type)
             name: (identifier)))
         body: (block
-          (return_statement
-            (conditional_expression
-              condition: (identifier)
-              consequence: (integer_literal)
-              alternative: (conditional_expression
+          (if_statement
+            condition: (identifier)
+            consequence: (return_statement
+              (conditional_expression
                 condition: (identifier)
                 consequence: (prefix_unary_expression
                   (integer_literal))
-                alternative: (preproc_if
+                alternative: (conditional_expression
                   condition: (identifier)
-                  (preproc_if
+                  consequence: (integer_literal)
+                  alternative: (preproc_if
                     condition: (identifier)
-                    (invocation_expression
-                      function: (identifier)
-                      arguments: (argument_list))
+                    (preproc_if
+                      condition: (identifier)
+                      (invocation_expression
+                        function: (identifier)
+                        arguments: (argument_list))
+                      (expression_statement
+                        (invocation_expression
+                          function: (identifier)
+                          arguments: (argument_list)))
+                      alternative: (preproc_else
+                        (invocation_expression
+                          function: (identifier)
+                          arguments: (argument_list))))
                     alternative: (preproc_else
                       (invocation_expression
                         function: (identifier)
-                        arguments: (argument_list))))
-                  alternative: (preproc_else
-                    (invocation_expression
-                      function: (identifier)
-                      arguments: (argument_list)))))))))
+                        arguments: (argument_list))))))))
+          (return_statement
+            (integer_literal))))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
