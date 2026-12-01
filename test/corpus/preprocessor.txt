@@ -1156,3 +1156,52 @@ case 2: break;
               (constant_pattern
                 (integer_literal))
               (break_statement))))))))
+
+================================================================================
+Multiple attribute lists inside conditional directives
+================================================================================
+
+class C {
+  [A]
+#if X
+  [B]
+  [C]
+#elif Y
+  [D]
+#else
+#endif
+  [E]
+  void M() {}
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (attribute_list
+          (attribute
+            name: (identifier)))
+        (preproc_if_in_attribute_list
+          condition: (identifier)
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          alternative: (preproc_elif
+            condition: (identifier)
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            alternative: (preproc_else)))
+        (attribute_list
+          (attribute
+            name: (identifier)))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))

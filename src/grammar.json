@@ -30585,8 +30585,11 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "attribute_list"
+                "type": "REPEAT1",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
               },
               {
                 "type": "BLANK"
@@ -30659,8 +30662,11 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "attribute_list"
+                "type": "REPEAT1",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
               },
               {
                 "type": "BLANK"
@@ -30701,8 +30707,11 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "attribute_list"
+                "type": "REPEAT1",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
               },
               {
                 "type": "BLANK"
@@ -32375,6 +32384,14 @@
     }
   ],
   "conflicts": [
+    [
+      "_attribute_list",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_attribute_list",
+      "preproc_else_in_attribute_list"
+    ],
     [
       "_stackalloc_array_type",
       "array_type"
