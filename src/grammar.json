@@ -27091,6 +27091,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -27217,6 +27224,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -27314,6 +27328,13 @@
                   {
                     "type": "SEQ",
                     "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
                       {
                         "type": "ALIAS",
                         "content": {
@@ -27454,6 +27475,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -27580,6 +27608,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -27677,6 +27712,13 @@
                   {
                     "type": "SEQ",
                     "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
                       {
                         "type": "ALIAS",
                         "content": {
@@ -28414,6 +28456,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -28540,6 +28589,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -28637,6 +28693,13 @@
                   {
                     "type": "SEQ",
                     "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
                       {
                         "type": "ALIAS",
                         "content": {
@@ -28777,6 +28840,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -28903,6 +28973,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -29000,6 +29077,13 @@
                   {
                     "type": "SEQ",
                     "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_conditional_trivia"
+                        }
+                      },
                       {
                         "type": "ALIAS",
                         "content": {
@@ -29140,6 +29224,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -29266,6 +29357,13 @@
                     "type": "SEQ",
                     "members": [
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
+                      {
                         "type": "ALIAS",
                         "content": {
                           "type": "SYMBOL",
@@ -29363,6 +29461,13 @@
                   {
                     "type": "SEQ",
                     "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_method_constraint"
+                        }
+                      },
                       {
                         "type": "ALIAS",
                         "content": {
@@ -35094,17 +35199,16 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "preproc_arg"
-            },
-            {
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "_file_directive_argument"
+                "name": "_preprocessor_error_arg"
               },
               "named": true,
               "value": "preproc_arg"
+            },
+            {
+              "type": "BLANK"
             }
           ]
         },
@@ -35129,15 +35233,8 @@
         {
           "type": "ALIAS",
           "content": {
-            "type": "TOKEN",
-            "content": {
-              "type": "PREC",
-              "value": 1,
-              "content": {
-                "type": "PATTERN",
-                "value": "#[ \\t]*error"
-              }
-            }
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_error"
           },
           "named": false,
           "value": "#error"
@@ -35146,17 +35243,16 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "preproc_arg"
-            },
-            {
               "type": "ALIAS",
               "content": {
                 "type": "SYMBOL",
-                "name": "_file_directive_argument"
+                "name": "_preprocessor_error_arg"
               },
               "named": true,
               "value": "preproc_arg"
+            },
+            {
+              "type": "BLANK"
             }
           ]
         },
@@ -37168,6 +37264,14 @@
     {
       "type": "SYMBOL",
       "name": "_preprocessor_branch_end"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preprocessor_branch_error"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preprocessor_error_arg"
     },
     {
       "type": "SYMBOL",

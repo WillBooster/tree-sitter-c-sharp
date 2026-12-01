@@ -240,3 +240,38 @@ test('does not transfer a directive line start to a later token', () => {
     parser.delete();
   }
 });
+
+test('keeps error-only member branches after conditional trivia', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const [directive, hasError] of [
+      ['#error', false],
+      ['#error // Unsupported', false],
+      ['#errorCode', true],
+    ] as const) {
+      const tree = parser.parse(`class C {
+  void M()
+#if ENABLED
+  {}
+#else
+#if TRACE
+#pragma warning disable CS0162
+#endif
+${directive}
+#endif
+}`)!;
+      try {
+        expect(tree.rootNode.hasError).toBe(hasError);
+        if (!hasError) {
+          const method = tree.rootNode.descendantsOfType('method_declaration')[0];
+          const alternative = method?.childForFieldName('body')?.childForFieldName('alternative');
+          expect(alternative?.descendantsOfType('preproc_error').map((node) => node.text.trim())).toEqual([directive]);
+        }
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

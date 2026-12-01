@@ -66,6 +66,8 @@ enum TokenType {
     PREPROCESSOR_LINE_ENDIF,
     PREPROCESSOR_LINE_CONTEXT_IF,
     PREPROCESSOR_BRANCH_END,
+    PREPROCESSOR_BRANCH_ERROR,
+    PREPROCESSOR_ERROR_ARG,
     CONDITIONAL_CONSEQUENCE_START,
     EXPRESSION_GENERIC_START,
     STACKALLOC_CONTEXT,
@@ -600,6 +602,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (is_space_but_line_feed(lexer->lookahead) && !is_line_terminator(lexer->lookahead)) advance(lexer);
         if (lexer->lookahead == '#') return scan_file_directive_prefix(lexer) && scan_preproc_arg(lexer, false, FILE_DIRECTIVE_PREPROC_ARG);
     }
+    if (valid_symbols[PREPROCESSOR_ERROR_ARG] && scan_preprocessor_error_arg(lexer)) return true;
     if (valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE]) {
         while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
         if (is_line_terminator(lexer->lookahead)) {

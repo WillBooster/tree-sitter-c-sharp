@@ -24,7 +24,7 @@ static QuestionScanResult scan_line_bound_directive(
 ) {
     if (valid_symbols[PREPROCESSOR_LINE_CONTEXT_IF] || valid_symbols[PREPROCESSOR_LINE_ELIF] ||
         valid_symbols[PREPROCESSOR_LINE_ELSE] || valid_symbols[PREPROCESSOR_LINE_ENDIF] ||
-        valid_symbols[PREPROCESSOR_BRANCH_END]) {
+        valid_symbols[PREPROCESSOR_BRANCH_END] || valid_symbols[PREPROCESSOR_BRANCH_ERROR]) {
         QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, directive_byte);
         if (directive == QUESTION_MATCHED && lexer->result_symbol == PREPROCESSOR_BRANCH_END) {
             TSLexerPosition end;
@@ -86,6 +86,18 @@ static QuestionScanResult scan_preprocessor_line_directive(
     return scan_conditional_directive_word(lexer, valid_symbols);
 }
 
+static const struct {
+    enum TokenType symbol;
+    enum TokenType context;
+    const char *name;
+} LineBoundDirectives[] = {
+    {PREPROCESSOR_LINE_IF, PREPROCESSOR_LINE_CONTEXT_IF, "if"},
+    {PREPROCESSOR_LINE_ELIF, PREPROCESSOR_LINE_ELIF, "elif"},
+    {PREPROCESSOR_LINE_ELSE, PREPROCESSOR_LINE_ELSE, "else"},
+    {PREPROCESSOR_LINE_ENDIF, PREPROCESSOR_LINE_ENDIF, "endif"},
+    {PREPROCESSOR_BRANCH_ERROR, PREPROCESSOR_BRANCH_ERROR, "error"},
+};
+
 static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols) {
     char word[5];
     unsigned size = 0;
@@ -105,20 +117,10 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         lexer->result_symbol = IF_ALTERNATIVE_DIRECTIVE;
         return QUESTION_MATCHED;
     }
-    static const struct {
-        enum TokenType symbol;
-        enum TokenType context;
-        const char *name;
-    } directives[] = {
-        {PREPROCESSOR_LINE_IF, PREPROCESSOR_LINE_CONTEXT_IF, "if"},
-        {PREPROCESSOR_LINE_ELIF, PREPROCESSOR_LINE_ELIF, "elif"},
-        {PREPROCESSOR_LINE_ELSE, PREPROCESSOR_LINE_ELSE, "else"},
-        {PREPROCESSOR_LINE_ENDIF, PREPROCESSOR_LINE_ENDIF, "endif"},
-    };
-    for (unsigned i = 0; i < sizeof(directives) / sizeof(directives[0]); i++) {
-        enum TokenType symbol = directives[i].symbol;
-        if (!valid_symbols[symbol] || !valid_symbols[directives[i].context] ||
-            !buf_equals(word, size, directives[i].name)) continue;
+    for (unsigned i = 0; i < sizeof(LineBoundDirectives) / sizeof(LineBoundDirectives[0]); i++) {
+        enum TokenType symbol = LineBoundDirectives[i].symbol;
+        if (!valid_symbols[symbol] || !valid_symbols[LineBoundDirectives[i].context] ||
+            !buf_equals(word, size, LineBoundDirectives[i].name)) continue;
         lexer->mark_end_at(lexer, &delimiter_end);
         lexer->result_symbol = symbol;
         return QUESTION_MATCHED;
@@ -154,6 +156,12 @@ static bool scan_conditional_condition_line(TSLexer *lexer) {
         advance(lexer);
     }
     return is_line_terminator(lexer->lookahead);
+}
+
+static bool scan_preprocessor_error_arg(TSLexer *lexer) {
+    while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
+    return !at_eof(lexer) && !is_line_terminator(lexer->lookahead) &&
+        scan_preproc_arg(lexer, true, PREPROCESSOR_ERROR_ARG);
 }
 
 static bool can_scan_file_directive(const bool *valid_symbols) {

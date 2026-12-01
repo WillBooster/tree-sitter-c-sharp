@@ -386,6 +386,8 @@ module.exports = grammar({
     sym('_preprocessor_line_endif'),
     sym('_preprocessor_line_context_if'),
     sym('_preprocessor_branch_end'),
+    sym('_preprocessor_branch_error'),
+    sym('_preprocessor_error_arg'),
     sym('_conditional_consequence_start'),
     sym('_expression_generic_start'),
     sym('_stackalloc_context'),
@@ -2866,8 +2868,12 @@ module.exports = grammar({
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
     ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, { repeated: true }),
-    ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
-    ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
+    ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration)), {
+      beforeError: repeatedMethodConstraints,
+    }),
+    ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration)), {
+      beforeError: repeatedConditionalTrivia,
+    }),
     ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, { repeated: true }),
     ...preprocIfWithContent(
       '_in_constructor_initializer',
@@ -2875,11 +2881,17 @@ module.exports = grammar({
       ($) => $._conditional_trivia,
       'required'
     ),
-    ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration))),
-    ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration))),
-    ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),
+    ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration)), {
+      beforeError: repeatedConditionalTrivia,
+    }),
+    ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration)), {
+      beforeError: repeatedConditionalTrivia,
+    }),
+    ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), {
+      beforeError: repeatedMethodConstraints,
+    }),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
-      prefix: ($) => repeat($._conditional_trivia),
+      prefix: repeatedConditionalTrivia,
     }),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
@@ -3056,7 +3068,7 @@ module.exports = grammar({
       ),
 
     preproc_error: ($) => preprocError($, preprocessor('error')),
-    _preproc_branch_error: ($) => preprocError($, alias(token(prec(1, /#[ \t]*error/)), '#error')),
+    _preproc_branch_error: ($) => preprocError($, alias(sym('_preprocessor_branch_error'), '#error')),
 
     preproc_warning: ($) =>
       seq(
@@ -3170,11 +3182,11 @@ function fileDirectiveArguments($, kind, separator, extraField) {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_file_directive_argument' | 'preproc_arg'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'preproc_arg'>} $
  * @param {import('@willbooster/web-tree-sitter/dsl').Rule} opening
  */
 function preprocError($, opening) {
-  return seq(opening, choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)), directiveEnd());
+  return seq(opening, optional(alias(sym('_preprocessor_error_arg'), $.preproc_arg)), directiveEnd());
 }
 
 /**
@@ -3299,16 +3311,23 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
- * @param {{repeated?: boolean, prefix?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>}} options
+ * @param {{repeated?: boolean, prefix?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>, beforeError?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>}} options
  */
-function preprocIfOnLine(suffix, content, { repeated = false, prefix } = {}) {
+function preprocIfOnLine(suffix, content, { repeated = false, prefix, beforeError } = {}) {
   /** @type {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} */
   const branch = repeated
     ? content
     : ($) =>
         seq(
           ...(prefix ? [prefix($)] : []),
-          choice(content($), seq(alias($._preproc_branch_error, $.preproc_error), optional(content($))))
+          choice(
+            content($),
+            seq(
+              ...(beforeError ? [beforeError($)] : []),
+              alias($._preproc_branch_error, $.preproc_error),
+              optional(content($))
+            )
+          )
         );
   return preprocIf(suffix, branch, 0, repeated, !repeated, 'required');
 }
@@ -3413,12 +3432,22 @@ function conditionalPreprocessor(command, lineMode) {
   return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
 }
 
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_trivia'>} $ */
+function repeatedConditionalTrivia($) {
+  return repeat($._conditional_trivia);
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint'>} $ */
+function repeatedMethodConstraints($) {
+  return repeat($._method_constraint);
+}
+
 /**
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint' | '_plain_function_body'>} $
  * @param {string} directive
  */
 function constrainedFunctionBody($, directive) {
-  return seq(repeat($._method_constraint), directiveFunctionBody($, directive));
+  return seq(repeatedMethodConstraints($), directiveFunctionBody($, directive));
 }
 
 /**
