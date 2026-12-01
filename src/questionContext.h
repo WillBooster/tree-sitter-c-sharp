@@ -594,18 +594,8 @@ static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
 
 // code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
-    if (walk->assignment.postfix && walk->root_colons > walk->assignment.consumed_colons && !walk->known_ternary && !walk->known_nullable) {
-        uint64_t remaining_colons = walk->root_colons - walk->assignment.consumed_colons;
-        bool target_access = walk->assignment.target_bracket || walk->assignment.target_member;
-        bool target_consequence = target_access && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
-        if (!walk->assignment.nested_access && !target_consequence) return remaining_colons <= walk->reserved ? 1 : 0;
-        bool nested_consequence = !walk->assignment.target_bracket && !walk->assignment.rhs_member_after_bracket &&
-            walk->assignment.nested_receivers <= 1 && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
-        if (!walk->assignment.nested_access || nested_consequence) {
-            walk->known_ternary = true;
-            return 2;
-        }
-    }
+    unsigned assignment_role;
+    if (question_assignment_postfix_role(walk, &assignment_role)) return assignment_role;
     if (walk->suffix.role) return walk->suffix.role;
     bool ambiguous_optional = (walk->reserved || walk->case_boundary) &&
         ((walk->optional > 1 && walk->prefix_ordinary) ||

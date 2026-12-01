@@ -69,11 +69,35 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     else if (walk->recording) walk->definite_ternary = walk->ordinary;
 }
 
-static bool question_assignment_nullable(TSLexer *lexer, const QuestionWalk *walk, QuestionFollowing following) {
+static bool question_assignment_postfix_role(QuestionWalk *walk, unsigned *role) {
+    const QuestionAssignment *assignment = &walk->assignment;
+    if (!assignment->postfix || walk->known_ternary || walk->known_nullable ||
+        walk->root_colons <= assignment->consumed_colons) return false;
+    uint64_t remaining = walk->root_colons - assignment->consumed_colons;
+    bool extra_colon = remaining > (uint64_t)walk->reserved + walk->case_boundary;
+    bool target_consequence = extra_colon && (assignment->target_bracket || assignment->target_member);
+    if (!assignment->nested_access && !target_consequence) {
+        *role = remaining <= walk->reserved ? 1 : 0;
+        return true;
+    }
+    bool nested_consequence = extra_colon && !assignment->target_bracket &&
+        !assignment->rhs_member_after_bracket && assignment->nested_receivers <= 1;
+    if (assignment->nested_access && !nested_consequence) return false;
+    walk->known_ternary = true;
+    *role = 2;
+    return true;
+}
+
+static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
     if (!walk->type_operand || !walk->assignment.arm_complete) return false;
     if (following.token != '[') return following.token == ':';
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     bool rank = question_skip_separators(lexer) == '[' && rank_read_as_rank(lexer);
+    if (rank) {
+        int32_t next = question_skip_separators(lexer);
+        if (next == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;
+        else rank = next == '[' || next == '?' || question_walk_proven_pattern_tail(lexer, walk, false);
+    }
     question_input_restore(walk->input, start);
     return rank;
 }
