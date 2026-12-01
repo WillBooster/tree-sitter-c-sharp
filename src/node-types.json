@@ -6459,6 +6459,10 @@
           "named": true
         },
         {
+          "type": "type",
+          "named": true
+        },
+        {
           "type": "type_declaration",
           "named": true
         }
@@ -6552,6 +6556,10 @@
         },
         {
           "type": "switch_section",
+          "named": true
+        },
+        {
+          "type": "type",
           "named": true
         },
         {
@@ -6725,6 +6733,10 @@
         },
         {
           "type": "switch_section",
+          "named": true
+        },
+        {
+          "type": "type",
           "named": true
         },
         {
@@ -8153,6 +8165,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "preproc_if",
+          "named": true
+        },
         {
           "type": "type",
           "named": true

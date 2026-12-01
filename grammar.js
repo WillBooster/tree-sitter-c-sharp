@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm' | 'type'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -645,7 +645,7 @@ module.exports = grammar({
         )
       ),
 
-    union_case_list: ($) => seq('(', commaSep1($.type), ')'),
+    union_case_list: ($) => seq('(', nonemptyConditionalList($.type, 'preproc_if_in_union'), ')'),
 
     _declaration_list_body: ($) =>
       choice(seq(field('body', $.declaration_list), sym('_optional_semi')), statementEnd()),
@@ -2885,6 +2885,11 @@ module.exports = grammar({
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...conditionalListDirective(
+      '_in_union',
+      ($) => $.type,
+      ($) => $.type
+    ),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',
@@ -3568,11 +3573,20 @@ function nullableQuestion() {
  * @param {boolean} trailingComma
  */
 function conditionalList(element, directive, trailingComma = true) {
-  const items = repeat(conditionalListItem(element, directive));
-  const conditional = alias(sym(directive), sym('preproc_if'));
   return trailingComma
-    ? seq(items, optional(element))
-    : optional(seq(items, choice(element, seq(optional(element), conditional))));
+    ? seq(repeat(conditionalListItem(element, directive)), optional(element))
+    : optional(nonemptyConditionalList(element, directive));
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} element
+ * @param {string} directive
+ */
+function nonemptyConditionalList(element, directive) {
+  return seq(
+    repeat(conditionalListItem(element, directive)),
+    choice(element, seq(optional(element), alias(sym(directive), sym('preproc_if'))))
+  );
 }
 
 /**
