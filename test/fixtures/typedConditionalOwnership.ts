@@ -1,5 +1,9 @@
 export const ownershipSamples = [
   {
+    source: 'var r = flag ? [1]?[0] = q ? [3] : b with { P=1 }[0] : z;',
+    ranges: [[[8, 12], [15, 52], [55, 56]], [[25, 26], [29, 32], [35, 49]]],
+  },
+  {
     source: 'switch(x) { case y when flag ? [1,2]?[0] = b with { P=1 }[0] : z : break; }',
     ranges: [[[24, 28], [31, 60], [63, 64]]],
   },

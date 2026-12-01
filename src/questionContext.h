@@ -218,6 +218,9 @@ typedef struct {
     bool nullable_terminator;
     bool definite_ternary;
     bool assignment_possible;
+    uint64_t assignment_ternaries;
+    uint64_t assignment_bracket_questions;
+    bool assignment_arm_complete;
     bool assignment_target_bracket;
     bool assignment_target_member;
     bool assignment_rhs_access;
@@ -745,11 +748,15 @@ static bool question_walk_root_question(TSLexer *lexer, QuestionWalk *walk) {
     }
     if (question_walk_nullable_marker(lexer, walk, following)) return true;
     walk->future_root_question = true;
-    if (!walk->root_colons && !walk->assignment_possible) {
+    if (!walk->assignment_arm_complete && !walk->assignment_possible) {
         walk->assignment_target_bracket |= following.token == '[';
         walk->assignment_target_member |= following.member;
     }
-    if (!walk->root_colons && (((walk->assignment_possible || walk->assignment_target_bracket) && following.member) ||
+    if (!walk->assignment_arm_complete && walk->assignment_possible && !following.member) {
+        if (following.token == '[') walk->assignment_bracket_questions++;
+        else walk->assignment_ternaries++;
+    }
+    if (!walk->assignment_arm_complete && (((walk->assignment_possible || walk->assignment_target_bracket) && following.member) ||
         (walk->assignment_possible && following.token == '['))) walk->assignment_rhs_access = true;
     question_walk_access_chain(walk, following);
     walk->allocation_type = false;
@@ -836,7 +843,8 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->as_operand = false;
     walk->is_name_pending = false;
     if (!comparison) {
-        walk->nested_access_assignment |= !walk->root_colons && walk->assignment_rhs_access;
+        walk->assignment_bracket_questions = 0;
+        walk->nested_access_assignment |= !walk->assignment_arm_complete && walk->assignment_rhs_access;
         if (walk->nested_access_assignment) walk->cache_shaped = false;
         walk->assignment_possible = true;
     }
@@ -948,6 +956,9 @@ static void question_walk_colon(QuestionWalk *walk) {
     if (!walk->future_root_question) walk->typed_ordinary_snapshot = false;
     walk->type_operand = false;
     walk->confirmation_operand = false;
+    if (walk->assignment_ternaries) walk->assignment_ternaries--;
+    else if (walk->assignment_bracket_questions) walk->assignment_bracket_questions--;
+    else walk->assignment_arm_complete = true;
     if (walk->root_colons < 2) walk->root_colons++;
     bool later_obligation = walk->mandatory > walk->is_reserved ||
         walk->optional > (walk->following.token == '[' ? 1u : 0u);
