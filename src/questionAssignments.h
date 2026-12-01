@@ -81,18 +81,36 @@ static bool question_assignment_postfix_role(QuestionWalk *walk, unsigned *role)
         return true;
     }
     bool nested_consequence = extra_colon && !assignment->target_bracket &&
-        !assignment->rhs_member_after_bracket && assignment->nested_receivers <= 1;
+        !assignment->rhs_member_after_bracket && (assignment->target_member || assignment->nested_receivers <= 1);
     if (assignment->nested_access && !nested_consequence) return false;
     walk->known_ternary = true;
     *role = 2;
     return true;
 }
 
+static bool question_nullable_operator(TSLexer *lexer, QuestionInput *input) {
+    if (lexer->lookahead == ':' || lexer->lookahead == '?' || lexer->lookahead == '|' || lexer->lookahead == '<' || lexer->lookahead == '>') return true;
+    if (lexer->lookahead == '&' || lexer->lookahead == '!') {
+        QuestionCheckpoint start = question_input_checkpoint(input);
+        int32_t first = lexer->lookahead;
+        advance(lexer);
+        bool binary = lexer->lookahead == (first == '!' ? '=' : first);
+        question_input_restore(input, start);
+        return binary;
+    }
+    return false;
+}
+
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
     if (!walk->type_operand || !walk->assignment.arm_complete) return false;
-    if (following.token != '[') return following.token == ':';
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
-    bool rank = question_skip_separators(lexer) == '[' && rank_read_as_rank(lexer);
+    question_skip_separators(lexer);
+    if (following.token != '[') {
+        bool binary = question_nullable_operator(lexer, walk->input);
+        question_input_restore(walk->input, start);
+        return binary;
+    }
+    bool rank = rank_read_as_rank(lexer);
     if (rank) {
         int32_t next = question_skip_separators(lexer);
         if (next == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;

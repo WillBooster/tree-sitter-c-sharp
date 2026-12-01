@@ -745,15 +745,7 @@ static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
 }
 
 static bool question_nullable_rank_pattern(TSLexer *lexer, QuestionInput *input) {
-    if (lexer->lookahead == ':' || lexer->lookahead == '?' || lexer->lookahead == '|' || lexer->lookahead == '<' || lexer->lookahead == '>') return true;
-    if (lexer->lookahead == '&' || lexer->lookahead == '!') {
-        QuestionCheckpoint start = question_input_checkpoint(input);
-        int32_t first = lexer->lookahead;
-        advance(lexer);
-        bool binary = lexer->lookahead == (first == '!' ? '=' : first);
-        question_input_restore(input, start);
-        return binary;
-    }
+    if (question_nullable_operator(lexer, input)) return true;
     if (lexer->lookahead == '{' || question_type_keyword_follower(lexer, input) || question_nullable_designation(lexer, input)) return true;
     QuestionCheckpoint start = question_input_checkpoint(input);
     QuestionIdentifier word;
