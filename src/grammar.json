@@ -3173,7 +3173,23 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "_method_signature"
+          "name": "_method_header"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_generic_function_body"
+        }
+      ]
+    },
+    "_generic_function_body": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_method_constraint"
+          }
         },
         {
           "type": "CHOICE",
@@ -3199,30 +3215,18 @@
         }
       ]
     },
-    "_conditional_method_body": {
+    "_method_constraint": {
       "type": "CHOICE",
       "members": [
         {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "REPEAT",
-              "content": {
-                "type": "SYMBOL",
-                "name": "type_parameter_constraints_clause"
-              }
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_function_body"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "type_parameter_constraints_clause"
         },
         {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
-            "name": "preproc_if_in_method_body"
+            "name": "preproc_if_in_method_constraints"
           },
           "named": true,
           "value": "preproc_if"
@@ -3248,10 +3252,22 @@
       ]
     },
     "method_signature": {
-      "type": "SYMBOL",
-      "name": "_method_signature"
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_method_header"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_method_constraint"
+          }
+        }
+      ]
     },
-    "_method_signature": {
+    "_method_header": {
       "type": "SEQ",
       "members": [
         {
@@ -3318,13 +3334,6 @@
           "content": {
             "type": "SYMBOL",
             "name": "parameter_list"
-          }
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "type_parameter_constraints_clause"
           }
         }
       ]
@@ -8707,15 +8716,8 @@
           "name": "_local_function_declaration"
         },
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "type_parameter_constraints_clause"
-          }
-        },
-        {
           "type": "SYMBOL",
-          "name": "_function_body"
+          "name": "_generic_function_body"
         }
       ]
     },
@@ -26578,6 +26580,184 @@
         ]
       }
     },
+    "preproc_if_in_method_constraints": {
+      "type": "PREC",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*if"
+            },
+            "named": false,
+            "value": "#if"
+          },
+          {
+            "type": "FIELD",
+            "name": "condition",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_preproc_expression"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_directive_newline"
+          },
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_method_constraint"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "alternative",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_else_in_method_constraints"
+                      },
+                      "named": true,
+                      "value": "preproc_else"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_elif_in_method_constraints"
+                      },
+                      "named": true,
+                      "value": "preproc_elif"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*endif"
+            },
+            "named": false,
+            "value": "#endif"
+          }
+        ]
+      }
+    },
+    "preproc_else_in_method_constraints": {
+      "type": "PREC",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*else"
+            },
+            "named": false,
+            "value": "#else"
+          },
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_method_constraint"
+            }
+          }
+        ]
+      }
+    },
+    "preproc_elif_in_method_constraints": {
+      "type": "PREC",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*elif"
+            },
+            "named": false,
+            "value": "#elif"
+          },
+          {
+            "type": "FIELD",
+            "name": "condition",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_preproc_expression"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_directive_newline"
+          },
+          {
+            "type": "REPEAT",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_method_constraint"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "alternative",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_else_in_method_constraints"
+                      },
+                      "named": true,
+                      "value": "preproc_else"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_elif_in_method_constraints"
+                      },
+                      "named": true,
+                      "value": "preproc_elif"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     "preproc_if_in_method_body": {
       "type": "PREC",
       "value": 0,
@@ -26607,7 +26787,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_conditional_method_body"
+            "name": "_generic_function_body"
           },
           {
             "type": "FIELD",
@@ -26673,7 +26853,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_conditional_method_body"
+            "name": "_generic_function_body"
           }
         ]
       }
@@ -26707,7 +26887,7 @@
           },
           {
             "type": "SYMBOL",
-            "name": "_conditional_method_body"
+            "name": "_generic_function_body"
           },
           {
             "type": "FIELD",

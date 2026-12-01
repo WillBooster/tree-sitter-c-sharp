@@ -1169,10 +1169,30 @@ class C {
   }
 #else
     where T : INumber<T>
+#if FAST
     => T.CreateChecked(item);
+#else
+  {
+    return T.CreateChecked(item);
+  }
+#endif
 #endif
 
-  void After() {}
+  void After() {
+    T Parse<T>(T value)
+#if LEGACY
+      where T : class
+#endif
+    {
+      return value;
+    }
+    void Local()
+#if FAST
+    { Parse(1); }
+#else
+    { Parse("1"); }
+#endif
+  }
 }
 
 --------------------------------------------------------------------------------
@@ -1206,19 +1226,71 @@ class C {
                   (identifier)
                   (type_argument_list
                     (identifier)))))
-            body: (arrow_expression_clause
-              (invocation_expression
-                function: (member_access_expression
-                  expression: (identifier)
-                  name: (identifier))
-                arguments: (argument_list
-                  (argument
-                    (identifier))))))))
+            body: (preproc_if
+              condition: (identifier)
+              body: (arrow_expression_clause
+                (invocation_expression
+                  function: (member_access_expression
+                    expression: (identifier)
+                    name: (identifier))
+                  arguments: (argument_list
+                    (argument
+                      (identifier)))))
+              alternative: (preproc_else
+                body: (block
+                  (return_statement
+                    (invocation_expression
+                      function: (member_access_expression
+                        expression: (identifier)
+                        name: (identifier))
+                      arguments: (argument_list
+                        (argument
+                          (identifier)))))))))))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
-        body: (block)))))
+        body: (block
+          (local_function_statement
+            type: (identifier)
+            name: (identifier)
+            type_parameters: (type_parameter_list
+              (type_parameter
+                name: (identifier)))
+            parameters: (parameter_list
+              (parameter
+                type: (identifier)
+                name: (identifier)))
+            (preproc_if
+              condition: (identifier)
+              (type_parameter_constraints_clause
+                (identifier)
+                (type_parameter_constraint)))
+            body: (block
+              (return_statement
+                (identifier))))
+          (local_function_statement
+            type: (predefined_type)
+            name: (identifier)
+            parameters: (parameter_list)
+            body: (preproc_if
+              condition: (identifier)
+              body: (block
+                (expression_statement
+                  (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list
+                      (argument
+                        (integer_literal))))))
+              alternative: (preproc_else
+                body: (block
+                  (expression_statement
+                    (invocation_expression
+                      function: (identifier)
+                      arguments: (argument_list
+                        (argument
+                          (string_literal
+                            (string_literal_content)))))))))))))))
 
 ================================================================================
 Conditional return alternatives carry their semicolons

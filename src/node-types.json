@@ -4835,6 +4835,10 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       },
@@ -4889,6 +4893,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -5202,6 +5210,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "preproc_if_in_attribute_list",
           "named": true
         },
@@ -5271,6 +5283,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {
@@ -6278,6 +6294,10 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       },
@@ -6425,6 +6445,10 @@
           },
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "preproc_if",
             "named": true
           }
         ]
@@ -6586,6 +6610,10 @@
           },
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "preproc_if",
             "named": true
           }
         ]
