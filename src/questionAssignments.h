@@ -58,7 +58,8 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->is_name_pending = false;
     if (!comparison) {
         if (!walk->assignment.arm_complete) {
-            walk->assignment.bracket_receivers += walk->assignment.bracket_questions > 0;
+            walk->assignment.nested_receivers += walk->assignment.bracket_questions > 0 || walk->assignment.rhs_member;
+            walk->assignment.rhs_member = false;
             walk->assignment.bracket_questions = 0;
             walk->assignment.nested_access |= walk->assignment.rhs_access;
             if (walk->assignment.nested_access) walk->cache_shaped = false;
@@ -66,6 +67,15 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
         walk->assignment.possible = true;
     }
     else if (walk->recording) walk->definite_ternary = walk->ordinary;
+}
+
+static bool question_assignment_nullable(TSLexer *lexer, const QuestionWalk *walk, QuestionFollowing following) {
+    if (!walk->type_operand || !walk->assignment.arm_complete) return false;
+    if (following.token != '[') return following.token == ':';
+    QuestionCheckpoint start = question_input_checkpoint(walk->input);
+    bool rank = question_skip_separators(lexer) == '[' && rank_read_as_rank(lexer);
+    question_input_restore(walk->input, start);
+    return rank;
 }
 
 static void question_assignment_question(QuestionAssignment *assignment, QuestionFollowing following) {
@@ -83,6 +93,7 @@ static void question_assignment_question(QuestionAssignment *assignment, Questio
     }
     assignment->rhs_access |= following.member || bracket;
     if (following.member) {
+        assignment->rhs_member = true;
         assignment->rhs_member_after_bracket |= assignment->bracket_questions > 0;
         return;
     }

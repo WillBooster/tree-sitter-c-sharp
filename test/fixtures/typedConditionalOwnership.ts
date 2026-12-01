@@ -1,5 +1,13 @@
 export const ownershipSamples = [
   {
+    source: 'var r = flag ? [1]?[0] = x is T?[] ? a?[0] : b with { P=1 }[0] : z;',
+    ranges: [[[8, 12], [15, 62], [65, 66]], [[25, 34], [37, 42], [45, 59]]],
+  },
+  {
+    source: 'var r = w ? gate ? [1]?.P = b?[1] = c with { P=1 }[0] : v as T?[] : x;',
+    ranges: [[[8, 9], [12, 65], [68, 69]], [[12, 16], [19, 53], [56, 65]]],
+  },
+  {
     source: 'var r = gate ? a?[0] = b?.P = c with { P=1 }[0] : v ? y : z;',
     ranges: [[[8, 12], [15, 47], [50, 59]], [[50, 51], [54, 55], [58, 59]]],
   },

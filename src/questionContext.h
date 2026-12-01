@@ -143,7 +143,8 @@ typedef struct {
     uint64_t ternaries;
     uint64_t bracket_questions;
     uint64_t consumed_colons;
-    uint64_t bracket_receivers;
+    uint64_t nested_receivers;
+    bool rhs_member;
     bool arm_complete;
     bool target_bracket;
     bool target_member;
@@ -596,10 +597,10 @@ static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
     if (walk->assignment.postfix && walk->root_colons > walk->assignment.consumed_colons && !walk->known_ternary && !walk->known_nullable) {
         uint64_t remaining_colons = walk->root_colons - walk->assignment.consumed_colons;
         bool target_access = walk->assignment.target_bracket || walk->assignment.target_member;
-        bool guard_consequence = walk->case_boundary && target_access && remaining_colons > 1 && !walk->reserved;
-        if (!walk->assignment.nested_access && !guard_consequence) return 0;
+        bool target_consequence = target_access && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
+        if (!walk->assignment.nested_access && !target_consequence) return remaining_colons <= walk->reserved ? 1 : 0;
         bool nested_consequence = !walk->assignment.target_bracket && !walk->assignment.rhs_member_after_bracket &&
-            walk->assignment.bracket_receivers <= 1 && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
+            walk->assignment.nested_receivers <= 1 && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
         if (!walk->assignment.nested_access || nested_consequence) {
             walk->known_ternary = true;
             return 2;
@@ -743,7 +744,7 @@ static bool question_walk_root_question(TSLexer *lexer, QuestionWalk *walk) {
     }
     if (question_walk_nullable_marker(lexer, walk, following)) return true;
     walk->future_root_question = true;
-    question_assignment_question(&walk->assignment, following);
+    if (!question_assignment_nullable(lexer, walk, following)) question_assignment_question(&walk->assignment, following);
     question_walk_access_chain(walk, following);
     walk->allocation_type = false;
     bool as_question = walk->as_operand && !following.member &&
