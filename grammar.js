@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_constructor_header_directive' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | 'preproc_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_constructor_header_directive' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -293,6 +293,11 @@ module.exports = grammar({
     [$.using_directive, $.modifier],
     [$.using_directive],
     [$._constructor_header, $._simple_name],
+    [$._constructor_initializer],
+    [$._constructor_body, $._constructor_initializer, sym('preproc_if_in_constructor_header')],
+    [$._constructor_header_directive, sym('preproc_if_in_constructor_body')],
+    [$._generic_function_body, sym('preproc_if_in_method_constraints')],
+    [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_local_function_body')],
     [sym('preproc_if_in_constructor_header'), sym('preproc_if_in_constructor_initializer')],
     [sym('preproc_elif_in_constructor_header'), sym('preproc_elif_in_constructor_initializer')],
     [sym('preproc_else_in_constructor_header'), sym('preproc_else_in_constructor_initializer')],
@@ -898,12 +903,9 @@ module.exports = grammar({
     constructor_declaration: ($) => seq($._constructor_header, $._constructor_body),
 
     _constructor_body: ($) =>
-      seq(
-        repeat($._constructor_header_directive),
-        choice(
-          directiveFunctionBody($, 'preproc_if_in_constructor_body'),
-          seq($._constructor_initializer, $._function_body)
-        )
+      choice(
+        seq(repeat($._constructor_header_directive), directiveFunctionBody($, 'preproc_if_in_constructor_body')),
+        seq($._constructor_initializer, $._function_body)
       ),
 
     _constructor_header_directive: ($) =>
@@ -919,7 +921,11 @@ module.exports = grammar({
       ),
 
     _constructor_initializer: ($) =>
-      choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+      seq(
+        repeat($._constructor_header_directive),
+        choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+        repeat($._constructor_header_directive)
+      ),
 
     _constructor_header: ($) =>
       seq(
@@ -3276,7 +3282,9 @@ function preprocIfWithContent(suffix, content) {
  * @param {boolean} repeated
  */
 function preprocIfOnLine(suffix, content, repeated = false) {
-  return preprocIf(suffix, content, 0, repeated, !repeated, 'required');
+  /** @type {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} */
+  const branch = repeated ? content : ($) => choice(content($), $.preproc_error);
+  return preprocIf(suffix, branch, 0, repeated, !repeated, 'required');
 }
 
 /**
