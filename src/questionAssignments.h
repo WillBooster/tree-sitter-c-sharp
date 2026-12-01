@@ -1,10 +1,16 @@
 #ifndef TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
 #define TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
 
+static void question_end_cast(QuestionWalk *walk) {
+    if (walk->assignment.cast_type) walk->type_operand = false;
+    walk->assignment.cast_type = false;
+}
+
 static void question_walk_coalescing(TSLexer *lexer, QuestionWalk *walk) {
     if (!walk->depth) {
         walk->is_name_pending = false;
         walk->as_operand = false;
+        question_end_cast(walk);
         walk->allocation_type = false;
         walk->allocation_rank = false;
     }
@@ -111,8 +117,9 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
         return binary;
     }
     bool nullable = true;
-    bool rank = question_walk_pattern_suffix(lexer, &nullable, NULL);
-    if (rank && (lexer->lookahead == ':' || question_nullable_operator(lexer, walk->input)))
+    int32_t tail = question_walk_suffix_end(lexer, &nullable, NULL, walk->input);
+    bool rank = tail >= -1;
+    if (rank && (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input)))
         rank = walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
     else if (rank) rank = question_walk_proven_pattern_tail(lexer, walk, nullable);
     question_input_restore(walk->input, start);

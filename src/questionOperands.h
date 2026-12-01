@@ -324,7 +324,7 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
     if (question_walk_future_lambda(lexer, walk, identifier, word_start)) return QUESTION_WALK_CONTINUE;
     if (!question_walk_is_name(lexer, walk, identifier)) return QUESTION_WALK_UNKNOWN;
     bool keyword_as = identifier->keyword && !strcmp(identifier->word, "as") && !walk->depth;
-    if (keyword_as && walk->case_boundary) question_walk_as_type(lexer, walk);
+    if (keyword_as && (walk->case_boundary || walk->assignment.arm_complete)) question_walk_as_type(lexer, walk);
     bool own_as_type = keyword_as && walk->binding && walk->recording && !walk->root_colons;
     if (own_as_type) return question_walk_as_prefix(lexer, walk);
     if (walk->as_operand && !walk->depth && !(identifier->keyword && !strcmp(identifier->word, "as"))) {
@@ -791,17 +791,28 @@ static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *wal
 }
 
 static bool question_walk_pattern_suffix(TSLexer *lexer, bool *nullable, uint32_t *questions) {
+    return question_walk_suffix_end(lexer, nullable, questions, NULL) >= 0;
+}
+
+static int32_t question_walk_suffix_end(TSLexer *lexer, bool *nullable, uint32_t *questions, QuestionInput *input) {
     for (;;) {
         int32_t c = question_skip_separators(lexer);
-        if (c < 0) return false;
         if (c == '[') {
-            if (!rank_read_as_rank(lexer)) return false;
+            if (!rank_read_as_rank(lexer)) return -2;
             *nullable = false;
-        } else if (c == '?' && !*nullable) {
+        } else if (c == '?') {
+            if (input) {
+                QuestionCheckpoint start = question_input_checkpoint(input);
+                advance(lexer);
+                bool coalescing = lexer->lookahead == '?';
+                question_input_restore(input, start);
+                if (coalescing) return '?';
+            }
+            if (*nullable) return -2;
             if (questions) (*questions)++;
             advance(lexer);
             *nullable = true;
-        } else return c != '?';
+        } else return c;
     }
 }
 

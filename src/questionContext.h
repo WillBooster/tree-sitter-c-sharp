@@ -122,6 +122,7 @@ static bool question_rank_scope(Scanner *, QuestionInput *, QuestionCheckpoint, 
 static bool question_apply_event(Scanner *, char);
 static void question_end_lambda(QuestionFrame *);
 static void question_clear_rank_from(Scanner *, unsigned);
+static int32_t question_walk_suffix_end(TSLexer *, bool *, uint32_t *, QuestionInput *);
 static bool question_walk_pattern_suffix(TSLexer *, bool *, uint32_t *);
 static bool question_walk_pattern_tail(TSLexer *, bool, bool, QuestionInput *);
 #include "nullableRank.h"
@@ -523,13 +524,14 @@ static bool question_pattern_only_start(int32_t c) {
 }
 
 static bool question_walk_operator_context(TSLexer *lexer, QuestionWalk *walk, int32_t c, bool first) {
-    if (!walk->depth && (question_operator(c) || c == -1)) {
+    bool expression_operator = question_operator(c) || c == -1;
+    if (!walk->depth && expression_operator) {
         walk->access_chain_value = false;
-        walk->assignment.cast_type = false;
+        walk->as_operand = false;
     }
+    if (!walk->depth && (expression_operator || c == '=' || c == '<' || c == '>')) question_end_cast(walk);
     question_walk_creation_operator(walk, c);
     question_walk_is_name_operator(walk, c);
-    if (!walk->depth && (question_operator(c) || c == -1)) walk->as_operand = false;
     if (walk->ordinary_name_candidate && walk->recording && !walk->depth && !walk->nullable_only &&
         (question_operator(c) || c == '*' || c == '(' || c == '[' || c == '.' || c == '<' || c == '>' || c == -1)) {
         walk->known_ternary = true;
