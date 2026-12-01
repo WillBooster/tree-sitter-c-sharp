@@ -218,6 +218,9 @@ typedef struct {
     bool nullable_terminator;
     bool definite_ternary;
     bool assignment_possible;
+    bool assignment_target_bracket;
+    bool assignment_rhs_access;
+    bool nested_access_assignment;
     bool assignment_operator_body;
     bool assignment_postfix;
     bool first_word;
@@ -578,8 +581,11 @@ static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
 
 // code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
-    // A postfix following a with/switch assignment can bind outside conditional access. Colon counts alone cannot select its receiver.
-    if (walk->assignment_postfix && walk->root_colons && !walk->known_ternary && !walk->known_nullable) return 0;
+    // A postfix can close an unparenthesized conditional assignment on either side of the nested question.
+    if (walk->assignment_postfix && walk->root_colons && !walk->known_ternary && !walk->known_nullable) {
+        if (!walk->nested_access_assignment) return 0;
+        if (!walk->assignment_target_bracket) return 2;
+    }
     if (walk->suffix.role) return walk->suffix.role;
     bool ambiguous_optional = (walk->reserved || walk->case_boundary) &&
         ((walk->optional > 1 && walk->prefix_ordinary) ||
@@ -718,6 +724,8 @@ static void question_walk_coalescing(TSLexer *lexer, QuestionWalk *walk) {
     }
 }
 
+// code-gauge-allow functionCognitiveComplexity -- The same root question can delimit a type, access chain, assignment target, or conditional arm.
+// code-gauge-allow functionNcss -- These transitions consume one root question and share its following token.
 static bool question_walk_root_question(TSLexer *lexer, QuestionWalk *walk) {
     TSLexerPosition position;
     lexer->get_position(lexer, &position);
@@ -732,6 +740,8 @@ static bool question_walk_root_question(TSLexer *lexer, QuestionWalk *walk) {
     }
     if (question_walk_nullable_marker(lexer, walk, following)) return true;
     walk->future_root_question = true;
+    if (!walk->assignment_possible && following.token == '[') walk->assignment_target_bracket = true;
+    if (following.member || (walk->assignment_possible && following.token == '[')) walk->assignment_rhs_access = true;
     question_walk_access_chain(walk, following);
     walk->allocation_type = false;
     bool as_question = walk->as_operand && !following.member &&
@@ -816,7 +826,11 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     if (walk->depth) return;
     walk->as_operand = false;
     walk->is_name_pending = false;
-    if (!comparison) walk->assignment_possible = true;
+    if (!comparison) {
+        walk->nested_access_assignment |= walk->assignment_rhs_access;
+        if (walk->nested_access_assignment) walk->cache_shaped = false;
+        walk->assignment_possible = true;
+    }
     else if (walk->recording) walk->definite_ternary = walk->ordinary;
 }
 
