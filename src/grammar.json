@@ -36812,23 +36812,7 @@
       "using_directive"
     ],
     [
-      "_constructor_header",
-      "_simple_name"
-    ],
-    [
       "_constructor_initializer"
-    ],
-    [
-      "_conditional_trivia",
-      "preproc_if_in_constructor_body"
-    ],
-    [
-      "_generic_function_body",
-      "preproc_if_in_method_constraints"
-    ],
-    [
-      "preproc_if_in_method_constraints",
-      "preproc_if_in_local_function_body"
     ],
     [
       "receiver_parameter",
