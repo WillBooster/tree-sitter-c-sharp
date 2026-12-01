@@ -67,8 +67,12 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
 }
 
 static void question_assignment_question(QuestionAssignment *assignment, QuestionFollowing following) {
-    if (assignment->arm_complete) return;
     bool bracket = following.token == '[';
+    if (assignment->arm_complete) {
+        if (bracket) assignment->bracket_questions++;
+        else if (!following.member) assignment->ternaries++;
+        return;
+    }
     if (!assignment->possible) {
         assignment->target_bracket |= bracket;
         assignment->target_member |= following.member;
