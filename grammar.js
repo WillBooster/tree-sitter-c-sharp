@@ -125,6 +125,19 @@ module.exports = grammar({
       sym('_indexer_signature'),
       sym('preproc_else_in_indexer_modifiers_with_content'),
     ],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else')],
+    [
+      sym('conditional_indexer_declaration'),
+      sym('_indexer_signature'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_empty_base'),
+    ],
+    [sym('conditional_indexer_declaration'), sym('_indexer_signature'), sym('preproc_else_in_empty_base')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif')],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_extension')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_extension')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_extension')],
     ...indexerMemberConflicts(),
     [sym('_collection_final'), sym('preproc_else_in_separated_collection')],
     [sym('_collection_final'), sym('preproc_if_in_separated_collection')],
@@ -2920,7 +2933,10 @@ module.exports = grammar({
       ($) =>
         seq(
           repeat($._attribute_list),
-          repeat1(choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if'))))
+          choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if'))),
+          repeat(
+            choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')), $._base_list_trivia)
+          )
         ),
       ($) => $._attribute_list,
       -1
@@ -3512,16 +3528,18 @@ function indexerMemberConflicts() {
     sym('_indexer_signature'),
     sym('property_declaration'),
   ];
-  return [
-    [...declarations, sym('preproc_else_in_indexer_modifiers_with_content')],
-    [...declarations, sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_indexer_signature')],
-  ];
+  return [[...declarations, sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_indexer_signature')]];
 }
 
 /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'modifier'>} $ */
 function indexerModifiers($) {
   const modifiers = repeat($.modifier);
-  return seq(modifiers, repeat(seq(alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')), modifiers)));
+  return seq(
+    modifiers,
+    repeat(
+      seq(choice(alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')), sym('_base_list_trivia')), modifiers)
+    )
+  );
 }
 
 /**

@@ -3842,13 +3842,22 @@
                 "type": "SEQ",
                 "members": [
                   {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "preproc_if_in_indexer_modifiers"
-                    },
-                    "named": true,
-                    "value": "preproc_if"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_indexer_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_base_list_trivia"
+                      }
+                    ]
                   },
                   {
                     "type": "REPEAT",
@@ -3907,13 +3916,22 @@
                 "type": "SEQ",
                 "members": [
                   {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "preproc_if_in_indexer_modifiers"
-                    },
-                    "named": true,
-                    "value": "preproc_if"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_indexer_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_base_list_trivia"
+                      }
+                    ]
                   },
                   {
                     "type": "REPEAT",
@@ -22520,7 +22538,25 @@
                       }
                     },
                     {
-                      "type": "REPEAT1",
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "modifier"
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "preproc_if_in_indexer_modifiers"
+                          },
+                          "named": true,
+                          "value": "preproc_if"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "REPEAT",
                       "content": {
                         "type": "CHOICE",
                         "members": [
@@ -22536,6 +22572,10 @@
                             },
                             "named": true,
                             "value": "preproc_if"
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_base_list_trivia"
                           }
                         ]
                       }
@@ -22663,7 +22703,25 @@
                         }
                       },
                       {
-                        "type": "REPEAT1",
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "modifier"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_if_in_indexer_modifiers"
+                            },
+                            "named": true,
+                            "value": "preproc_if"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "REPEAT",
                         "content": {
                           "type": "CHOICE",
                           "members": [
@@ -22679,6 +22737,10 @@
                               },
                               "named": true,
                               "value": "preproc_if"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
                             }
                           ]
                         }
@@ -22746,7 +22808,25 @@
                         }
                       },
                       {
-                        "type": "REPEAT1",
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "modifier"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_if_in_indexer_modifiers"
+                            },
+                            "named": true,
+                            "value": "preproc_if"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "REPEAT",
                         "content": {
                           "type": "CHOICE",
                           "members": [
@@ -22762,6 +22842,10 @@
                               },
                               "named": true,
                               "value": "preproc_if"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
                             }
                           ]
                         }
@@ -22846,7 +22930,25 @@
                 }
               },
               {
-                "type": "REPEAT1",
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "modifier"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_if_in_indexer_modifiers"
+                    },
+                    "named": true,
+                    "value": "preproc_if"
+                  }
+                ]
+              },
+              {
+                "type": "REPEAT",
                 "content": {
                   "type": "CHOICE",
                   "members": [
@@ -22862,6 +22964,10 @@
                       },
                       "named": true,
                       "value": "preproc_if"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_base_list_trivia"
                     }
                   ]
                 }
@@ -22915,7 +23021,25 @@
                         }
                       },
                       {
-                        "type": "REPEAT1",
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "modifier"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_if_in_indexer_modifiers"
+                            },
+                            "named": true,
+                            "value": "preproc_if"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "REPEAT",
                         "content": {
                           "type": "CHOICE",
                           "members": [
@@ -22931,6 +23055,10 @@
                               },
                               "named": true,
                               "value": "preproc_if"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
                             }
                           ]
                         }
@@ -23078,13 +23206,22 @@
                           "type": "SEQ",
                           "members": [
                             {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "preproc_if_in_indexer_modifiers"
-                              },
-                              "named": true,
-                              "value": "preproc_if"
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "preproc_if_in_indexer_modifiers"
+                                  },
+                                  "named": true,
+                                  "value": "preproc_if"
+                                },
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_base_list_trivia"
+                                }
+                              ]
                             },
                             {
                               "type": "REPEAT",
@@ -23206,13 +23343,22 @@
                           "type": "SEQ",
                           "members": [
                             {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "preproc_if_in_indexer_modifiers"
-                              },
-                              "named": true,
-                              "value": "preproc_if"
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "preproc_if_in_indexer_modifiers"
+                                  },
+                                  "named": true,
+                                  "value": "preproc_if"
+                                },
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_base_list_trivia"
+                                }
+                              ]
                             },
                             {
                               "type": "REPEAT",
@@ -23302,13 +23448,22 @@
                           "type": "SEQ",
                           "members": [
                             {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "preproc_if_in_indexer_modifiers"
-                              },
-                              "named": true,
-                              "value": "preproc_if"
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "preproc_if_in_indexer_modifiers"
+                                  },
+                                  "named": true,
+                                  "value": "preproc_if"
+                                },
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_base_list_trivia"
+                                }
+                              ]
                             },
                             {
                               "type": "REPEAT",
@@ -37716,24 +37871,39 @@
       "preproc_else_in_indexer_modifiers_with_content"
     ],
     [
-      "_class_declaration_initializer",
-      "_struct_declaration_initializer",
-      "_enum_declaration_initializer",
-      "_interface_declaration_initializer",
-      "_delegate_declaration_initializer",
-      "_record_declaration_initializer",
-      "union_declaration",
-      "operator_declaration",
-      "conversion_operator_declaration",
-      "field_declaration",
-      "_constructor_declaration_initializer",
-      "_method_signature",
-      "event_declaration",
-      "event_field_declaration",
+      "preproc_if_in_empty_base",
+      "preproc_if"
+    ],
+    [
+      "preproc_else_in_empty_base",
+      "preproc_else"
+    ],
+    [
       "conditional_indexer_declaration",
       "_indexer_signature",
-      "property_declaration",
-      "preproc_else_in_indexer_modifiers_with_content"
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_empty_base"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_empty_base"
+    ],
+    [
+      "preproc_elif_in_empty_base",
+      "preproc_elif"
+    ],
+    [
+      "preproc_if_in_empty_base",
+      "preproc_if_in_extension"
+    ],
+    [
+      "preproc_else_in_empty_base",
+      "preproc_else_in_extension"
+    ],
+    [
+      "preproc_elif_in_empty_base",
+      "preproc_elif_in_extension"
     ],
     [
       "_class_declaration_initializer",
