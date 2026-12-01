@@ -3,7 +3,7 @@
 
 static bool scan_directive_word(TSLexer *lexer, const char *word);
 static bool scan_if_alternative_tail(TSLexer *lexer);
-static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
+static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, uint32_t directive_byte);
 static bool can_scan_file_directive(const bool *valid_symbols);
 static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_conditional_directive_line(
@@ -12,14 +12,26 @@ static bool scan_conditional_directive_line(
 static bool scan_conditional_delimiter_suffix(TSLexer *lexer, bool allow_eof, TSLexerCheckpoint *delimiter_end);
 static bool scan_conditional_condition_line(TSLexer *lexer);
 
+static uint32_t current_directive_byte(const TSLexer *lexer) {
+    if (lexer->lookahead != '#') return UINT32_MAX;
+    TSLexerPosition position;
+    lexer->get_position(lexer, &position);
+    return position.bytes;
+}
+
 static QuestionScanResult scan_line_bound_directive(
-    TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
+    Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, uint32_t directive_byte
 ) {
     if (valid_symbols[PREPROCESSOR_LINE_CONTEXT_IF] || valid_symbols[PREPROCESSOR_LINE_ELIF] ||
         valid_symbols[PREPROCESSOR_LINE_ELSE] || valid_symbols[PREPROCESSOR_LINE_ENDIF] ||
         valid_symbols[PREPROCESSOR_BRANCH_END]) {
-        QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, next_line_directive);
-        if (directive != QUESTION_NOT_STARTED) return directive;
+        QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, directive_byte);
+        if (directive == QUESTION_MATCHED && lexer->result_symbol == PREPROCESSOR_BRANCH_END) {
+            TSLexerPosition end;
+            lexer->get_mark_end(lexer, &end);
+            scanner->next_line_directive_byte = end.bytes;
+        }
+        return directive;
     }
     return QUESTION_NOT_STARTED;
 }
@@ -54,14 +66,15 @@ static bool scan_directive_word(TSLexer *lexer, const char *word) {
 }
 
 static QuestionScanResult scan_preprocessor_line_directive(
-    TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
+    TSLexer *lexer, const bool *valid_symbols, uint32_t directive_byte
 ) {
-    bool line_start = next_line_directive || lexer->get_column(lexer) == 0;
+    bool line_start = lexer->get_column(lexer) == 0;
     while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
         line_start |= is_line_terminator(lexer->lookahead);
         skip(lexer);
     }
     if (lexer->lookahead != '#') return QUESTION_NOT_STARTED;
+    line_start |= directive_byte != UINT32_MAX && current_directive_byte(lexer) == directive_byte;
     lexer->mark_end(lexer);
     advance(lexer);
     if (lexer->lookahead == ':' && can_scan_file_directive(valid_symbols)) {

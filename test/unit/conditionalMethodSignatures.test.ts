@@ -209,3 +209,34 @@ test('keeps code after an expression directive on the following line', () => {
     parser.delete();
   }
 });
+
+test('does not transfer a directive line start to a later token', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const separator of [' ', '\n']) {
+      const tree = parser.parse(`class C {
+#if PUBLIC
+  public void M()
+#else
+  private void M()
+#pragma warning restore CS0162
+#endif${separator}#if FAST
+  {}
+#else
+  {}
+#endif
+}`)!;
+      try {
+        expect(tree.rootNode.hasError).toBe(separator === ' ');
+        if (separator === '\n') {
+          const declaration = tree.rootNode.descendantsOfType('conditional_method_declaration')[0];
+          expect(declaration?.childForFieldName('body')?.type).toBe('preproc_if');
+        }
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

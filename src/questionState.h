@@ -7,13 +7,15 @@ static unsigned question_serialized_size(const Scanner *scanner, bool transfers,
 static void question_serialize(const Scanner *scanner, char *buffer, unsigned *size, bool transfers, bool guard_counts);
 static bool question_deserialize(Scanner *scanner, const char *buffer, unsigned length, unsigned *size);
 static bool question_read_varint(const char *buffer, unsigned length, unsigned *size, uint32_t *value);
+static unsigned question_varint_size(uint32_t value);
+static void question_write_varint(char *buffer, unsigned *size, uint32_t value);
 static void question_write_guard(const QuestionFrame *, bool, char *, unsigned *, bool);
 static bool question_read_guard(QuestionFrame *, const char *, unsigned, unsigned *);
 
 static unsigned question_frame_modes(QuestionFrame frame);
 static bool question_read_rank(Scanner *scanner, unsigned flags, const char *buffer, unsigned length, unsigned *size);
 
-typedef struct { bool unknown, extended, rank, cache, depths, confirmation, transfers, guard_counts; } QuestionSerialization;
+typedef struct { bool unknown, extended, rank, cache, depths, confirmation, transfers, guard_counts, directive; } QuestionSerialization;
 
 static uint8_t question_take_rank(Scanner *scanner, bool *known_nullable, bool *dimension_expression) {
 
@@ -47,6 +49,10 @@ static uint8_t question_take_rank(Scanner *scanner, bool *known_nullable, bool *
 // code-gauge-allow functionCognitiveComplexity -- Optional proof fields share a single remaining-byte budget and must be selected in codec order.
 // code-gauge-allow functionNcss -- Keep the byte-budget accounting beside each optional field selection.
 static QuestionSerialization question_serialization_plan(const Scanner *scanner, unsigned available) {
+    uint32_t directive_byte = scanner->next_line_directive_byte;
+    unsigned directive_size = directive_byte == UINT32_MAX ? 0 : question_varint_size(directive_byte);
+    bool directive = directive_size && directive_size <= available;
+    if (directive) available -= directive_size;
     bool confirmation = scanner->ternary_confirmation.valid;
     bool extended = (!scanner->question_unknown || confirmation) && (scanner->question_frame_count > 1 ||
         scanner->question_frames[0].pending || scanner->question_frames[0].unknown || scanner->question_frames[0].case_colon || scanner->question_frames[0].force_barrier || scanner->question_frames[0].query_pending || scanner->question_frames[0].query_result || scanner->question_frames[0].generic_pending);
@@ -77,11 +83,11 @@ static QuestionSerialization question_serialization_plan(const Scanner *scanner,
     if (transfers) available -= question_serialized_size(scanner, true, false) - extension_size;
     bool guard_counts = extended && question_serialized_size(scanner, transfers, true) -
         question_serialized_size(scanner, transfers, false) <= available;
-    return (QuestionSerialization){unknown, extended, rank, cache, depths, confirmation, transfers, guard_counts};
+    return (QuestionSerialization){unknown, extended, rank, cache, depths, confirmation, transfers, guard_counts, directive};
 }
 
 static char question_serialization_modes(const Scanner *scanner, QuestionSerialization state) {
-    return (char)((scanner->next_line_directive ? 1 : 0) |
+    return (char)((state.directive ? NEXT_LINE_DIRECTIVE_PRESENT : 0) |
         (state.unknown ? QUESTION_STATE_UNKNOWN : 0) | (state.extended ? QUESTION_STATE_EXTENDED : 0) |
         (state.cache ? QUESTION_STATE_ACCESS_CACHE : 0) | (state.rank ? QUESTION_STATE_RANK_ROLE : 0) |
         (!state.unknown && scanner->question_type_uncertain ? QUESTION_STATE_TYPE_UNCERTAIN : 0) |
@@ -90,6 +96,7 @@ static char question_serialization_modes(const Scanner *scanner, QuestionSeriali
 }
 
 static void question_serialize_modes(const Scanner *scanner, QuestionSerialization state, char *buffer, unsigned *size) {
+    if (state.directive) question_write_varint(buffer, size, scanner->next_line_directive_byte);
     if (state.rank) {
         buffer[(*size)++] = (char)scanner->question_rank_role;
         for (unsigned byte = 0; byte < 4; byte++)
@@ -281,6 +288,11 @@ static void question_save_confirmation(Scanner *scanner, const Scanner *confirme
 
 // code-gauge-allow functionCognitiveComplexity -- Flag combinations and payload bounds are validated before consuming the same shared buffer cursor.
 static bool question_read_modes(Scanner *scanner, unsigned flags, const char *buffer, unsigned length, unsigned *size) {
+    if (flags & NEXT_LINE_DIRECTIVE_PRESENT) {
+        uint32_t directive_byte;
+        if (!question_read_varint(buffer, length, size, &directive_byte)) return false;
+        scanner->next_line_directive_byte = directive_byte;
+    }
     if (flags & QUESTION_STATE_UNKNOWN) {
         bool type_prefix = (flags & QUESTION_STATE_RANK_ROLE) && *size + 5 <= length &&
             rank_counted_role((uint8_t)buffer[*size]);

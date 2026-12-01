@@ -125,7 +125,7 @@ typedef struct {
 
 typedef struct {
     uint8_t quote_count;
-    bool next_line_directive;
+    uint32_t next_line_directive_byte;
     bool question_unknown;
     bool question_type_uncertain;
     uint32_t question_access_cache;
@@ -198,6 +198,7 @@ static size_t consume_identifier_into(TSLexer *lexer, char *buf, size_t max) {
     return n;
 }
 
+#define NEXT_LINE_DIRECTIVE_PRESENT 1
 #define QUESTION_STATE_UNKNOWN 2
 #define QUESTION_STATE_EXTENDED 4
 #define QUESTION_STATE_ACCESS_CACHE 8
@@ -246,6 +247,7 @@ typedef enum {
 
 void *tree_sitter_c_sharp_external_scanner_create() {
     Scanner *scanner = ts_calloc(1, sizeof(Scanner));
+    scanner->next_line_directive_byte = UINT32_MAX;
     array_init(&scanner->interpolation_stack);
     reset_question_context(scanner);
     return scanner;
@@ -296,7 +298,7 @@ static unsigned interpolation_serialize(const Scanner *scanner, char *buffer, bo
 void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     Scanner *scanner = (Scanner *)payload;
     scanner->quote_count = 0;
-    scanner->next_line_directive = false;
+    scanner->next_line_directive_byte = UINT32_MAX;
     array_clear(&scanner->interpolation_stack);
     reset_question_context(scanner);
     if (!length) return;
@@ -304,7 +306,6 @@ void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char 
     unsigned size = 0;
     scanner->quote_count = (unsigned char)buffer[size++];
     unsigned flags = (unsigned char)buffer[size++];
-    scanner->next_line_directive = (flags & 1) != 0;
     unsigned count = (unsigned char)buffer[size++];
     bool depths = flags & QUESTION_STATE_INTERPOLATION_DEPTH;
     if (3 + count * (depths ? 6 : 4) > length) goto unknown;
@@ -460,7 +461,7 @@ static bool scan_ambiguous_cast_operand_start(TSLexer *lexer);
 static bool scan_cast_type_end(TSLexer *lexer, const bool *valid_symbols);
 static bool cast_operand_start(TSLexer *lexer, bool ambiguous, bool preferred);
 
-static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_line_directive);
+static bool scan_recovery(Scanner *scanner, TSLexer *lexer, uint32_t directive_byte);
 static bool scan_conditional_consequence(Scanner *scanner, TSLexer *lexer);
 
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
@@ -470,11 +471,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     uint8_t quote_count = 0;
     bool did_advance = false;
 
-    bool next_line_directive = scanner->next_line_directive;
-    scanner->next_line_directive = false;
+    uint32_t directive_byte = scanner->next_line_directive_byte;
+    scanner->next_line_directive_byte = UINT32_MAX;
     if (valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START]) {
         scanner->ternary_confirmation.valid = false;
-        return scan_recovery(scanner, lexer, next_line_directive);
+        return scan_recovery(scanner, lexer, directive_byte);
     }
 
     if (valid_symbols[CASE_GUARD_WHEN]) {
@@ -484,12 +485,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[CONDITIONAL_CONSEQUENCE_START]) return scan_conditional_consequence(scanner, lexer);
     scanner->ternary_confirmation.valid = false;
 
-    QuestionScanResult directive = scan_line_bound_directive(lexer, valid_symbols, next_line_directive);
-    if (directive == QUESTION_MATCHED) {
-        scanner->next_line_directive = lexer->result_symbol == PREPROCESSOR_BRANCH_END;
-        return true;
-    }
-    if (directive == QUESTION_MISMATCHED) return false;
+    QuestionScanResult directive = scan_line_bound_directive(scanner, lexer, valid_symbols, directive_byte);
+    if (directive != QUESTION_NOT_STARTED) return directive == QUESTION_MATCHED;
 
     QuestionScanResult await_identifier = scan_await_identifier(lexer, valid_symbols);
     if (await_identifier != QUESTION_NOT_STARTED) return await_identifier == QUESTION_MATCHED;
@@ -616,7 +613,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 lexer->mark_end(lexer);
             }
             while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) advance(lexer);
-            scanner->next_line_directive = lexer->lookahead == '#';
+            scanner->next_line_directive_byte = current_directive_byte(lexer);
             lexer->result_symbol = valid_symbols[FILE_DIRECTIVE_NEWLINE] ? FILE_DIRECTIVE_NEWLINE : DIRECTIVE_NEWLINE;
             return true;
         }
@@ -1254,10 +1251,10 @@ static bool scan_interpolation_recovery(Scanner *scanner, TSLexer *lexer) {
     return true;
 }
 
-static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_line_directive) {
+static bool scan_recovery(Scanner *scanner, TSLexer *lexer, uint32_t directive_byte) {
     scanner->question_unknown = true; scanner->question_access_cache = 0;
     clear_question_rank(scanner);
-    bool line_start = next_line_directive;
+    bool line_start = false;
     while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
         if (is_line_terminator(lexer->lookahead)) line_start = true;
         skip(lexer);
@@ -1265,6 +1262,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_line_direc
     if (scanner->interpolation_stack.size && (lexer->lookahead == '"' || lexer->lookahead == '}')) {
         return scan_interpolation_recovery(scanner, lexer);
     }
+    line_start |= directive_byte != UINT32_MAX && current_directive_byte(lexer) == directive_byte;
     if (!scan_file_directive_prefix(lexer)) return false;
     return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
 }
