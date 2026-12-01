@@ -429,7 +429,7 @@ static void question_walk_type_operand(QuestionWalk *walk, bool future_identifie
         }
         if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with"))) {
             walk->as_operand = false;
-            walk->assignment_operator_body = walk->binding && walk->assignment_possible &&
+            walk->assignment_operator_body = walk->binding && walk->assignment_possible && !walk->root_colons &&
                 question_skip_separators(&walk->input->lexer) == '{';
         }
     }
@@ -720,7 +720,7 @@ static bool question_assignment_postfix(TSLexer *lexer, QuestionInput *input) {
     if (c != '!' && c != '.' && c != '+' && c != '-') return false;
     QuestionCheckpoint start = question_input_checkpoint(input);
     advance(lexer);
-    bool postfix = c == '!' ? lexer->lookahead != '=' : c == '.' ? lexer->lookahead != '.' : lexer->lookahead == c;
+    bool postfix = c == '!' ? lexer->lookahead != '=' : c == '.' ? lexer->lookahead != '.' : lexer->lookahead == c || (c == '-' && lexer->lookahead == '>');
     question_input_restore(input, start);
     return postfix;
 }
@@ -749,7 +749,8 @@ static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     uint32_t questions = 0;
     bool type = question_walk_pattern_suffix(lexer, &nullable, &questions);
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
-    bool pattern = type && (!nullable || walk->case_boundary) && question_walk_proven_pattern_tail(lexer, walk, nullable);
+    bool pattern = type && ((nullable && !walk->case_boundary && question_type_keyword_follower(lexer, walk->input)) ||
+        ((!nullable || walk->case_boundary || lexer->lookahead == '{') && question_walk_proven_pattern_tail(lexer, walk, nullable)));
     question_input_restore(walk->input, pattern && !walk->recording ? tail : start);
     return pattern;
 }

@@ -219,6 +219,7 @@ typedef struct {
     bool definite_ternary;
     bool assignment_possible;
     bool assignment_target_bracket;
+    bool assignment_target_member;
     bool assignment_rhs_access;
     bool nested_access_assignment;
     bool assignment_operator_body;
@@ -581,10 +582,14 @@ static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
 
 // code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
-    // A postfix can close an unparenthesized conditional assignment on either side of the nested question.
     if (walk->assignment_postfix && walk->root_colons && !walk->known_ternary && !walk->known_nullable) {
-        if (!walk->nested_access_assignment) return 0;
-        if (!walk->assignment_target_bracket) return 2;
+        bool target_access = walk->assignment_target_bracket || walk->assignment_target_member;
+        bool guard_consequence = walk->case_boundary && target_access && walk->root_colons > 1 && !walk->reserved;
+        if (!walk->nested_access_assignment && !guard_consequence) return 0;
+        if (!walk->nested_access_assignment || (!walk->assignment_target_bracket && !walk->reserved)) {
+            walk->known_ternary |= guard_consequence;
+            return 2;
+        }
     }
     if (walk->suffix.role) return walk->suffix.role;
     bool ambiguous_optional = (walk->reserved || walk->case_boundary) &&
@@ -740,8 +745,12 @@ static bool question_walk_root_question(TSLexer *lexer, QuestionWalk *walk) {
     }
     if (question_walk_nullable_marker(lexer, walk, following)) return true;
     walk->future_root_question = true;
-    if (!walk->assignment_possible && following.token == '[') walk->assignment_target_bracket = true;
-    if (following.member || (walk->assignment_possible && following.token == '[')) walk->assignment_rhs_access = true;
+    if (!walk->root_colons && !walk->assignment_possible) {
+        walk->assignment_target_bracket |= following.token == '[';
+        walk->assignment_target_member |= following.member;
+    }
+    if (!walk->root_colons && (((walk->assignment_possible || walk->assignment_target_bracket) && following.member) ||
+        (walk->assignment_possible && following.token == '['))) walk->assignment_rhs_access = true;
     question_walk_access_chain(walk, following);
     walk->allocation_type = false;
     bool as_question = walk->as_operand && !following.member &&
@@ -827,7 +836,7 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->as_operand = false;
     walk->is_name_pending = false;
     if (!comparison) {
-        walk->nested_access_assignment |= walk->assignment_rhs_access;
+        walk->nested_access_assignment |= !walk->root_colons && walk->assignment_rhs_access;
         if (walk->nested_access_assignment) walk->cache_shaped = false;
         walk->assignment_possible = true;
     }
@@ -982,7 +991,7 @@ static void question_walk_complete_colon(QuestionWalk *walk) {
         walk->role_active = false;
     }
     bool guard_complete = walk->case_boundary && walk->context_known && !walk->mandatory && !walk->optional && !question_nullable_rank_branch(walk);
-    if ((question_walk_role_known(walk) || guard_complete) && walk->proved_ternary && (!walk->binding || walk->case_boundary)) walk->known_ternary = true;
+    if ((question_walk_role_known(walk) || guard_complete) && walk->proved_ternary && (!walk->binding || (walk->case_boundary && !walk->assignment_postfix))) walk->known_ternary = true;
 }
 
 static void question_walk_future_question(QuestionWalk *walk, QuestionFollowing next) {
