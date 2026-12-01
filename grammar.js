@@ -2907,7 +2907,7 @@ module.exports = grammar({
 
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
-    ...preprocIf('_in_indexer_modifiers', ($) => indexerModifiers($), 0, false, true),
+    ...preprocIf('_in_indexer_modifiers', ($) => seq(repeat($._attribute_list), indexerModifiers($)), 0, false, true),
     ...preprocIf(
       '_in_indexer_signature',
       ($) =>
