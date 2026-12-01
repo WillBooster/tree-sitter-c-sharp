@@ -88,6 +88,10 @@ test('enforces conditional body delimiter lines while retaining comments and EOF
       ].join(newline);
       for (const [input, errors] of [
         [source, false],
+        [source.replace('#else //', '#else\u2002 //').replace('#endif //', '#endif\u2003 //'), false],
+        [source.replace('#else //', '#else \uFEFF //').replace('#endif //', '#endif \uFEFF //'), false],
+        [source.replace('#else //', '#else\uFEFF //'), true],
+        [source.replace('#endif //', '#endif\uFEFF //'), true],
         [source.replace('// first', '/* first */'), true],
         [source.replace('// second', `/*${newline}second */ // notes`), true],
         [source.replace('#else // fallback' + newline, '#else '), true],

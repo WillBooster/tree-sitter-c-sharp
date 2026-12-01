@@ -6,7 +6,10 @@ static bool scan_if_alternative_tail(TSLexer *lexer);
 static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
 static bool can_scan_file_directive(const bool *valid_symbols);
 static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols);
-static bool scan_conditional_delimiter_suffix(TSLexer *lexer, bool allow_eof);
+static bool scan_conditional_directive_line(
+    TSLexer *lexer, const char *word, unsigned size, TSLexerCheckpoint *delimiter_end
+);
+static bool scan_conditional_delimiter_suffix(TSLexer *lexer, bool allow_eof, TSLexerCheckpoint *delimiter_end);
 static bool scan_conditional_condition_line(TSLexer *lexer);
 
 static QuestionScanResult scan_line_bound_directive(
@@ -77,22 +80,15 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         word[size++] = (char)lexer->lookahead;
         advance(lexer);
     }
-    if (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
-    TSLexerCheckpoint word_end;
-    lexer->get_checkpoint(lexer, &word_end);
-    bool endif = buf_equals(word, size, "endif");
-    if ((endif || buf_equals(word, size, "else")) && !scan_conditional_delimiter_suffix(lexer, endif)) {
-        return QUESTION_MISMATCHED;
-    }
-    if (endif && valid_symbols[PREPROCESSOR_BRANCH_END]) {
+    if (is_directive_identifier_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    TSLexerCheckpoint delimiter_end;
+    lexer->get_checkpoint(lexer, &delimiter_end);
+    if (!scan_conditional_directive_line(lexer, word, size, &delimiter_end)) return QUESTION_MISMATCHED;
+    if (valid_symbols[PREPROCESSOR_BRANCH_END] && buf_equals(word, size, "endif")) {
         lexer->result_symbol = PREPROCESSOR_BRANCH_END;
         return QUESTION_MATCHED;
     }
-    bool opening = buf_equals(word, size, "if");
-    if ((opening || buf_equals(word, size, "elif")) && !scan_conditional_condition_line(lexer)) {
-        return QUESTION_MISMATCHED;
-    }
-    if (valid_symbols[IF_ALTERNATIVE_DIRECTIVE] && opening && scan_if_alternative_tail(lexer)) {
+    if (valid_symbols[IF_ALTERNATIVE_DIRECTIVE] && buf_equals(word, size, "if") && scan_if_alternative_tail(lexer)) {
         lexer->result_symbol = IF_ALTERNATIVE_DIRECTIVE;
         return QUESTION_MATCHED;
     }
@@ -110,15 +106,25 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         enum TokenType symbol = directives[i].symbol;
         if (!valid_symbols[symbol] || !valid_symbols[directives[i].context] ||
             !buf_equals(word, size, directives[i].name)) continue;
-        lexer->mark_end_at(lexer, &word_end);
+        lexer->mark_end_at(lexer, &delimiter_end);
         lexer->result_symbol = symbol;
         return QUESTION_MATCHED;
     }
     return QUESTION_MISMATCHED;
 }
 
-static bool scan_conditional_delimiter_suffix(TSLexer *lexer, bool allow_eof) {
+static bool scan_conditional_directive_line(
+    TSLexer *lexer, const char *word, unsigned size, TSLexerCheckpoint *delimiter_end
+) {
+    if (buf_equals(word, size, "if") || buf_equals(word, size, "elif")) return scan_conditional_condition_line(lexer);
+    bool endif = buf_equals(word, size, "endif");
+    if (endif || buf_equals(word, size, "else")) return scan_conditional_delimiter_suffix(lexer, endif, delimiter_end);
+    return true;
+}
+
+static bool scan_conditional_delimiter_suffix(TSLexer *lexer, bool allow_eof, TSLexerCheckpoint *delimiter_end) {
     while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
+    lexer->get_checkpoint(lexer, delimiter_end);
     if (lexer->lookahead == '/') {
         advance(lexer);
         return lexer->lookahead == '/';
