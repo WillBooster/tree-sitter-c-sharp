@@ -181,3 +181,31 @@ test('preserves directive-only groups before member bodies and ternary alternati
     parser.delete();
   }
 });
+
+test('keeps code after an expression directive on the following line', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const [type, consequence, operand, alternative] of [
+      ['int', '0', '(1)', 'parenthesized_expression'],
+      ['int[]', 'new int[0]', '[1, 2]', 'collection_expression'],
+    ] as const) {
+      for (const separator of [' ', '\n']) {
+        const tree = parser.parse(`class C { ${type} M(bool ready) { return ready ? ${consequence} :
+#if TRACE
+// Trace this configuration separately.
+#endif${separator}${operand}; } }`)!;
+        try {
+          expect(tree.rootNode.hasError).toBe(separator === ' ');
+          if (separator === '\n') {
+            const ternary = tree.rootNode.descendantsOfType('conditional_expression')[0];
+            expect(ternary?.childForFieldName('alternative')?.type).toBe(alternative);
+          }
+        } finally {
+          tree.delete();
+        }
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

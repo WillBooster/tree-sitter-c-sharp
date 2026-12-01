@@ -3352,17 +3352,25 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
     );
   }
 
+  /**
+   * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+   * @param {'ordinary' | 'required' | 'shared'} mode
+   */
+  function ifDirective($, mode) {
+    return conditionalDirectiveFrom(
+      conditionalPreprocessor('if', mode),
+      $,
+      contentRule($),
+      field('alternative', optional(alternativeBlock())),
+      conditionalPreprocessor('endif', mode)
+    );
+  }
+
   return {
     ['preproc_if' + suffix]: ($) =>
       prec(
         precedence,
-        conditionalDirectiveFrom(
-          conditionalPreprocessor('if', lineMode),
-          $,
-          contentRule($),
-          field('alternative', optional(alternativeBlock())),
-          conditionalPreprocessor('endif', lineMode)
-        )
+        lineMode === 'shared' ? choice(ifDirective($, 'ordinary'), ifDirective($, lineMode)) : ifDirective($, lineMode)
       ),
 
     ['preproc_else' + suffix]: ($) =>
@@ -3403,10 +3411,9 @@ function conditionalBranchEnd(lineMode) {
  */
 function conditionalPreprocessor(command, lineMode) {
   const ordinary = preprocessor(command);
-  if (lineMode === 'ordinary' || (lineMode === 'shared' && command !== 'if')) return ordinary;
+  if (lineMode === 'ordinary') return ordinary;
   const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
-  // Both return alternatives must accept the same opener when the scanner chooses the line-bound token.
-  if (lineMode === 'shared') return choice(ordinary, anchored);
+  if (lineMode === 'shared') return command === 'if' || command === 'endif' ? anchored : ordinary;
   return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
 }
 
