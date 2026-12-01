@@ -2,6 +2,7 @@
 #define TREE_SITTER_C_SHARP_IF_ALTERNATIVE_DIRECTIVE_H_
 
 static bool scan_directive_word(TSLexer *lexer, const char *word);
+static bool scan_if_alternative_tail(TSLexer *lexer);
 static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
 static bool can_scan_file_directive(const bool *valid_symbols);
 static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols);
@@ -27,11 +28,15 @@ static QuestionScanResult scan_if_alternative_directive(TSLexer *lexer, const bo
     advance(lexer);
     while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
     if (!scan_directive_word(lexer, "if")) return QUESTION_MISMATCHED;
-    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
-    skip_ws_and_comments(lexer);
-    if (!scan_directive_word(lexer, "else")) return QUESTION_MISMATCHED;
+    if (!scan_if_alternative_tail(lexer)) return QUESTION_MISMATCHED;
     lexer->result_symbol = IF_ALTERNATIVE_DIRECTIVE;
     return QUESTION_MATCHED;
+}
+
+static bool scan_if_alternative_tail(TSLexer *lexer) {
+    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
+    skip_ws_and_comments(lexer);
+    return scan_directive_word(lexer, "else");
 }
 
 static bool scan_directive_word(TSLexer *lexer, const char *word) {
@@ -51,7 +56,7 @@ static QuestionScanResult scan_preprocessor_line_directive(
         skip(lexer);
     }
     if (lexer->lookahead != '#') return QUESTION_NOT_STARTED;
-
+    lexer->mark_end(lexer);
     advance(lexer);
     if (lexer->lookahead == ':' && can_scan_file_directive(valid_symbols)) {
         advance(lexer);
@@ -70,6 +75,12 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         advance(lexer);
     }
     if (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    TSLexerCheckpoint word_end;
+    lexer->get_checkpoint(lexer, &word_end);
+    if (valid_symbols[IF_ALTERNATIVE_DIRECTIVE] && buf_equals(word, size, "if") && scan_if_alternative_tail(lexer)) {
+        lexer->result_symbol = IF_ALTERNATIVE_DIRECTIVE;
+        return QUESTION_MATCHED;
+    }
     static const struct {
         enum TokenType symbol;
         enum TokenType context;
@@ -84,7 +95,7 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         enum TokenType symbol = directives[i].symbol;
         if (!valid_symbols[symbol] || !valid_symbols[directives[i].context] ||
             !buf_equals(word, size, directives[i].name)) continue;
-        lexer->mark_end(lexer);
+        lexer->mark_end_at(lexer, &word_end);
         lexer->result_symbol = symbol;
         return QUESTION_MATCHED;
     }
