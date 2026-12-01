@@ -60,7 +60,13 @@ static QuestionWalkStep question_walk_assignment(TSLexer *lexer, QuestionWalk *w
 
 static bool question_walk_comparison(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
+    int32_t first = lexer->lookahead;
     advance(lexer);
+    bool shift = (first == '<' || first == '>') && lexer->lookahead == first;
+    if (shift) {
+        advance(lexer);
+        if (first == '>' && lexer->lookahead == '>') advance(lexer);
+    }
     if (lexer->lookahead != '=') {
         question_input_restore(walk->input, start);
         return false;
@@ -68,7 +74,7 @@ static bool question_walk_comparison(TSLexer *lexer, QuestionWalk *walk) {
     question_input_restore(walk->input, (QuestionCheckpoint){walk->input->cursor, start.capturing});
     advance(lexer);
     if (!walk->depth && walk->binding && !walk->cache_colon) walk->root_binary = true;
-    question_walk_assignment_context(walk, true);
+    question_walk_assignment_context(walk, !shift);
     return true;
 }
 
@@ -122,25 +128,31 @@ static bool question_nullable_operator(TSLexer *lexer, QuestionInput *input) {
     return false;
 }
 
+static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
+    bool nullable = true;
+    int32_t tail = question_walk_suffix_end(lexer, &nullable, NULL, walk->input);
+    if (tail < -1) return false;
+    if (!walk->assignment.arm_complete) {
+        if (nullable && (tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
+        return question_walk_proven_pattern_tail(lexer, walk, nullable);
+    }
+    if (walk->assignment.cast_type && (question_operator(tail) || tail == '*' || tail == '=')) return true;
+    if (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input))
+        return walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
+    return question_walk_proven_pattern_tail(lexer, walk, nullable);
+}
+
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
-    if (!walk->type_operand || (!walk->assignment.arm_complete && following.token != '[')) return false;
+    if (!walk->type_operand) return false;
     if (following.token == '/' || following.token == '%') return true;
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     question_skip_separators(lexer);
-    if (following.token != '[') {
-        bool binary = question_nullable_operator(lexer, walk->input);
-        question_input_restore(walk->input, start);
-        return binary;
-    }
-    bool nullable = true;
-    int32_t tail = question_walk_suffix_end(lexer, &nullable, NULL, walk->input);
-    bool rank = tail >= -1;
-    if (!walk->assignment.arm_complete) rank = rank && question_walk_proven_pattern_tail(lexer, walk, nullable);
-    else if (rank && (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input)))
-        rank = walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
-    else if (rank) rank = question_walk_proven_pattern_tail(lexer, walk, nullable);
+    bool nullable;
+    if (following.token == '[') nullable = question_assignment_rank(lexer, walk);
+    else nullable = question_nullable_operator(lexer, walk->input) || (!walk->assignment.arm_complete &&
+        (lexer->lookahead == '=' || question_walk_proven_pattern_tail(lexer, walk, true)));
     question_input_restore(walk->input, start);
-    return rank;
+    return nullable;
 }
 
 static void question_assignment_question(QuestionAssignment *assignment, QuestionFollowing following) {
