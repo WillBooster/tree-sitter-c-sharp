@@ -1,0 +1,137 @@
+================================================================================
+C# 15 declarations and contextual identifiers
+================================================================================
+
+public union Option<T>(T, string) where T : class;
+public closed record Gate;
+static class Extensions {
+  extension(string s) {
+    public char this[int i] => s[i];
+  }
+}
+class C {
+  int union, closed, safe;
+}
+
+---
+
+(compilation_unit
+  (union_declaration
+    (modifier)
+    (identifier)
+    (type_parameter_list
+      (type_parameter
+        (identifier)))
+    (union_case_list
+      (identifier)
+      (predefined_type))
+    (type_parameter_constraints_clause
+      (identifier)
+      (type_parameter_constraint)))
+  (record_declaration
+    (modifier)
+    (modifier)
+    (identifier))
+  (class_declaration
+    (modifier)
+    (identifier)
+    (declaration_list
+      (extension_declaration
+        (receiver_parameter
+          (predefined_type)
+          (identifier))
+        (extension_body
+          (indexer_declaration
+            (modifier)
+            (predefined_type)
+            (bracketed_parameter_list
+              (parameter
+                (predefined_type)
+                (identifier)))
+            (arrow_expression_clause
+              (element_access_expression
+                (identifier)
+                (bracketed_argument_list
+                  (argument
+                    (identifier))))))))))
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier))
+          (variable_declarator
+            (identifier))
+          (variable_declarator
+            (identifier)))))))
+
+================================================================================
+C# 15 jumps, collection arguments and unsafe expressions
+================================================================================
+
+outer: while (true) {
+  if (flag) break outer;
+  continue outer;
+}
+var xs = [with(capacity: n), ..items];
+unsafe (int, int) Pair() => (1, 2);
+safe int Read() => unsafe(*p);
+
+---
+
+(compilation_unit
+  (global_statement
+    (labeled_statement
+      (identifier)
+      (while_statement
+        (boolean_literal)
+        (block
+          (if_statement
+            (identifier)
+            (break_statement
+              (identifier)))
+          (continue_statement
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (with_element
+              (argument_list
+                (argument
+                  (identifier)
+                  (identifier))))
+            (collection_element
+              (spread_element
+                (identifier))))))))
+  (global_statement
+    (local_function_statement
+      (modifier)
+      (tuple_type
+        (tuple_element
+          (predefined_type))
+        (tuple_element
+          (predefined_type)))
+      (identifier)
+      (parameter_list)
+      (arrow_expression_clause
+        (tuple_expression
+          (argument
+            (integer_literal))
+          (argument
+            (integer_literal))))))
+  (global_statement
+    (local_function_statement
+      (modifier)
+      (predefined_type)
+      (identifier)
+      (parameter_list)
+      (arrow_expression_clause
+        (unsafe_expression
+          (prefix_unary_expression
+            (identifier)))))))

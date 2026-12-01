@@ -108,6 +108,9 @@ module.exports = grammar({
     [$._pattern_declaration_type, $._assignment_target_await_expression, $.await_expression],
     [$.recursive_pattern],
     [$.type, $._pattern_type, $.recursive_pattern],
+    [$.union_declaration, $._reserved_identifier],
+    [$.modifier, $.unsafe_expression],
+    [$.with_element, $._reserved_identifier],
     [$.implicit_type, $._pattern_identifier, $.var_pattern, $._reserved_identifier],
     [$._pattern_primary_expression, $._pattern_non_name_primary_expression],
     [$._pattern_type, $._pattern_array_type],
@@ -523,7 +526,8 @@ module.exports = grammar({
         $.enum_declaration,
         $.interface_declaration,
         $.delegate_declaration,
-        $.record_declaration
+        $.record_declaration,
+        $.union_declaration
       ),
 
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
@@ -625,34 +629,56 @@ module.exports = grammar({
         repeat($.type_parameter_constraints_clause)
       ),
 
+    union_declaration: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          repeat($._attribute_list),
+          repeat($.modifier),
+          'union',
+          field('name', $.identifier),
+          optional(field('type_parameters', $.type_parameter_list)),
+          field('cases', $.union_case_list),
+          optional($._base_list),
+          repeat($.type_parameter_constraints_clause),
+          $._declaration_list_body
+        )
+      ),
+
+    union_case_list: ($) => seq('(', commaSep1($.type), ')'),
+
     _declaration_list_body: ($) =>
       choice(seq(field('body', $.declaration_list), sym('_optional_semi')), statementEnd()),
 
     modifier: () =>
-      prec.right(
-        choice(
-          'abstract',
-          'async',
-          'const',
-          'extern',
-          'file',
-          'fixed',
-          'internal',
-          'new',
-          'override',
-          'partial',
-          'private',
-          'protected',
-          'public',
-          'readonly',
-          'required',
-          // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
-          // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
-          'sealed',
-          'static',
-          'unsafe',
-          'virtual',
-          'volatile'
+      choice(
+        'unsafe',
+        prec.right(
+          choice(
+            'abstract',
+            'async',
+            'closed',
+            'const',
+            'extern',
+            'file',
+            'fixed',
+            'internal',
+            'new',
+            'override',
+            'partial',
+            'private',
+            'protected',
+            'public',
+            'readonly',
+            'required',
+            // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
+            // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
+            'safe',
+            'sealed',
+            'static',
+            'virtual',
+            'volatile'
+          )
         )
       ),
 
@@ -839,6 +865,7 @@ module.exports = grammar({
         $.event_declaration,
         $.event_field_declaration,
         $.record_declaration,
+        $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
@@ -882,7 +909,13 @@ module.exports = grammar({
     extension_body: ($) => seq('{', repeat($._extension_member_declaration), '}', optional(statementEnd())),
 
     _extension_member_declaration: ($) =>
-      choice($.method_declaration, $.conditional_method_declaration, $.property_declaration, $.operator_declaration),
+      choice(
+        $.method_declaration,
+        $.conditional_method_declaration,
+        $.property_declaration,
+        $.operator_declaration,
+        $.indexer_declaration
+      ),
 
     field_declaration: ($) =>
       seq(repeat($._attribute_list), repeat($.modifier), $.variable_declaration, statementEnd()),
@@ -1423,11 +1456,11 @@ module.exports = grammar({
         )
       ),
 
-    break_statement: () => seq('break', statementEnd()),
+    break_statement: ($) => seq('break', optional(field('label', $.identifier)), statementEnd()),
 
     checked_statement: ($) => seq(choice('checked', 'unchecked'), $.block),
 
-    continue_statement: () => seq('continue', statementEnd()),
+    continue_statement: ($) => seq('continue', optional(field('label', $.identifier)), statementEnd()),
 
     do_statement: ($) =>
       seq('do', field('body', $.statement), 'while', '(', field('condition', $.expression), ')', statementEnd()),
@@ -2377,6 +2410,8 @@ module.exports = grammar({
 
     _definite_cast_qualified_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
+    unsafe_expression: ($) => seq('unsafe', '(', $.expression, ')'),
+
     checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
 
     invocation_expression: ($) =>
@@ -2628,7 +2663,12 @@ module.exports = grammar({
 
     implicit_stackalloc_expression: ($) => seq('stackalloc', '[', ']', $.initializer_expression),
 
-    collection_expression: ($) => seq('[', conditionalList($.collection_element, 'preproc_if_in_collection'), ']'),
+    collection_expression: ($) => {
+      const items = conditionalList($.collection_element, 'preproc_if_in_collection');
+      return seq('[', choice(items, seq($.with_element, optional(seq(',', items)))), ']');
+    },
+
+    with_element: ($) => prec.dynamic(2, seq('with', field('arguments', $.argument_list))),
 
     collection_element: ($) => choice($.expression_element, $.spread_element),
 
@@ -3660,7 +3700,7 @@ function binaryOperators() {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_assignment_suppression_expression' | '_conditional_update_expression' | '_nameof_expression' | 'anonymous_method_expression' | 'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'collection_expression' | 'default_expression' | 'element_access_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'implicit_stackalloc_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'tuple_expression' | 'typeof_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_assignment_suppression_expression' | '_conditional_update_expression' | '_nameof_expression' | 'anonymous_method_expression' | 'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'unsafe_expression' | 'collection_expression' | 'default_expression' | 'element_access_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'implicit_stackalloc_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'tuple_expression' | 'typeof_expression'>} $
  * @param {{name?: import('@willbooster/web-tree-sitter/dsl').Rule, member: import('@willbooster/web-tree-sitter/dsl').Rule, collection: boolean, element?: import('@willbooster/web-tree-sitter/dsl').Rule, invocation?: import('@willbooster/web-tree-sitter/dsl').Rule, parenthesized?: import('@willbooster/web-tree-sitter/dsl').Rule, tuple?: boolean, array?: import('@willbooster/web-tree-sitter/dsl').Rule, stackalloc?: import('@willbooster/web-tree-sitter/dsl').Rule, definite?: boolean}} options
  */
 function primaryAtoms(
@@ -3698,6 +3738,7 @@ function primaryAtoms(
     $.literal,
     $.interpolated_string_expression,
     $.checked_expression,
+    $.unsafe_expression,
     $.default_expression,
     $.sizeof_expression,
     $.typeof_expression,
@@ -3724,6 +3765,7 @@ function reservedIdentifiers() {
     'async',
     'ascending',
     'by',
+    'closed',
     'descending',
     'equals',
     // attribute_target_specifier keywords — contextual only when followed
@@ -3752,14 +3794,17 @@ function reservedIdentifiers() {
     'partial',
     'property',
     'required',
+    'safe',
     'scoped',
     'select',
     'type',
     'typevar',
+    'union',
     'unmanaged',
     'var',
     'when',
     'where',
+    'with',
     'yield',
   ];
 }
