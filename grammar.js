@@ -1458,28 +1458,28 @@ module.exports = grammar({
         ')'
       ),
 
-    return_statement: ($) =>
-      seq(
-        'return',
-        choice(
-          seq(optional($.expression), statementEnd()),
-          alias($._conditional_return_expression, $.conditional_expression)
-        )
+    return_statement: ($) => seq('return', choice(statementEnd(), $._return_value_tail)),
+
+    _return_value_tail: ($) => choice(seq($.expression, statementEnd()), $._conditional_return_value),
+
+    _conditional_return_value: ($) =>
+      choice(
+        alias($._conditional_return_expression, $.conditional_expression),
+        alias($._ref_conditional_return, $.ref_expression)
       ),
+
+    _ref_conditional_return: ($) => seq('ref', alias($._conditional_return_expression, $.conditional_expression)),
 
     _conditional_return_expression: ($) => conditionalExpression($, $._directive_return_tail),
 
     _directive_return_tail: ($) =>
-      choice(
-        alias($._conditional_return_expression, $.conditional_expression),
-        alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))
-      ),
+      choice($._conditional_return_value, alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))),
 
-    _return_tail: ($) => choice(seq($.expression, statementEnd()), $._directive_return_tail),
+    _return_tail: ($) => choice($._return_value_tail, alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
-    yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), statementEnd()),
+    yield_statement: ($) => seq('yield', choice(seq('return', $._return_value_tail), seq('break', statementEnd()))),
 
     switch_statement: ($) =>
       seq(

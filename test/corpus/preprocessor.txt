@@ -1417,3 +1417,86 @@ int Count(bool ready) {
 --------------------------------------------------------------------------------
 
 (compilation_unit)
+
+================================================================================
+Conditional ref and iterator return tails
+================================================================================
+
+class C {
+  ref int Peek(bool ready, ref int a, ref int b) {
+    return ref ready ? ref a :
+#if FAST
+      ref b;
+#else
+      ref a;
+#endif
+  }
+
+  IEnumerable<int> Count(bool ready) {
+    yield return ready ? 0 :
+#if FAST
+      1;
+#else
+      2;
+#endif
+    yield break;
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (ref_type
+          type: (predefined_type))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (return_statement
+            (ref_expression
+              (conditional_expression
+                condition: (identifier)
+                consequence: (ref_expression
+                  (identifier))
+                alternative: (preproc_if
+                  condition: (identifier)
+                  (ref_expression
+                    (identifier))
+                  alternative: (preproc_else
+                    (ref_expression
+                      (identifier)))))))))
+      (method_declaration
+        returns: (generic_name
+          (identifier)
+          (type_argument_list
+            (predefined_type)))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (yield_statement
+            (conditional_expression
+              condition: (identifier)
+              consequence: (integer_literal)
+              alternative: (preproc_if
+                condition: (identifier)
+                (integer_literal)
+                alternative: (preproc_else
+                  (integer_literal)))))
+          (yield_statement))))))
