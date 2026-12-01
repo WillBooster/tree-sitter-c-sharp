@@ -28254,8 +28254,63 @@
               "type": "SEQ",
               "members": [
                 {
-                  "type": "SYMBOL",
-                  "name": "_constructor_initializer"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_constructor_initializer"
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "REPEAT",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_conditional_trivia"
+                          }
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_preproc_branch_error"
+                          },
+                          "named": true,
+                          "value": "preproc_error"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_constructor_initializer"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_constructor_initializer"
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_preproc_branch_error"
+                          },
+                          "named": true,
+                          "value": "preproc_error"
+                        },
+                        {
+                          "type": "REPEAT",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_conditional_trivia"
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   "type": "FIELD",
@@ -28401,8 +28456,63 @@
                 "type": "CHOICE",
                 "members": [
                   {
-                    "type": "SYMBOL",
-                    "name": "_constructor_initializer"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_constructor_initializer"
+                      },
+                      {
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_preproc_branch_error"
+                            },
+                            "named": true,
+                            "value": "preproc_error"
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_preproc_branch_error"
+                            },
+                            "named": true,
+                            "value": "preproc_error"
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "type": "CHOICE",
@@ -28492,8 +28602,63 @@
                 "type": "CHOICE",
                 "members": [
                   {
-                    "type": "SYMBOL",
-                    "name": "_constructor_initializer"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_constructor_initializer"
+                      },
+                      {
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_preproc_branch_error"
+                            },
+                            "named": true,
+                            "value": "preproc_error"
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_preproc_branch_error"
+                            },
+                            "named": true,
+                            "value": "preproc_error"
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "type": "CHOICE",
@@ -28594,8 +28759,63 @@
           "value": "#else"
         },
         {
-          "type": "SYMBOL",
-          "name": "_constructor_initializer"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_constructor_initializer"
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_trivia"
+                  }
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_preproc_branch_error"
+                  },
+                  "named": true,
+                  "value": "preproc_error"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_constructor_initializer"
+                }
+              ]
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_constructor_initializer"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_preproc_branch_error"
+                  },
+                  "named": true,
+                  "value": "preproc_error"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_conditional_trivia"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "type": "SYMBOL",
@@ -28634,8 +28854,63 @@
               "type": "SEQ",
               "members": [
                 {
-                  "type": "SYMBOL",
-                  "name": "_constructor_initializer"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_constructor_initializer"
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "REPEAT",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_conditional_trivia"
+                          }
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_preproc_branch_error"
+                          },
+                          "named": true,
+                          "value": "preproc_error"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_constructor_initializer"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_constructor_initializer"
+                        },
+                        {
+                          "type": "ALIAS",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_preproc_branch_error"
+                          },
+                          "named": true,
+                          "value": "preproc_error"
+                        },
+                        {
+                          "type": "REPEAT",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_conditional_trivia"
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   "type": "CHOICE",
@@ -37390,6 +37665,26 @@
     ],
     [
       "_constructor_initializer"
+    ],
+    [
+      "preproc_if_in_constructor_initializer",
+      "preproc_if_in_constructor_body"
+    ],
+    [
+      "preproc_elif_in_constructor_initializer",
+      "preproc_elif_in_constructor_body"
+    ],
+    [
+      "preproc_elif_in_constructor_initializer_with_content",
+      "preproc_elif_in_constructor_body"
+    ],
+    [
+      "preproc_else_in_constructor_initializer",
+      "preproc_else_in_constructor_body"
+    ],
+    [
+      "preproc_else_in_constructor_initializer_with_content",
+      "preproc_else_in_constructor_body"
     ],
     [
       "preproc_if_in_trivia",

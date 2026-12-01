@@ -293,6 +293,13 @@ module.exports = grammar({
     [$.using_directive, $.modifier],
     [$.using_directive],
     [$._constructor_initializer],
+    [sym('preproc_if_in_constructor_initializer'), sym('preproc_if_in_constructor_body')],
+    ...['elif', 'else'].flatMap((directive) =>
+      ['', '_with_content'].map((suffix) => [
+        sym(`preproc_${directive}_in_constructor_initializer${suffix}`),
+        sym(`preproc_${directive}_in_constructor_body`),
+      ])
+    ),
     ...['if', 'elif', 'else'].flatMap((directive) =>
       ['constructor_body', 'non_generic_method_body', 'accessor_body', 'return_tail'].map((context) => [
         sym(`preproc_${directive}_in_trivia`),
@@ -2889,7 +2896,12 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, { repeated: true }),
     ...preprocIfWithContent(
       '_in_constructor_initializer',
-      ($) => $._constructor_initializer,
+      ($) =>
+        choice(
+          $._constructor_initializer,
+          seq(repeatedConditionalTrivia($), branchError($), $._constructor_initializer),
+          seq($._constructor_initializer, branchError($), repeatedConditionalTrivia($))
+        ),
       ($) => $._conditional_trivia,
       'required'
     ),

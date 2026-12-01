@@ -338,3 +338,34 @@ class C : B {
     parser.delete();
   }
 });
+
+test('keeps conditional initializers beside error directives before a shared constructor body', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class B { protected B(int n) {} }
+class C : B {
+  C()
+#if UNSUPPORTED_A
+#error Unsupported A
+    : base(1)
+#elif UNSUPPORTED_B
+    : base(2)
+#error Unsupported B
+#else
+    : base(3)
+#endif
+  {}
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const constructor = tree.rootNode.descendantsOfType('constructor_declaration')[1];
+    expect(constructor?.childForFieldName('body')?.text).toBe('{}');
+    expect(constructor?.descendantsOfType('constructor_initializer').map((node) => node.text)).toEqual([
+      ': base(1)',
+      ': base(2)',
+      ': base(3)',
+    ]);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
