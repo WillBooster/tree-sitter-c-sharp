@@ -150,6 +150,7 @@ typedef struct {
     bool rhs_access;
     bool nested_access;
     bool rhs_member_after_bracket;
+    bool cast_type;
     bool operator_body;
     bool postfix;
 } QuestionAssignment;
@@ -524,6 +525,7 @@ static bool question_pattern_only_start(int32_t c) {
 static bool question_walk_operator_context(TSLexer *lexer, QuestionWalk *walk, int32_t c, bool first) {
     if (!walk->depth && (question_operator(c) || c == -1)) {
         walk->access_chain_value = false;
+        walk->assignment.cast_type = false;
     }
     question_walk_creation_operator(walk, c);
     question_walk_is_name_operator(walk, c);
@@ -661,6 +663,7 @@ static bool question_walk_type_keyword(QuestionWalk *walk, const QuestionIdentif
     }
     if (is_or_as && !walk->depth) {
         walk->type_operand = true;
+        walk->assignment.cast_type = root_as;
         walk->future_root_question = false;
     }
     if (root_as && walk->recording && !walk->root_colons) walk->own_as_seen = true;
@@ -884,6 +887,7 @@ static void question_walk_colon(QuestionWalk *walk) {
     walk->is_as_phase = false;
     if (!walk->future_root_question) walk->typed_ordinary_snapshot = false;
     walk->type_operand = false;
+    walk->assignment.cast_type = false;
     walk->confirmation_operand = false;
     question_assignment_colon(&walk->assignment);
     walk->root_colons++;

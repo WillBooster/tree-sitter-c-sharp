@@ -102,6 +102,7 @@ static bool question_nullable_operator(TSLexer *lexer, QuestionInput *input) {
 
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
     if (!walk->type_operand || !walk->assignment.arm_complete) return false;
+    if (following.token == '/' || following.token == '%' || following.token == '^') return true;
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     question_skip_separators(lexer);
     if (following.token != '[') {
@@ -111,8 +112,8 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
     }
     bool nullable = true;
     bool rank = question_walk_pattern_suffix(lexer, &nullable, NULL);
-    if (rank && lexer->lookahead == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;
-    else if (rank && question_nullable_operator(lexer, walk->input)) rank = walk->assignment.target_bracket || walk->assignment.target_member;
+    if (rank && (lexer->lookahead == ':' || question_nullable_operator(lexer, walk->input)))
+        rank = walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
     else if (rank) rank = question_walk_proven_pattern_tail(lexer, walk, nullable);
     question_input_restore(walk->input, start);
     return rank;
