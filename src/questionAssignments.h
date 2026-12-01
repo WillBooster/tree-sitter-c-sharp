@@ -57,10 +57,12 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->as_operand = false;
     walk->is_name_pending = false;
     if (!comparison) {
-        walk->assignment.bracket_receivers += walk->assignment.bracket_questions > 0;
-        walk->assignment.bracket_questions = 0;
-        walk->assignment.nested_access |= !walk->assignment.arm_complete && walk->assignment.rhs_access;
-        if (walk->assignment.nested_access) walk->cache_shaped = false;
+        if (!walk->assignment.arm_complete) {
+            walk->assignment.bracket_receivers += walk->assignment.bracket_questions > 0;
+            walk->assignment.bracket_questions = 0;
+            walk->assignment.nested_access |= walk->assignment.rhs_access;
+            if (walk->assignment.nested_access) walk->cache_shaped = false;
+        }
         walk->assignment.possible = true;
     }
     else if (walk->recording) walk->definite_ternary = walk->ordinary;
