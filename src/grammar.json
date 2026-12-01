@@ -9211,6 +9211,14 @@
           "value": "property"
         },
         {
+          "type": "PREC_DYNAMIC",
+          "value": -1,
+          "content": {
+            "type": "STRING",
+            "value": "record"
+          }
+        },
+        {
           "type": "STRING",
           "value": "required"
         },
@@ -20650,6 +20658,14 @@
         {
           "type": "STRING",
           "value": "property"
+        },
+        {
+          "type": "PREC_DYNAMIC",
+          "value": -1,
+          "content": {
+            "type": "STRING",
+            "value": "record"
+          }
         },
         {
           "type": "STRING",
@@ -32375,6 +32391,10 @@
     }
   ],
   "conflicts": [
+    [
+      "_record_declaration_initializer",
+      "_reserved_identifier"
+    ],
     [
       "_stackalloc_array_type",
       "array_type"

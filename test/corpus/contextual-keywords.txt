@@ -1076,3 +1076,61 @@ class C { void M() { var a = new Gate(async _ => await W()); Use(async _ => awai
                     (invocation_expression
                       function: (identifier)
                       arguments: (argument_list))))))))))))
+
+================================================================================
+Record as a variable or type name
+================================================================================
+
+class C {
+  record field = new record();
+  void M(record r) {
+    record local = r;
+    var record = 1;
+    record++;
+  }
+}
+record R(int A);
+
+---
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (field_declaration
+        (variable_declaration
+          (identifier)
+          (variable_declarator
+            (identifier)
+            (object_creation_expression
+              (identifier)
+              (argument_list)))))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (block
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (identifier))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (integer_literal))))
+          (expression_statement
+            (postfix_unary_expression
+              (identifier)))))))
+  (record_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (predefined_type)
+        (identifier)))))
