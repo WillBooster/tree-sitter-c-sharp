@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -231,7 +231,7 @@ module.exports = grammar({
     [$._array_base_type, $.array_creation_expression],
     [$.modifier, $.anonymous_method_expression, $._reserved_identifier],
     [$.modifier, $.anonymous_method_expression],
-    [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
+    [$.modifier, $._constructor_header, $._reserved_identifier],
     [$._simple_name, $.generic_name],
     [$._simple_name, $.type_parameter],
     [$.tuple_element, $.type_pattern],
@@ -292,7 +292,7 @@ module.exports = grammar({
     [$.event_declaration, $.variable_declarator],
     [$.using_directive, $.modifier],
     [$.using_directive],
-    [$._constructor_declaration_initializer, $._simple_name],
+    [$._constructor_header, $._simple_name],
     [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
     [$._base_list_type, $._conditional_base_list_head, $._base_list_prefix],
     [$._base_list_type, $._base_list_prefix],
@@ -892,9 +892,12 @@ module.exports = grammar({
     field_declaration: ($) =>
       seq(repeat($._attribute_list), repeat($.modifier), $.variable_declaration, statementEnd()),
 
-    constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
+    constructor_declaration: ($) => seq($._constructor_header, $._constructor_body),
 
-    _constructor_declaration_initializer: ($) =>
+    _constructor_body: ($) =>
+      seq(optional($.constructor_initializer), directiveFunctionBody($, 'preproc_if_in_constructor_body')),
+
+    _constructor_header: ($) =>
       seq(
         repeat($._attribute_list),
         choice(
@@ -902,8 +905,7 @@ module.exports = grammar({
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
         field('name', $.identifier),
-        field('parameters', $.parameter_list),
-        optional($.constructor_initializer)
+        field('parameters', $.parameter_list)
       ),
 
     destructor_declaration: ($) =>
@@ -2841,6 +2843,7 @@ module.exports = grammar({
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
     ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
+    ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration))),
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),

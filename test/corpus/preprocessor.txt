@@ -1506,10 +1506,14 @@ Conditional bodies in constructors and methods with conditional signatures
 ================================================================================
 
 class C {
+  C(int size) {}
+
   C()
 #if FAST
+  : this(1)
   { Start(); }
 #else
+  : this(2)
   { SlowStart(); }
 #endif
 
@@ -1540,15 +1544,30 @@ class C {
     body: (declaration_list
       (constructor_declaration
         name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block))
+      (constructor_declaration
+        name: (identifier)
         parameters: (parameter_list)
         body: (preproc_if
           condition: (identifier)
+          (constructor_initializer
+            (argument_list
+              (argument
+                (integer_literal))))
           body: (block
             (expression_statement
               (invocation_expression
                 function: (identifier)
                 arguments: (argument_list))))
           alternative: (preproc_else
+            (constructor_initializer
+              (argument_list
+                (argument
+                  (integer_literal))))
             body: (block
               (expression_statement
                 (invocation_expression

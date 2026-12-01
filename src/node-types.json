@@ -6403,6 +6403,10 @@
           "named": true
         },
         {
+          "type": "constructor_initializer",
+          "named": true
+        },
+        {
           "type": "declaration",
           "named": true
         },
@@ -6522,6 +6526,10 @@
         },
         {
           "type": "collection_element",
+          "named": true
+        },
+        {
+          "type": "constructor_initializer",
           "named": true
         },
         {
@@ -6721,6 +6729,10 @@
         },
         {
           "type": "collection_element",
+          "named": true
+        },
+        {
+          "type": "constructor_initializer",
           "named": true
         },
         {
