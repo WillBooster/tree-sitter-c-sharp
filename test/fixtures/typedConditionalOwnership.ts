@@ -1,5 +1,9 @@
 export const ownershipSamples = [
   {
+    source: 'var r = a?[0] ? [1] : x is T?[] ? and + 1 : b;',
+    ranges: [[[8, 13], [16, 19], [22, 45]], [[22, 31], [34, 41], [44, 45]]],
+  },
+  {
     source: 'var r = flag ? [1]?[0] = a?[0] = b with { P=1 }[0] : z;',
     ranges: [[[8, 18], [19, 50], [53, 54]]],
   },

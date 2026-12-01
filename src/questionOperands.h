@@ -749,7 +749,7 @@ static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     uint32_t questions = 0;
     bool type = question_walk_pattern_suffix(lexer, &nullable, &questions);
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
-    bool pattern = type && question_walk_proven_pattern_tail(lexer, walk, nullable);
+    bool pattern = type && (!nullable || walk->case_boundary) && question_walk_proven_pattern_tail(lexer, walk, nullable);
     question_input_restore(walk->input, pattern && !walk->recording ? tail : start);
     return pattern;
 }
