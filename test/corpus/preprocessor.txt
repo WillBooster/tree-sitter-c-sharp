@@ -1156,3 +1156,180 @@ case 2: break;
               (constant_pattern
                 (integer_literal))
               (break_statement))))))))
+
+================================================================================
+Method body that differs per preprocessor branch
+================================================================================
+
+class C {
+  internal static T Convert<T>(object o)
+#if NETFRAMEWORK
+  {
+    return (T)o;
+  }
+#else
+      where T : INumber<T>
+  {
+    return T.CreateChecked(o);
+  }
+#endif
+
+  int Twice(int x)
+#if A
+    => x * 2;
+#else
+    { return x + x; }
+#endif
+}
+
+
+---
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (modifier)
+        (modifier)
+        (identifier)
+        (identifier)
+        (type_parameter_list
+          (type_parameter
+            (identifier)))
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (preproc_if
+          (identifier)
+          (block
+            (return_statement
+              (cast_expression
+                (identifier)
+                (identifier))))
+          (preproc_else
+            (type_parameter_constraints_clause
+              (identifier)
+              (type_parameter_constraint
+                (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (identifier)))))
+            (block
+              (return_statement
+                (invocation_expression
+                  (member_access_expression
+                    (identifier)
+                    (identifier))
+                  (argument_list
+                    (argument
+                      (identifier)))))))))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (preproc_if
+          (identifier)
+          (arrow_expression_clause
+            (binary_expression
+              (identifier)
+              (integer_literal)))
+          (preproc_else
+            (block
+              (return_statement
+                (binary_expression
+                  (identifier)
+                  (identifier))))))))))
+
+================================================================================
+Return of a conditional whose arms end inside a preprocessor block
+================================================================================
+
+class C {
+  Task<int> ReadAsync(TextReader reader, CancellationToken ct) {
+    return ct.IsCancellationRequested ? FromCanceled<int>(ct) :
+#if NET6_0_OR_GREATER
+      reader.ReadAsync(buffer, ct).AsTask();
+#else
+      reader.ReadAsync(buffer);
+#endif
+  }
+  int Plain(bool a) {
+    return a ? 1 : 2;
+  }
+}
+
+
+---
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (generic_name
+          (identifier)
+          (type_argument_list
+            (predefined_type)))
+        (identifier)
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier))
+          (parameter
+            (identifier)
+            (identifier)))
+        (block
+          (return_statement
+            (conditional_expression
+              (member_access_expression
+                (identifier)
+                (identifier))
+              (invocation_expression
+                (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (predefined_type)))
+                (argument_list
+                  (argument
+                    (identifier))))
+              (preproc_if
+                (identifier)
+                (invocation_expression
+                  (member_access_expression
+                    (invocation_expression
+                      (member_access_expression
+                        (identifier)
+                        (identifier))
+                      (argument_list
+                        (argument
+                          (identifier))
+                        (argument
+                          (identifier))))
+                    (identifier))
+                  (argument_list))
+                (preproc_else
+                  (invocation_expression
+                    (member_access_expression
+                      (identifier)
+                      (identifier))
+                    (argument_list
+                      (argument
+                        (identifier))))))))))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (block
+          (return_statement
+            (conditional_expression
+              (identifier)
+              (integer_literal)
+              (integer_literal))))))))

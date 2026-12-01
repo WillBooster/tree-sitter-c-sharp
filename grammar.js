@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_method_body' | 'type_parameter_constraints_clause' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -911,10 +911,10 @@ module.exports = grammar({
         $._function_body
       ),
 
-    method_declaration: ($) => seq($._method_signature, $._function_body),
+    method_declaration: ($) => seq($._method_signature, $._method_body),
 
     conditional_method_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._function_body),
+      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._method_body),
 
     method_signature: ($) => $._method_signature,
 
@@ -1035,6 +1035,8 @@ module.exports = grammar({
     block: ($) => seq('{', repeat($.statement), blockEnd()),
 
     arrow_expression_clause: ($) => seq('=>', $.expression),
+
+    _method_body: ($) => choice($._function_body, alias(sym('preproc_if_in_method_body'), sym('preproc_if'))),
 
     _function_body: ($) =>
       choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), statementEnd()), statementEnd()),
@@ -1451,7 +1453,25 @@ module.exports = grammar({
         ')'
       ),
 
-    return_statement: ($) => seq('return', optional($.expression), statementEnd()),
+    return_statement: ($) =>
+      seq(
+        'return',
+        choice(seq(optional($.expression), statementEnd()), alias($._conditional_return, $.conditional_expression))
+      ),
+
+    _conditional_return: ($) =>
+      prec.right(
+        PREC.CONDITIONAL,
+        seq(
+          field('condition', $.expression),
+          ternaryQuestion(),
+          sym('_conditional_consequence_start'),
+          field('consequence', $.expression),
+          ':',
+          sym('_conditional_alternative_start'),
+          field('alternative', alias(sym('preproc_if_in_return_arm'), sym('preproc_if')))
+        )
+      ),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
@@ -2847,6 +2867,20 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
+    ...preprocIf(
+      '_in_method_body',
+      ($) => seq(repeat($.type_parameter_constraints_clause), $._method_body),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf(
+      '_in_return_arm',
+      ($) => choice(seq($.expression, statementEnd()), alias(sym('preproc_if_in_return_arm'), sym('preproc_if'))),
+      0,
+      false,
+      true
+    ),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
