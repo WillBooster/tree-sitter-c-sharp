@@ -142,6 +142,8 @@ typedef struct {
     bool possible;
     uint64_t ternaries;
     uint64_t bracket_questions;
+    uint64_t consumed_colons;
+    uint64_t bracket_receivers;
     bool arm_complete;
     bool target_bracket;
     bool target_member;
@@ -562,7 +564,7 @@ static unsigned question_walk_finish(Scanner *scanner, TSLexer *lexer, QuestionW
     unsigned role = question_walk_role(lexer, walk);
     bool confirmation_proved = walk->depth > 0 || walk->root_colons < 2 || !walk->optional ||
         (walk->optional == 1 && walk->confirmation_type);
-    bool confirmable = !walk->lambda_boundary && !role && walk->ordinary && !walk->known_nullable && !walk->assignment.possible && confirmation_proved;
+    bool confirmable = !walk->lambda_boundary && !role && !walk->known_nullable && ((walk->ordinary && !walk->assignment.possible && confirmation_proved) || (walk->binding && walk->assignment.postfix));
     Scanner *confirmed = confirmable ? ts_malloc(sizeof(*confirmed)) : NULL;
     if (confirmable) {
         question_copy_shallow(confirmed, scanner);
@@ -591,14 +593,15 @@ static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
 
 // code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
-    if (walk->assignment.postfix && walk->root_colons && !walk->known_ternary && !walk->known_nullable) {
+    if (walk->assignment.postfix && walk->root_colons > walk->assignment.consumed_colons && !walk->known_ternary && !walk->known_nullable) {
+        uint64_t remaining_colons = walk->root_colons - walk->assignment.consumed_colons;
         bool target_access = walk->assignment.target_bracket || walk->assignment.target_member;
-        bool guard_consequence = walk->case_boundary && target_access && walk->root_colons > 1 && !walk->reserved;
+        bool guard_consequence = walk->case_boundary && target_access && remaining_colons > 1 && !walk->reserved;
         if (!walk->assignment.nested_access && !guard_consequence) return 0;
         bool nested_consequence = !walk->assignment.target_bracket && !walk->assignment.rhs_member_after_bracket &&
-            walk->root_colons > (uint64_t)walk->reserved + walk->case_boundary;
+            walk->assignment.bracket_receivers <= 1 && remaining_colons > (uint64_t)walk->reserved + walk->case_boundary;
         if (!walk->assignment.nested_access || nested_consequence) {
-            walk->known_ternary |= guard_consequence;
+            walk->known_ternary = true;
             return 2;
         }
     }

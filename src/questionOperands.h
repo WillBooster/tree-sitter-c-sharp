@@ -709,6 +709,7 @@ static bool question_walk_operand_group(TSLexer *lexer, QuestionWalk *walk, int3
     if (walk->assignment.operator_body && walk->depth == 1 && c == '}') {
         walk->assignment.operator_body = false;
         walk->assignment.postfix |= question_assignment_postfix(lexer, walk->input);
+        if (walk->assignment.postfix) walk->assignment.bracket_questions = 0;
     }
     if (walk->type_rank && walk->depth == 1 && c == ']') question_walk_type_rank_end(lexer, walk);
     return true;
@@ -744,12 +745,21 @@ static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
 }
 
 static bool question_nullable_rank_pattern(TSLexer *lexer, QuestionInput *input) {
+    if (lexer->lookahead == ':' || lexer->lookahead == '?' || lexer->lookahead == '<' || lexer->lookahead == '>') return true;
+    if (lexer->lookahead == '&' || lexer->lookahead == '|' || lexer->lookahead == '!') {
+        QuestionCheckpoint start = question_input_checkpoint(input);
+        int32_t first = lexer->lookahead;
+        advance(lexer);
+        bool binary = lexer->lookahead == (first == '!' ? '=' : first);
+        question_input_restore(input, start);
+        return binary;
+    }
     if (lexer->lookahead == '{' || question_type_keyword_follower(lexer, input) || question_nullable_designation(lexer, input)) return true;
     QuestionCheckpoint start = question_input_checkpoint(input);
     QuestionIdentifier word;
     bool logical = rank_read_identifier(lexer, &word) && word.keyword && (!strcmp(word.word, "and") || !strcmp(word.word, "or"));
     bool pattern = logical && (question_pattern_only_start(question_skip_separators(lexer)) ||
-        (rank_read_identifier(lexer, &word) && word.keyword && !strcmp(word.word, "not")));
+        (rank_read_identifier(lexer, &word) && word.keyword && (!strcmp(word.word, "not") || !strcmp(word.word, "var"))));
     question_input_restore(input, start);
     return pattern;
 }
@@ -760,7 +770,7 @@ static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     uint32_t questions = 0;
     bool type = question_walk_pattern_suffix(lexer, &nullable, &questions);
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
-    bool pattern = type && (nullable && !walk->case_boundary ? question_nullable_rank_pattern(lexer, walk->input) :
+    bool pattern = (type || (nullable && lexer->lookahead == '?')) && (nullable && !walk->case_boundary ? question_nullable_rank_pattern(lexer, walk->input) :
         question_walk_proven_pattern_tail(lexer, walk, nullable));
     question_input_restore(walk->input, pattern && !walk->recording ? tail : start);
     return pattern;

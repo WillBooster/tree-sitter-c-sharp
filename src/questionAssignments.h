@@ -57,6 +57,7 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->as_operand = false;
     walk->is_name_pending = false;
     if (!comparison) {
+        walk->assignment.bracket_receivers += walk->assignment.bracket_questions > 0;
         walk->assignment.bracket_questions = 0;
         walk->assignment.nested_access |= !walk->assignment.arm_complete && walk->assignment.rhs_access;
         if (walk->assignment.nested_access) walk->cache_shaped = false;
@@ -84,6 +85,7 @@ static void question_assignment_question(QuestionAssignment *assignment, Questio
 }
 
 static void question_assignment_colon(QuestionAssignment *assignment) {
+    if (assignment->ternaries || assignment->bracket_questions) assignment->consumed_colons++;
     if (assignment->ternaries) assignment->ternaries--;
     else if (assignment->bracket_questions) assignment->bracket_questions--;
     else assignment->arm_complete = true;
