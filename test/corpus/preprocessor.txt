@@ -1383,3 +1383,37 @@ class C {
               condition: (identifier)
               consequence: (integer_literal)
               alternative: (integer_literal))))))))
+
+================================================================================
+Method body directives start on their own lines
+:error
+================================================================================
+
+class C {
+  void Run() #if DEBUG
+  {}
+#else
+  {}
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit)
+
+================================================================================
+Ternary return directives start on their own lines
+:error
+================================================================================
+
+int Count(bool ready) {
+  return ready ? 0 : #if DEBUG
+    1;
+#else
+    2;
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit)

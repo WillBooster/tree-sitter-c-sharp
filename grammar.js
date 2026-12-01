@@ -380,6 +380,7 @@ module.exports = grammar({
     sym('_expression_generic_end'),
     sym('_definite_expression_generic_end'),
     sym('_if_alternative_directive'),
+    sym('_preprocessor_line_start'),
     sym('_conditional_consequence_start'),
     sym('_expression_generic_start'),
     sym('_stackalloc_context'),
@@ -2830,10 +2831,10 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
-    ...preprocIf('_in_method_constraints', ($) => $._method_constraint),
-    ...preprocIf('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration)), 0, false, true),
-    ...preprocIf('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), 0, false, true),
-    ...preprocIf('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), 0, false, true),
+    ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
+    ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
+    ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),
+    ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement))),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -3238,6 +3239,15 @@ function preprocIfWithContent(suffix, content) {
 }
 
 /**
+ * @param {string} suffix
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
+ * @param {boolean} repeated
+ */
+function preprocIfOnLine(suffix, content, repeated = false) {
+  return preprocIf(suffix, content, 0, repeated, !repeated, true);
+}
+
+/**
  *
  * @param {string} suffix
  *
@@ -3249,9 +3259,12 @@ function preprocIfWithContent(suffix, content) {
  *
  * @param {boolean} required
  *
+ * @param {boolean} lineBound
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIf(suffix, content, precedence = 0, rep = true, required = false) {
+function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineBound = false) {
+  const lineStart = lineBound ? [sym('_preprocessor_line_start')] : [];
+
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentRule($) {
     const rule = content($);
@@ -3273,12 +3286,15 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
     ['preproc_if' + suffix]: ($) =>
       prec(
         precedence,
-        conditionalDirective(
-          'if',
-          $,
-          contentRule($),
-          field('alternative', optional(alternativeBlock())),
-          preprocessor('endif')
+        seq(
+          ...lineStart,
+          conditionalDirective(
+            'if',
+            $,
+            contentRule($),
+            field('alternative', optional(alternativeBlock())),
+            preprocessor('endif')
+          )
         )
       ),
 

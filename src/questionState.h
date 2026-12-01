@@ -81,7 +81,7 @@ static QuestionSerialization question_serialization_plan(const Scanner *scanner,
 }
 
 static char question_serialization_modes(const Scanner *scanner, QuestionSerialization state) {
-    return (char)((scanner->next_file_directive ? 1 : 0) |
+    return (char)((scanner->next_line_directive ? 1 : 0) |
         (state.unknown ? QUESTION_STATE_UNKNOWN : 0) | (state.extended ? QUESTION_STATE_EXTENDED : 0) |
         (state.cache ? QUESTION_STATE_ACCESS_CACHE : 0) | (state.rank ? QUESTION_STATE_RANK_ROLE : 0) |
         (!state.unknown && scanner->question_type_uncertain ? QUESTION_STATE_TYPE_UNCERTAIN : 0) |
