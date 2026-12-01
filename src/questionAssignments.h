@@ -102,7 +102,7 @@ static bool question_nullable_operator(TSLexer *lexer, QuestionInput *input) {
 
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
     if (!walk->type_operand || !walk->assignment.arm_complete) return false;
-    if (following.token == '/' || following.token == '%' || following.token == '^') return true;
+    if (following.token == '/' || following.token == '%') return true;
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     question_skip_separators(lexer);
     if (following.token != '[') {
