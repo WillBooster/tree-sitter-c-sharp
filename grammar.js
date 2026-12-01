@@ -754,6 +754,7 @@ module.exports = grammar({
       choice(
         seq('class', optional(nullableQuestion())),
         'struct',
+        'default',
         'notnull',
         'unmanaged',
         seq('allows', 'ref', 'struct'),
