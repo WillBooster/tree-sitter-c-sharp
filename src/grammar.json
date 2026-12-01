@@ -1365,8 +1365,8 @@
           }
         },
         {
-          "type": "STRING",
-          "value": "record"
+          "type": "SYMBOL",
+          "name": "_record_keyword"
         },
         {
           "type": "CHOICE",
@@ -3119,8 +3119,22 @@
           "type": "FIELD",
           "name": "name",
           "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "identifier"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_record_keyword"
+                },
+                "named": true,
+                "value": "identifier"
+              }
+            ]
           }
         },
         {
@@ -33688,6 +33702,10 @@
     {
       "type": "SYMBOL",
       "name": "_await_identifier"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_record_keyword"
     }
   ],
   "inline": [

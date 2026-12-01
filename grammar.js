@@ -385,6 +385,7 @@ module.exports = grammar({
     sym('_stackalloc_context'),
     sym('_case_guard_when'),
     sym('_await_identifier'),
+    sym('_record_keyword'),
   ],
 
   extras: ($) => [
@@ -616,7 +617,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
-        'record',
+        sym('_record_keyword'),
         optional(choice('class', 'struct')),
         field('name', $.identifier),
         optional($.type_parameter_list),
@@ -901,7 +902,7 @@ module.exports = grammar({
           repeat($.modifier),
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
-        field('name', $.identifier),
+        field('name', choice($.identifier, alias(sym('_record_keyword'), $.identifier))),
         field('parameters', $.parameter_list),
         optional($.constructor_initializer)
       ),
