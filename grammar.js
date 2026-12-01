@@ -380,7 +380,10 @@ module.exports = grammar({
     sym('_expression_generic_end'),
     sym('_definite_expression_generic_end'),
     sym('_if_alternative_directive'),
-    sym('_preprocessor_line_start'),
+    sym('_preprocessor_line_if'),
+    sym('_preprocessor_line_elif'),
+    sym('_preprocessor_line_else'),
+    sym('_preprocessor_line_endif'),
     sym('_conditional_consequence_start'),
     sym('_expression_generic_start'),
     sym('_stackalloc_context'),
@@ -3269,7 +3272,10 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineBound = false) {
-  const lineStart = lineBound ? [sym('_preprocessor_line_start')] : [];
+  /** @param {'if' | 'elif' | 'else' | 'endif'} command */
+  function directive(command) {
+    return lineBound ? alias(sym('_preprocessor_line_' + command), '#' + command) : preprocessor(command);
+  }
 
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentRule($) {
@@ -3292,24 +3298,26 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
     ['preproc_if' + suffix]: ($) =>
       prec(
         precedence,
-        seq(
-          ...lineStart,
-          conditionalDirective(
-            'if',
-            $,
-            contentRule($),
-            field('alternative', optional(alternativeBlock())),
-            preprocessor('endif')
-          )
+        conditionalDirectiveFrom(
+          directive('if'),
+          $,
+          contentRule($),
+          field('alternative', optional(alternativeBlock())),
+          directive('endif')
         )
       ),
 
-    ['preproc_else' + suffix]: ($) => prec(precedence, seq(preprocessor('else'), contentRule($))),
+    ['preproc_else' + suffix]: ($) => prec(precedence, seq(directive('else'), contentRule($))),
 
     ['preproc_elif' + suffix]: ($) =>
       prec(
         precedence,
-        conditionalDirective('elif', $, contentRule($), field('alternative', optional(alternativeBlock())))
+        conditionalDirectiveFrom(
+          directive('elif'),
+          $,
+          contentRule($),
+          field('alternative', optional(alternativeBlock()))
+        )
       ),
   };
 }
@@ -3364,7 +3372,16 @@ function conditionalStatements($) {
  * @param {...import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} content
  */
 function conditionalDirective(command, $, ...content) {
-  return seq(preprocessor(command), field('condition', $._preproc_expression), directiveNewLine(), ...content);
+  return conditionalDirectiveFrom(preprocessor(command), $, ...content);
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} opening
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {...import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} content
+ */
+function conditionalDirectiveFrom(opening, $, ...content) {
+  return seq(opening, field('condition', $._preproc_expression), directiveNewLine(), ...content);
 }
 
 /**

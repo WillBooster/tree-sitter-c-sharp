@@ -1592,3 +1592,37 @@ class C {
             body: (block
               (return_statement
                 (integer_literal)))))))))
+
+================================================================================
+Method body branch separators start on their own lines
+:error
+================================================================================
+
+class C {
+  void Run()
+#if DEBUG
+  {} #else
+  {}
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit)
+
+================================================================================
+Ternary return directive endings start on their own lines
+:error
+================================================================================
+
+int Count(bool ready) {
+  return ready ? 0 :
+#if DEBUG
+    1;
+#else
+    2; #endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit)

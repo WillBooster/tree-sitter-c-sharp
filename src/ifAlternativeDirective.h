@@ -3,14 +3,15 @@
 
 static bool scan_directive_word(TSLexer *lexer, const char *word);
 static QuestionScanResult scan_if_alternative_directive(TSLexer *lexer, const bool *valid_symbols);
-static QuestionScanResult scan_preprocessor_line_start(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
+static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
 static bool can_scan_file_directive(const bool *valid_symbols);
 
 static QuestionScanResult scan_preprocessor_context(
     TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
 ) {
-    if (valid_symbols[PREPROCESSOR_LINE_START]) {
-        QuestionScanResult directive = scan_preprocessor_line_start(lexer, valid_symbols, next_line_directive);
+    if (valid_symbols[PREPROCESSOR_LINE_IF] || valid_symbols[PREPROCESSOR_LINE_ELIF] ||
+        valid_symbols[PREPROCESSOR_LINE_ELSE] || valid_symbols[PREPROCESSOR_LINE_ENDIF]) {
+        QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, next_line_directive);
         if (directive != QUESTION_NOT_STARTED) return directive;
     }
     return scan_if_alternative_directive(lexer, valid_symbols);
@@ -41,7 +42,7 @@ static bool scan_directive_word(TSLexer *lexer, const char *word) {
     return !is_id_continue(lexer->lookahead) && lexer->lookahead != '\\';
 }
 
-static QuestionScanResult scan_preprocessor_line_start(
+static QuestionScanResult scan_preprocessor_line_directive(
     TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
 ) {
     bool line_start = next_line_directive || lexer->get_column(lexer) == 0;
@@ -51,7 +52,6 @@ static QuestionScanResult scan_preprocessor_line_start(
     }
     if (lexer->lookahead != '#') return QUESTION_NOT_STARTED;
 
-    lexer->mark_end(lexer);
     advance(lexer);
     if (lexer->lookahead == ':' && can_scan_file_directive(valid_symbols)) {
         advance(lexer);
@@ -59,9 +59,22 @@ static QuestionScanResult scan_preprocessor_line_start(
     }
     if (!line_start) return QUESTION_MISMATCHED;
     while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
-    if (!scan_directive_word(lexer, "if")) return QUESTION_MISMATCHED;
-    lexer->result_symbol = PREPROCESSOR_LINE_START;
-    return QUESTION_MATCHED;
+    char word[5];
+    unsigned size = 0;
+    while (size < sizeof(word) && lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
+        word[size++] = (char)lexer->lookahead;
+        advance(lexer);
+    }
+    if (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    static const char *const names[] = {"if", "elif", "else", "endif"};
+    for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        enum TokenType symbol = PREPROCESSOR_LINE_IF + i;
+        if (!valid_symbols[symbol] || !buf_equals(word, size, names[i])) continue;
+        lexer->mark_end(lexer);
+        lexer->result_symbol = symbol;
+        return QUESTION_MATCHED;
+    }
+    return QUESTION_MISMATCHED;
 }
 
 static bool can_scan_file_directive(const bool *valid_symbols) {
