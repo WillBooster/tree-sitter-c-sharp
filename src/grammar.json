@@ -3300,8 +3300,17 @@
                   {
                     "type": "ALIAS",
                     "content": {
-                      "type": "STRING",
-                      "value": "partial"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "STRING",
+                          "value": "partial"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "safe"
+                        }
+                      ]
                     },
                     "named": true,
                     "value": "modifier"

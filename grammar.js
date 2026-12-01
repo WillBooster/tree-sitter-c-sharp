@@ -927,7 +927,7 @@ module.exports = grammar({
         repeat($._attribute_list),
         choice(
           repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
+          prec.dynamic(1, seq(repeat($.modifier), alias(choice('partial', 'safe'), $.modifier), repeat($.modifier)))
         ),
         field('name', $.identifier),
         field('parameters', $.parameter_list),
