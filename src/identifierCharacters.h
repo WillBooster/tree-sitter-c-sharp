@@ -59,7 +59,6 @@ static bool is_syntax_word(const char *word) {
         "checked",
         "checksum",
         "class",
-        "const",
         "continue",
         "default",
         "delegate",

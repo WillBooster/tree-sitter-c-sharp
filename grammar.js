@@ -633,7 +633,6 @@ module.exports = grammar({
         choice(
           'abstract',
           'async',
-          'const',
           'extern',
           'file',
           'fixed',
@@ -885,7 +884,13 @@ module.exports = grammar({
       choice($.method_declaration, $.conditional_method_declaration, $.property_declaration, $.operator_declaration),
 
     field_declaration: ($) =>
-      seq(repeat($._attribute_list), repeat($.modifier), $.variable_declaration, statementEnd()),
+      seq(
+        repeat($._attribute_list),
+        repeat($.modifier),
+        optional(seq(alias('const', $.modifier), repeat($.modifier))),
+        $.variable_declaration,
+        statementEnd()
+      ),
 
     constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
 
@@ -1548,7 +1553,14 @@ module.exports = grammar({
     while_statement: ($) => seq('while', '(', field('condition', $.expression), ')', field('body', $.statement)),
 
     local_declaration_statement: ($) =>
-      seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, statementEnd()),
+      seq(
+        optional('await'),
+        optional('using'),
+        repeat($.modifier),
+        optional(seq(alias('const', $.modifier), repeat($.modifier))),
+        $.variable_declaration,
+        statementEnd()
+      ),
 
     local_function_statement: ($) =>
       seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._function_body),

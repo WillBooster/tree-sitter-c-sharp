@@ -8704,10 +8704,6 @@
     "extra": true
   },
   {
-    "type": "const",
-    "named": false
-  },
-  {
     "type": "continue",
     "named": false
   },
