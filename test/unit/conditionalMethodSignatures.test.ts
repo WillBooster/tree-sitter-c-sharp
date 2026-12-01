@@ -303,3 +303,38 @@ test('retains an initializer in an error-only constructor arm', () => {
     parser.delete();
   }
 });
+
+test('keeps a shared body after an error directive in its header', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class B {}
+class C : B {
+  C()
+#if ENABLED
+    : base()
+#else
+#error Unsupported
+#endif
+  {}
+  void M<T>()
+#if ENABLED
+    where T : class
+#else
+#error Unsupported
+#endif
+  {}
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const constructor = tree.rootNode.descendantsOfType('constructor_declaration')[0];
+    expect(constructor?.childForFieldName('body')?.text).toBe('{}');
+    expect(constructor?.descendantsOfType('constructor_initializer').map((node) => node.text)).toEqual([': base()']);
+    const method = tree.rootNode.descendantsOfType('method_declaration')[0];
+    expect(method?.childForFieldName('body')?.text).toBe('{}');
+    expect(method?.descendantsOfType('type_parameter_constraints_clause').map((node) => node.text)).toEqual([
+      'where T : class',
+    ]);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

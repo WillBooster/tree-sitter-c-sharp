@@ -293,6 +293,18 @@ module.exports = grammar({
     [$.using_directive, $.modifier],
     [$.using_directive],
     [$._constructor_initializer],
+    ...['if', 'elif', 'else'].flatMap((directive) =>
+      ['constructor_body', 'non_generic_method_body', 'accessor_body', 'return_tail'].map((context) => [
+        sym(`preproc_${directive}_in_trivia`),
+        sym(`preproc_${directive}_in_${context}`),
+      ])
+    ),
+    [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_local_function_body')],
+    [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_method_body')],
+    [sym('preproc_else_in_method_constraints'), sym('preproc_else_in_local_function_body')],
+    [sym('preproc_else_in_method_constraints'), sym('preproc_else_in_method_body')],
+    [sym('preproc_elif_in_method_constraints'), sym('preproc_elif_in_local_function_body')],
+    [sym('preproc_elif_in_method_constraints'), sym('preproc_elif_in_method_body')],
     [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
     [$._base_list_type, $._conditional_base_list_head, $._base_list_prefix],
     [$._base_list_type, $._base_list_prefix],
@@ -2920,7 +2932,14 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
-    ...preprocIf('_in_expression', ($) => $.expression, -2, false, false, 'shared'),
+    ...preprocIf(
+      '_in_expression',
+      ($) => choice($.expression, seq(branchError($), optional($.expression))),
+      -2,
+      false,
+      false,
+      'shared'
+    ),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',
@@ -3272,6 +3291,12 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
 function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_trivia, lineMode = 'ordinary') {
   const branchEnd = conditionalBranchEnd(lineMode);
 
+  /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+  function triviaBranch($, nonempty = false) {
+    if (lineMode === 'required') return repeatWithBranchError($, trivia, nonempty);
+    return nonempty ? repeat1(trivia($)) : repeat(trivia($));
+  }
+
   /**
    * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
    * @param {import('@willbooster/web-tree-sitter/dsl').Rule} [end]
@@ -3279,7 +3304,7 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
   function contentOrAlternative($, end) {
     return choice(
       seq(content($), conditionalAlternative(alternativeBlock(false), end)),
-      seq(repeat(trivia($)), field('alternative', alternativeBlock(true)))
+      seq(triviaBranch($), field('alternative', alternativeBlock(true)))
     );
   }
 
@@ -3293,7 +3318,7 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
   }
 
   return {
-    ...preprocIf(suffix, ($) => choice(content($), repeat1(trivia($))), 0, false, false, lineMode),
+    ...preprocIf(suffix, ($) => choice(content($), triviaBranch($, true)), 0, false, false, lineMode),
     ['preproc_if' + suffix]: ($) =>
       conditionalDirectiveFrom(
         conditionalPreprocessor('if', lineMode),
@@ -3314,22 +3339,34 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
  * @param {{repeated?: boolean, prefix?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>, beforeError?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>}} options
  */
 function preprocIfOnLine(suffix, content, { repeated = false, prefix, beforeError } = {}) {
-  /** @type {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} */
-  const branch = repeated
-    ? content
-    : ($) =>
-        seq(
-          ...(prefix ? [prefix($)] : []),
-          choice(
-            content($),
-            seq(
-              ...(beforeError ? [beforeError($)] : []),
-              alias($._preproc_branch_error, $.preproc_error),
-              optional(content($))
-            )
-          )
-        );
-  return preprocIf(suffix, branch, 0, repeated, !repeated, 'required');
+  if (repeated) return preprocIf(suffix, ($) => repeatWithBranchError($, content), 0, false, true, 'required');
+  return preprocIf(
+    suffix,
+    ($) =>
+      seq(
+        ...(prefix ? [prefix($)] : []),
+        choice(content($), seq(...(beforeError ? [beforeError($)] : []), branchError($), optional(content($))))
+      ),
+    0,
+    false,
+    true,
+    'required'
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
+ * @param {boolean} nonempty
+ */
+function repeatWithBranchError($, content, nonempty = false) {
+  const item = content($);
+  return choice(nonempty ? repeat1(item) : repeat(item), seq(repeat(item), branchError($), repeat(item)));
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_preproc_branch_error' | 'preproc_error'>} $ */
+function branchError($) {
+  return alias($._preproc_branch_error, $.preproc_error);
 }
 
 /**
