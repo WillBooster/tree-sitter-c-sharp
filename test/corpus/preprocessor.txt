@@ -1225,10 +1225,14 @@ Conditional return alternatives carry their semicolons
 ================================================================================
 
 class C {
-  int Read(bool ready) {
-    return ready ? 0 :
+  int Read(bool ready, bool expired) {
+    return ready ? 0 : expired ? -1 :
 #if DEBUG
+#if TRACE
+      ReadTraced();
+#else
       ReadSlow();
+#endif
 #else
       ReadFast();
 #endif
@@ -1250,21 +1254,34 @@ class C {
         parameters: (parameter_list
           (parameter
             type: (predefined_type)
+            name: (identifier))
+          (parameter
+            type: (predefined_type)
             name: (identifier)))
         body: (block
           (return_statement
             (conditional_expression
               condition: (identifier)
               consequence: (integer_literal)
-              alternative: (preproc_if
+              alternative: (conditional_expression
                 condition: (identifier)
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list))
-                alternative: (preproc_else
-                  (invocation_expression
-                    function: (identifier)
-                    arguments: (argument_list))))))))
+                consequence: (prefix_unary_expression
+                  (integer_literal))
+                alternative: (preproc_if
+                  condition: (identifier)
+                  (preproc_if
+                    condition: (identifier)
+                    (invocation_expression
+                      function: (identifier)
+                      arguments: (argument_list))
+                    alternative: (preproc_else
+                      (invocation_expression
+                        function: (identifier)
+                        arguments: (argument_list))))
+                  alternative: (preproc_else
+                    (invocation_expression
+                      function: (identifier)
+                      arguments: (argument_list)))))))))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)

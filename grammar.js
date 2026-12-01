@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_conditional_method_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_return_tail' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_conditional_method_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -1470,8 +1470,15 @@ module.exports = grammar({
         )
       ),
 
-    _conditional_return_expression: ($) =>
-      conditionalExpression($, alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))),
+    _conditional_return_expression: ($) => conditionalExpression($, $._directive_return_tail),
+
+    _directive_return_tail: ($) =>
+      choice(
+        alias($._conditional_return_expression, $.conditional_expression),
+        alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))
+      ),
+
+    _return_tail: ($) => choice(seq($.expression, statementEnd()), $._directive_return_tail),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
@@ -2829,7 +2836,7 @@ module.exports = grammar({
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
     ...preprocIf('_in_method_body', ($) => $._conditional_method_body, 0, false, true),
-    ...preprocIf('_in_return_tail', ($) => seq($.expression, statementEnd()), 0, false, true),
+    ...preprocIf('_in_return_tail', ($) => $._return_tail, 0, false, true),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
