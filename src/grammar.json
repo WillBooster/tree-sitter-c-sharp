@@ -32385,14 +32385,6 @@
   ],
   "conflicts": [
     [
-      "_attribute_list",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "_attribute_list",
-      "preproc_else_in_attribute_list"
-    ],
-    [
       "_stackalloc_array_type",
       "array_type"
     ],

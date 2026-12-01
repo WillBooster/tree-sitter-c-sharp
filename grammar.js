@@ -53,8 +53,6 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [$._attribute_list, sym('preproc_if_in_attribute_list')],
-    [$._attribute_list, sym('preproc_else_in_attribute_list')],
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
