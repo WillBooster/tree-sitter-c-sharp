@@ -6,6 +6,7 @@ static bool scan_if_alternative_tail(TSLexer *lexer);
 static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, uint32_t directive_byte);
 static bool can_scan_file_directive(const bool *valid_symbols);
 static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols);
+static bool has_directive_keyword_boundary(TSLexer *lexer, bool error_directive);
 static bool scan_conditional_directive_line(
     TSLexer *lexer, const char *word, unsigned size, TSLexerCheckpoint *delimiter_end
 );
@@ -105,9 +106,9 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         word[size++] = (char)lexer->lookahead;
         advance(lexer);
     }
-    if (is_directive_identifier_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
     TSLexerCheckpoint delimiter_end;
     lexer->get_checkpoint(lexer, &delimiter_end);
+    if (!has_directive_keyword_boundary(lexer, buf_equals(word, size, "error"))) return QUESTION_MISMATCHED;
     if (!scan_conditional_directive_line(lexer, word, size, &delimiter_end)) return QUESTION_MISMATCHED;
     if (valid_symbols[PREPROCESSOR_BRANCH_END] && buf_equals(word, size, "endif")) {
         lexer->result_symbol = PREPROCESSOR_BRANCH_END;
@@ -126,6 +127,13 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         return QUESTION_MATCHED;
     }
     return QUESTION_MISMATCHED;
+}
+
+static bool has_directive_keyword_boundary(TSLexer *lexer, bool error_directive) {
+    if (lexer->lookahead != '\\') return !is_directive_identifier_continue(lexer->lookahead);
+    if (!error_directive) return false;
+    advance(lexer);
+    return lexer->lookahead != 'u' && lexer->lookahead != 'U';
 }
 
 static bool scan_conditional_directive_line(

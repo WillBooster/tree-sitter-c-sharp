@@ -247,7 +247,9 @@ test('keeps error-only member branches after conditional trivia', () => {
     for (const [directive, hasError] of [
       ['#error', false],
       ['#error // Unsupported', false],
+      [String.raw`#error\generated\Config.props unavailable`, false],
       ['#errorCode', true],
+      [String.raw`#error\u0041`, true],
     ] as const) {
       const tree = parser.parse(`class C {
   void M()
