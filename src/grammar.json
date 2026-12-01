@@ -30556,7 +30556,7 @@
     },
     "preproc_if_in_attribute_list": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -30645,7 +30645,7 @@
     },
     "preproc_else_in_attribute_list": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -30678,7 +30678,7 @@
     },
     "preproc_elif_in_attribute_list": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -32384,6 +32384,128 @@
     }
   ],
   "conflicts": [
+    [
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_argument_list",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_collection",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_switch_expression",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_initializer",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_object_initializer",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_top_level",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_initializer",
+      "preproc_if_in_object_initializer",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_top_level",
+      "preproc_if_in_initializer",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_elif",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_argument_list",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_switch_expression",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_initializer",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_object_initializer",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_top_level",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_initializer",
+      "preproc_elif_in_object_initializer",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_top_level",
+      "preproc_elif_in_initializer",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_enum_member_declaration",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_else",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_argument_list",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_switch_expression",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_initializer",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_object_initializer",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_top_level",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_initializer",
+      "preproc_else_in_object_initializer",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_top_level",
+      "preproc_else_in_initializer",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_enum_member_declaration",
+      "preproc_else_in_attribute_list"
+    ],
     [
       "_stackalloc_array_type",
       "array_type"

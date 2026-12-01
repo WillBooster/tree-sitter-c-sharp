@@ -1205,3 +1205,41 @@ class C {
         name: (identifier)
         parameters: (parameter_list)
         body: (block)))))
+
+================================================================================
+Empty nested directive in a conditional attribute group
+================================================================================
+
+class C {
+#if DEBUG
+#if TRACE
+#endif
+#else
+[A]
+[B]
+#endif
+void M() {}
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (preproc_if_in_attribute_list
+          condition: (identifier)
+          (preproc_if_in_attribute_list
+            condition: (identifier))
+          alternative: (preproc_else
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            (attribute_list
+              (attribute
+                name: (identifier)))))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))

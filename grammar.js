@@ -53,6 +53,25 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    ...['if', 'elif', 'else'].flatMap((directive) => {
+      const prefix = 'preproc_' + directive;
+      const attribute = sym(prefix + '_in_attribute_list');
+      const initializer = sym(prefix + '_in_initializer');
+      const object = sym(prefix + '_in_object_initializer');
+      const top = sym(prefix + '_in_top_level');
+      return [
+        [sym(prefix), attribute],
+        [sym(prefix + '_in_argument_list'), attribute],
+        [sym(prefix + '_in_collection'), attribute],
+        [sym(prefix + '_in_switch_expression'), attribute],
+        [initializer, attribute],
+        [object, attribute],
+        [top, attribute],
+        [initializer, object, attribute],
+        [top, initializer, attribute],
+        ...(directive === 'if' ? [] : [[sym(prefix + '_in_enum_member_declaration'), attribute]]),
+      ];
+    }),
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
@@ -2870,7 +2889,7 @@ module.exports = grammar({
       ($) => $.switch_expression_arm
     ),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
-    ...preprocIf('_in_attribute_list', ($) => repeat1($._attribute_list), -1, false),
+    ...preprocIf('_in_attribute_list', ($) => repeat1($._attribute_list), 0, false),
 
     preproc_arg: ($) =>
       seq(
