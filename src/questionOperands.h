@@ -867,9 +867,11 @@ static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_
     if (nullable) {
         if (question_nullable_designation(lexer, input)) return true;
         QuestionIdentifier logical;
-        return rank_read_identifier(lexer, &logical) && logical.keyword &&
-            (!strcmp(logical.word, "and") || !strcmp(logical.word, "or")) &&
-            question_skip_separators(lexer) != ':';
+        if (!rank_read_identifier(lexer, &logical) || !logical.keyword ||
+            (strcmp(logical.word, "and") && strcmp(logical.word, "or"))) return false;
+        int32_t operand = question_skip_separators(lexer);
+        return is_id_start(operand) || operand == '@' || operand == '\\' ||
+            question_pattern_only_start(operand) || operand == '(' || operand == '[' || operand == '<' || operand == '>';
     }
     if (lexer->lookahead == '(') {
         advance(lexer);
