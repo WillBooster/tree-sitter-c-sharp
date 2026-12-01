@@ -1230,7 +1230,7 @@ void M() {}
       (method_declaration
         (preproc_if_in_attribute_list
           condition: (identifier)
-          (preproc_if_in_attribute_list
+          (preproc_if
             condition: (identifier))
           alternative: (preproc_else
             (attribute_list

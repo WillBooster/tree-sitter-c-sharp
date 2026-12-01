@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_attribute_list' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_attribute_list' | '_ordinary_declaration' | '_preproc_expression' | '_top_level_item_no_statement' | 'extern_alias_directive' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -53,27 +53,23 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [sym('preproc_elif_in_namespace'), sym('preproc_elif'), sym('preproc_elif_in_attribute_list')],
-    [sym('preproc_else_in_namespace'), sym('preproc_else'), sym('preproc_else_in_attribute_list')],
-    [sym('preproc_if_in_namespace'), sym('preproc_if')],
-    [sym('preproc_if_in_namespace'), sym('preproc_if'), sym('preproc_if_in_attribute_list')],
+    [sym('preproc_if_in_attribute_list')],
+    [sym('preproc_else_in_attribute_list_with_content')],
     ...['if', 'elif', 'else'].flatMap((directive) => {
-      const prefix = 'preproc_' + directive;
-      const attribute = sym(prefix + '_in_attribute_list');
-      const initializer = sym(prefix + '_in_initializer');
-      const object = sym(prefix + '_in_object_initializer');
-      const top = sym(prefix + '_in_top_level');
+      const prefix = 'preproc_' + directive + '_in_';
+      const empty = sym(prefix + 'empty_base');
+      const top = sym(prefix + 'top_level');
+      const initializer = sym(prefix + 'initializer');
+      const object = sym(prefix + 'object_initializer');
       return [
-        [sym(prefix), attribute],
-        [sym(prefix + '_in_argument_list'), attribute],
-        [sym(prefix + '_in_collection'), attribute],
-        [sym(prefix + '_in_switch_expression'), attribute],
-        [initializer, attribute],
-        [object, attribute],
-        [top, attribute],
-        [initializer, object, attribute],
-        [top, initializer, attribute],
-        ...(directive === 'if' ? [] : [[sym(prefix + '_in_enum_member_declaration'), attribute]]),
+        [empty, top],
+        [empty, sym(prefix + 'collection')],
+        [empty, initializer],
+        [empty, sym(prefix + 'argument_list')],
+        [empty, object],
+        [empty, sym(prefix + 'switch_expression')],
+        [empty, top, initializer],
+        [empty, initializer, object],
       ];
     }),
     [$._stackalloc_array_type, $.array_type],
@@ -850,7 +846,9 @@ module.exports = grammar({
 
     declaration_list: ($) => seq('{', repeat($.declaration), blockEnd()),
 
-    declaration: ($) =>
+    declaration: ($) => choice($._ordinary_declaration, sym('preproc_if'), $._base_list_trivia),
+
+    _ordinary_declaration: ($) =>
       choice(
         $.class_declaration,
         $.struct_declaration,
@@ -871,7 +869,6 @@ module.exports = grammar({
         $.conversion_operator_declaration,
         $.property_declaration,
         $.using_directive,
-        sym('preproc_if'),
         $.extension_declaration
       ),
 
@@ -2809,7 +2806,21 @@ module.exports = grammar({
       false,
       true
     ),
-    ...preprocIf('_in_namespace', ($) => $._namespace_body_item, 0),
+    ...preprocIfWithContent(
+      '_in_namespace',
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          choice(
+            $.extern_alias_directive,
+            $._ordinary_declaration,
+            sym('preproc_if'),
+            alias(sym('preproc_if_in_namespace'), sym('preproc_if'))
+          ),
+          repeat($._namespace_body_item)
+        ),
+      1
+    ),
     ...preprocIfWithMixedContent(
       '_in_mixed_base_type',
       ($) => $._base_list_type,
@@ -2840,7 +2851,9 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_prefix', ($) => $._base_list_prefix, 0, false),
     ...preprocIf('_in_base_list_separator', ($) => $._base_list_separator_path, 0, false, true),
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
-    ...preprocIf('', ($) => $.declaration),
+    ...preprocIfWithContent('', ($) =>
+      seq(repeat($._base_list_trivia), choice($._ordinary_declaration, sym('preproc_if')), repeat($.declaration))
+    ),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
 
@@ -2870,7 +2883,16 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
-    ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...preprocIf(
+      '_in_expression',
+      ($) =>
+        choice(
+          repeat1($._base_list_trivia),
+          seq(repeat($._base_list_trivia), $.expression, repeat($._base_list_trivia))
+        ),
+      -2,
+      false
+    ),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',
@@ -2893,7 +2915,14 @@ module.exports = grammar({
       ($) => $.switch_expression_arm
     ),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
-    ...preprocIf('_in_attribute_list', ($) => repeat1($._attribute_list), 0, false),
+    ...preprocIfWithContent('_in_attribute_list', ($) =>
+      seq(
+        repeat($._base_list_trivia),
+        repeat1($._attribute_list),
+        repeat(seq(repeat1($._base_list_trivia), repeat1($._attribute_list))),
+        repeat($._base_list_trivia)
+      )
+    ),
 
     preproc_arg: ($) =>
       seq(
@@ -3220,7 +3249,7 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIfWithContent(suffix, content) {
+function preprocIfWithContent(suffix, content, precedence = 0) {
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentOrAlternative($) {
     return choice(
@@ -3239,10 +3268,12 @@ function preprocIfWithContent(suffix, content) {
   }
 
   return {
-    ...preprocIf(suffix, ($) => choice(content($), repeat1($._base_list_trivia)), 0, false),
-    ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif')),
-    ['preproc_else' + suffix + '_with_content']: ($) => seq(preprocessor('else'), content($)),
-    ['preproc_elif' + suffix + '_with_content']: ($) => conditionalDirective('elif', $, contentOrAlternative($)),
+    ...preprocIf(suffix, ($) => choice(content($), repeat1($._base_list_trivia)), precedence, false),
+    ['preproc_if' + suffix]: ($) =>
+      prec(precedence, conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif'))),
+    ['preproc_else' + suffix + '_with_content']: ($) => prec(precedence, seq(preprocessor('else'), content($))),
+    ['preproc_elif' + suffix + '_with_content']: ($) =>
+      prec(precedence, conditionalDirective('elif', $, contentOrAlternative($))),
   };
 }
 
