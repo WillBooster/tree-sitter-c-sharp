@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type'} PreprocContentRule */
+/** @typedef {'_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -2145,19 +2145,7 @@ module.exports = grammar({
 
     select_clause: ($) => seq('select', $.expression),
 
-    conditional_expression: ($) =>
-      prec.right(
-        PREC.CONDITIONAL,
-        seq(
-          field('condition', $.expression),
-          ternaryQuestion(),
-          sym('_conditional_consequence_start'),
-          field('consequence', $.expression),
-          ':',
-          sym('_conditional_alternative_start'),
-          field('alternative', $.expression)
-        )
-      ),
+    conditional_expression: ($) => conditionalExpression($, $.expression),
 
     conditional_access_expression: ($) =>
       choice(
@@ -2363,25 +2351,9 @@ module.exports = grammar({
         bangOperator()
       ),
 
-    as_expression: ($) =>
-      prec(
-        PREC.REL,
-        seq(
-          field('left', $.expression),
-          field('operator', alias(sym('_type_context_as'), 'as')),
-          field('right', $.type)
-        )
-      ),
+    as_expression: ($) => asExpression($, $.expression),
 
-    is_pattern_expression: ($) =>
-      prec(
-        PREC.REL,
-        seq(
-          field('expression', $.expression),
-          alias(sym('_type_context_is'), 'is'),
-          field('pattern', alias($._is_pattern, $.pattern))
-        )
-      ),
+    is_pattern_expression: ($) => isPatternExpression($, $.expression),
 
     // C# treats a non-generic terminal name followed by a nonempty collection as parenthesized indexing.
     cast_expression: ($) =>
@@ -2714,7 +2686,9 @@ module.exports = grammar({
             seq(optional($.collection_element), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
           )
         ),
-        optional(choice($.collection_element, group)),
+        optional(
+          choice($.collection_element, group, alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')))
+        ),
         ']'
       );
     },
@@ -2725,14 +2699,44 @@ module.exports = grammar({
 
     _nonexpression_collection_element: ($) => choice($.spread_element, $.with_element),
 
-    expression_element: ($) =>
-      prec(1, choice($.expression, alias($._collection_directive_binary, $.binary_expression))),
+    expression_element: ($) => prec(1, choice($.expression, $._continued_collection_operand)),
+
+    _continued_collection_operand: ($) =>
+      choice(
+        alias($._collection_directive_binary, $.binary_expression),
+        alias($._collection_directive_range, $.range_expression),
+        alias($._collection_directive_access, $.conditional_access_expression),
+        alias($._collection_directive_postfix, $.postfix_unary_expression),
+        alias($._collection_directive_with, $.with_expression),
+        alias($._collection_directive_switch, $.switch_expression),
+        alias($._collection_directive_member, $.member_access_expression),
+        alias($._collection_directive_call, $.invocation_expression),
+        alias($._collection_directive_index, $.element_access_expression),
+        alias($._collection_directive_as, $.as_expression),
+        alias($._collection_directive_is, $.is_pattern_expression),
+        alias($._collection_directive_conditional, $.conditional_expression)
+      ),
+
+    _collection_operand: ($) =>
+      choice(alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')), $._continued_collection_operand),
+    _collection_directive_switch: ($) => switchExpression($, $._collection_operand),
+    _collection_directive_with: ($) => withExpression($, $._collection_operand),
+    _collection_directive_postfix: ($) => postfixExpression($._collection_operand, choice('++', '--', bangOperator())),
+    _collection_directive_access: ($) => conditionalAccessExpression($, $._collection_operand),
+    _collection_directive_range: ($) =>
+      prec.right(PREC.RANGE, seq($._collection_operand, '..', optional($.expression))),
+    _collection_directive_member: ($) => memberAccessExpression($, $._collection_operand),
+    _collection_directive_call: ($) => invocationExpression($, $._collection_operand),
+    _collection_directive_index: ($) => elementAccessExpression($, $._collection_operand),
+
+    _collection_directive_as: ($) => asExpression($, $._collection_operand),
+
+    _collection_directive_is: ($) => isPatternExpression($, $._collection_operand),
+
+    _collection_directive_conditional: ($) => conditionalExpression($, $._collection_operand),
 
     _collection_directive_binary: ($) => {
-      const left = choice(
-        alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
-        alias($._collection_directive_binary, $.binary_expression)
-      );
+      const left = $._collection_operand;
       return choice(
         ...binaryOperators().map(([operator, precedence]) =>
           prec.left(precedence, seq(field('left', left), field('operator', operator), field('right', $.expression)))
@@ -2886,7 +2890,15 @@ module.exports = grammar({
 
     ...preprocIf(
       '_in_indexer_signature',
-      ($) => choice($.indexer_signature, alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if'))),
+      ($) =>
+        choice(
+          $.indexer_signature,
+          seq(
+            repeat($._attribute_list),
+            repeat($.modifier),
+            alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if'))
+          )
+        ),
       0,
       false,
       true
@@ -2983,7 +2995,11 @@ module.exports = grammar({
     preproc_else_in_separated_collection: ($) => seq(preprocessor('else'), collectionSeparatedBranch($)),
     ...preprocIf(
       '_in_collection_operand',
-      ($) => seq(repeat(seq($.collection_element, ',')), $.expression),
+      ($) =>
+        seq(
+          repeat(seq($.collection_element, ',')),
+          choice($.expression, alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')))
+        ),
       0,
       false,
       true
@@ -3437,6 +3453,51 @@ function conditionalStatements($) {
   return seq(
     repeat(choice($._top_level_item_no_statement, $.statement)),
     optional(alias($._dangling_else_if_statement, $.if_statement))
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ */
+function conditionalExpression($, left) {
+  return prec.right(
+    PREC.CONDITIONAL,
+    seq(
+      field('condition', left),
+      ternaryQuestion(),
+      sym('_conditional_consequence_start'),
+      field('consequence', $.expression),
+      ':',
+      sym('_conditional_alternative_start'),
+      field('alternative', $.expression)
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_is_pattern' | 'pattern'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ */
+function isPatternExpression($, left) {
+  return prec(
+    PREC.REL,
+    seq(
+      field('expression', left),
+      alias(sym('_type_context_is'), 'is'),
+      field('pattern', alias($._is_pattern, $.pattern))
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'type'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ */
+function asExpression($, left) {
+  return prec(
+    PREC.REL,
+    seq(field('left', left), field('operator', alias(sym('_type_context_as'), 'as')), field('right', $.type))
   );
 }
 

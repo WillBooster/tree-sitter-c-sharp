@@ -222,3 +222,70 @@ with(capacity: 3), 2
                               (integer_literal)))))
                       (integer_literal)))
                   (integer_literal))))))))))
+
+================================================================================
+Consecutive collection groups with nested terminal operands
+================================================================================
+
+var xs = [
+#if A
+with(3), 1,
+#else
+2,
+#endif
+#if B
+"one"
+#else
+#if C
+"two"
+#else
+with(3), "three"
+#endif
+#endif
+.Length];
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (collection_element
+                (with_element
+                  (argument_list
+                    (argument
+                      (integer_literal)))))
+              (collection_element
+                (expression_element
+                  (integer_literal)))
+              (preproc_else
+                (collection_element
+                  (expression_element
+                    (integer_literal)))))
+            (collection_element
+              (expression_element
+                (member_access_expression
+                  (preproc_if
+                    (identifier)
+                    (string_literal
+                      (string_literal_content))
+                    (preproc_else
+                      (preproc_if
+                        (identifier)
+                        (string_literal
+                          (string_literal_content))
+                        (preproc_else
+                          (collection_element
+                            (with_element
+                              (argument_list
+                                (argument
+                                  (integer_literal)))))
+                          (string_literal
+                            (string_literal_content))))))
+                  (identifier))))))))))
