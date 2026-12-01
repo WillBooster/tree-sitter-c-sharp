@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm' | 'type'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -464,7 +464,7 @@ module.exports = grammar({
 
     global_statement: ($) => prec(1, $.statement),
 
-    extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), statementEnd()),
+    extern_alias_directive: ($) => prec(1, seq('extern', 'alias', field('name', $.identifier), statementEnd())),
 
     using_directive: ($) =>
       seq(
@@ -653,13 +653,14 @@ module.exports = grammar({
     modifier: () =>
       choice(
         'unsafe',
+        'extern',
+        prec.dynamic(1, 'safe'),
         prec.right(
           choice(
             'abstract',
             'async',
             'closed',
             'const',
-            'extern',
             'file',
             'fixed',
             'internal',
@@ -673,7 +674,6 @@ module.exports = grammar({
             'required',
             // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
             // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
-            'safe',
             'sealed',
             'static',
             'virtual',
@@ -869,6 +869,7 @@ module.exports = grammar({
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
+        $.conditional_indexer_declaration,
         $.interface_declaration,
         $.namespace_declaration,
         $.operator_declaration,
@@ -915,6 +916,7 @@ module.exports = grammar({
         $.property_declaration,
         $.operator_declaration,
         $.indexer_declaration,
+        $.conditional_indexer_declaration,
         alias(sym('preproc_if_in_extension'), sym('preproc_if'))
       ),
 
@@ -928,7 +930,7 @@ module.exports = grammar({
         repeat($._attribute_list),
         choice(
           repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias(choice('partial', 'safe'), $.modifier), repeat($.modifier)))
+          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -993,16 +995,25 @@ module.exports = grammar({
         $._function_body
       ),
 
-    indexer_declaration: ($) =>
+    indexer_declaration: ($) => seq($._indexer_signature, $._indexer_body),
+
+    conditional_indexer_declaration: ($) =>
+      seq(alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if')), $._indexer_body),
+
+    indexer_signature: ($) => $._indexer_signature,
+
+    _indexer_signature: ($) =>
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
-        field('parameters', $.bracketed_parameter_list),
-        choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), statementEnd()))
+        field('parameters', $.bracketed_parameter_list)
       ),
+
+    _indexer_body: ($) =>
+      choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), statementEnd())),
 
     bracketed_parameter_list: ($) => seq('[', sep(choice($.parameter, $._parameter_array), ','), ']'),
 
@@ -2820,6 +2831,13 @@ module.exports = grammar({
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
     ...preprocIf(
+      '_in_indexer_signature',
+      ($) => choice($.indexer_signature, alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if'))),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf(
       '_in_method_signature',
       ($) => choice($.method_signature, alias(sym('preproc_if_in_method_signature'), sym('preproc_if'))),
       0,
@@ -2905,6 +2923,10 @@ module.exports = grammar({
       ($) => $.collection_element,
       ($) => alias($._nonexpression_collection_element, $.collection_element)
     ),
+    preproc_if_in_collection: ($) =>
+      conditionalDirective('if', $, collectionDirectiveBranches($), preprocessor('endif')),
+    _preproc_elif_before_collection_element: ($) => conditionalDirective('elif', $, collectionDirectiveBranches($)),
+    _preproc_else_before_collection_element: ($) => seq(preprocessor('else'), collectionOnlyBranch($)),
     ...conditionalListDirective(
       '_in_argument_list',
       ($) => $.argument,
@@ -3599,6 +3621,43 @@ function nonemptyConditionalList(element, directive) {
  */
 function conditionalListItem(element, directive) {
   return choice(seq(element, ','), seq(optional(element), alias(sym(directive), sym('preproc_if')), optional(',')));
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+function collectionOnlyBranch($) {
+  return conditionalListContent(
+    $.collection_element,
+    'preproc_if_in_collection',
+    alias($._nonexpression_collection_element, $.collection_element)
+  );
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+function collectionDirectiveBranches($) {
+  return choice(
+    seq(
+      optional(collectionOnlyBranch($)),
+      field(
+        'alternative',
+        optional(
+          choice(
+            alias(sym('preproc_else_in_collection'), sym('preproc_else')),
+            alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
+          )
+        )
+      )
+    ),
+    seq(
+      $.expression,
+      field(
+        'alternative',
+        choice(
+          alias(sym('_preproc_else_before_collection_element'), sym('preproc_else')),
+          alias(sym('_preproc_elif_before_collection_element'), sym('preproc_elif'))
+        )
+      )
+    )
+  );
 }
 
 /**

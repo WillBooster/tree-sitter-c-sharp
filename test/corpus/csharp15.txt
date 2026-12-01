@@ -151,3 +151,68 @@ safe int Read() => unsafe(*p);
         (unsafe_expression
           (prefix_unary_expression
             (identifier)))))))
+
+================================================================================
+An alternate collection branch selects construction arguments
+================================================================================
+
+int[] xs = [
+#if A
+1
+#elif B
+2
+#else
+with(capacity: 5)
+#endif
+];
+int[] ys = [
+#if A
+1
+#else
+2
+#endif
++ 5];
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (array_type
+          (predefined_type)
+          (array_rank_specifier))
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (integer_literal)
+              (preproc_elif
+                (identifier)
+                (integer_literal)
+                (preproc_else
+                  (collection_element
+                    (with_element
+                      (argument_list
+                        (argument
+                          (identifier)
+                          (integer_literal)))))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (array_type
+          (predefined_type)
+          (array_rank_specifier))
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (collection_element
+              (expression_element
+                (binary_expression
+                  (preproc_if
+                    (identifier)
+                    (integer_literal)
+                    (preproc_else
+                      (integer_literal)))
+                  (integer_literal))))))))))

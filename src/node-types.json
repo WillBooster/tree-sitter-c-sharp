@@ -8,6 +8,10 @@
         "named": true
       },
       {
+        "type": "conditional_indexer_declaration",
+        "named": true
+      },
+      {
         "type": "conditional_method_declaration",
         "named": true
       },
@@ -2403,6 +2407,42 @@
     }
   },
   {
+    "type": "conditional_indexer_declaration",
+    "named": true,
+    "fields": {
+      "accessors": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "accessor_list",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "arrow_expression_clause",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "preproc_if",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "conditional_method_declaration",
     "named": true,
     "fields": {
@@ -3613,6 +3653,10 @@
       "required": false,
       "types": [
         {
+          "type": "conditional_indexer_declaration",
+          "named": true
+        },
+        {
           "type": "conditional_method_declaration",
           "named": true
         },
@@ -4319,6 +4363,54 @@
         "types": [
           {
             "type": "arrow_expression_clause",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "attribute_list",
+          "named": true
+        },
+        {
+          "type": "explicit_interface_specifier",
+          "named": true
+        },
+        {
+          "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if_in_attribute_list",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "indexer_signature",
+    "named": true,
+    "fields": {
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "bracketed_parameter_list",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
             "named": true
           }
         ]
@@ -6451,6 +6543,10 @@
           "named": true
         },
         {
+          "type": "indexer_signature",
+          "named": true
+        },
+        {
           "type": "method_signature",
           "named": true
         },
@@ -6548,6 +6644,10 @@
         },
         {
           "type": "global_attribute",
+          "named": true
+        },
+        {
+          "type": "indexer_signature",
           "named": true
         },
         {
@@ -6725,6 +6825,10 @@
         },
         {
           "type": "global_attribute",
+          "named": true
+        },
+        {
+          "type": "indexer_signature",
           "named": true
         },
         {
