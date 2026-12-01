@@ -225,3 +225,51 @@ class C {
                     (argument
                       (integer_literal))))))))
         (block)))))
+
+==================
+Shared constructor initializer after conditional header trivia
+==================
+
+class C {
+    C(int n) {}
+    C()
+#if A
+    #if B
+        // Keep the default warning level.
+    #endif
+#else
+#pragma warning disable CS0618
+#endif
+        : this(1)
+    {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (constructor_declaration
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (block))
+      (constructor_declaration
+        (identifier)
+        (parameter_list)
+        (preproc_if
+          (identifier)
+          (preproc_if
+            (identifier)
+            (comment))
+          (preproc_else
+            (preproc_pragma
+              (identifier))))
+        (constructor_initializer
+          (argument_list
+            (argument
+              (integer_literal))))
+        (block)))))
