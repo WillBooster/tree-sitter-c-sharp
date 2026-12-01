@@ -1,0 +1,92 @@
+#ifndef TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
+#define TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
+
+static void question_walk_coalescing(TSLexer *lexer, QuestionWalk *walk) {
+    if (!walk->depth) {
+        walk->is_name_pending = false;
+        walk->as_operand = false;
+        walk->allocation_type = false;
+        walk->allocation_rank = false;
+    }
+    if (walk->is_as_phase) walk->is_eligible = false;
+    if (!walk->depth && walk->binding && !walk->cache_colon) walk->root_binary = true;
+    advance(lexer);
+    if (lexer->lookahead == '=') {
+        question_walk_assignment_context(walk, false);
+        advance(lexer);
+    }
+}
+
+// code-gauge-allow functionCognitiveComplexity -- The equals token also starts a comparison or a lambda arrow.
+static QuestionWalkStep question_walk_assignment(TSLexer *lexer, QuestionWalk *walk) {
+    advance(lexer);
+    if (lexer->lookahead == '=' && walk->ordinary_name_candidate && walk->recording && !walk->depth && !walk->nullable_only) {
+        walk->known_ternary = true;
+        walk->known_nullable = false;
+    }
+    walk->ordinary_name_candidate = false;
+    if (!walk->depth && walk->binding && !walk->cache_colon && lexer->lookahead == '=') walk->root_binary = true;
+    if (lexer->lookahead == '>') {
+        walk->suffix.regular = false;
+        bool own_argument = !walk->depth && !walk->argument_ended && walk->recording;
+        if (own_argument) walk->lambda_boundary = true;
+        if (walk->recording) {
+            array_push(&walk->events, 'l');
+        }
+        if (own_argument) {
+            if (walk->context_known && !walk->interpolation_depth && walk->following.token == '(')
+                walk->known_nullable = true;
+            walk->cache_shaped = false;
+            walk->role_active = false;
+            walk->role_known = false;
+            walk->is_eligible = false;
+        }
+        advance(lexer);
+        return QUESTION_WALK_CONTINUE;
+    }
+    question_walk_assignment_context(walk, lexer->lookahead == '=');
+    if (!walk->role_active || !walk->binding || walk->depth != 1) return QUESTION_WALK_CONTINUE;
+    int32_t next = question_skip_separators(lexer);
+    return question_closing_group(next) || next == ',' || next == ';' ? QUESTION_WALK_UNKNOWN : QUESTION_WALK_CONTINUE;
+}
+
+static void question_walk_assignment_context(QuestionWalk *walk, bool comparison) {
+    if (!comparison) walk->suffix.regular = false;
+    walk->access_chain_value = false;
+    if (walk->depth) return;
+    walk->as_operand = false;
+    walk->is_name_pending = false;
+    if (!comparison) {
+        walk->assignment.bracket_questions = 0;
+        walk->assignment.nested_access |= !walk->assignment.arm_complete && walk->assignment.rhs_access;
+        if (walk->assignment.nested_access) walk->cache_shaped = false;
+        walk->assignment.possible = true;
+    }
+    else if (walk->recording) walk->definite_ternary = walk->ordinary;
+}
+
+static void question_assignment_question(QuestionAssignment *assignment, QuestionFollowing following) {
+    if (assignment->arm_complete) return;
+    bool bracket = following.token == '[';
+    if (!assignment->possible) {
+        assignment->target_bracket |= bracket;
+        assignment->target_member |= following.member;
+        assignment->rhs_access |= assignment->target_bracket && following.member;
+        return;
+    }
+    assignment->rhs_access |= following.member || bracket;
+    if (following.member) {
+        assignment->rhs_member_after_bracket |= assignment->bracket_questions > 0;
+        return;
+    }
+    if (bracket) assignment->bracket_questions++;
+    else assignment->ternaries++;
+}
+
+static void question_assignment_colon(QuestionAssignment *assignment) {
+    if (assignment->ternaries) assignment->ternaries--;
+    else if (assignment->bracket_questions) assignment->bracket_questions--;
+    else assignment->arm_complete = true;
+}
+
+#endif
