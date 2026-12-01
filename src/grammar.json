@@ -19430,8 +19430,8 @@
       ]
     },
     "with_element": {
-      "type": "PREC_DYNAMIC",
-      "value": 2,
+      "type": "PREC",
+      "value": 1,
       "content": {
         "type": "SEQ",
         "members": [
@@ -33836,10 +33836,6 @@
     [
       "modifier",
       "unsafe_expression"
-    ],
-    [
-      "with_element",
-      "_reserved_identifier"
     ],
     [
       "implicit_type",

@@ -110,7 +110,6 @@ module.exports = grammar({
     [$.type, $._pattern_type, $.recursive_pattern],
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
-    [$.with_element, $._reserved_identifier],
     [$.implicit_type, $._pattern_identifier, $.var_pattern, $._reserved_identifier],
     [$._pattern_primary_expression, $._pattern_non_name_primary_expression],
     [$._pattern_type, $._pattern_array_type],
@@ -2666,7 +2665,7 @@ module.exports = grammar({
 
     collection_expression: ($) => seq('[', conditionalList($.collection_element, 'preproc_if_in_collection'), ']'),
 
-    with_element: ($) => prec.dynamic(2, seq('with', field('arguments', $.argument_list))),
+    with_element: ($) => prec(1, seq('with', field('arguments', $.argument_list))),
 
     collection_element: ($) => choice($.expression_element, $._nonexpression_collection_element),
 
