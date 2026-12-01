@@ -27675,99 +27675,136 @@
       }
     },
     "preproc_if_in_constructor_initializer": {
-      "type": "PREC",
-      "value": 0,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_preprocessor_line_if"
-                },
-                "named": false,
-                "value": "#if"
-              },
-              {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
                 "type": "SYMBOL",
-                "name": "_preprocessor_line_context_if"
-              }
-            ]
-          },
-          {
-            "type": "FIELD",
-            "name": "condition",
-            "content": {
+                "name": "_preprocessor_line_if"
+              },
+              "named": false,
+              "value": "#if"
+            },
+            {
               "type": "SYMBOL",
-              "name": "_preproc_expression"
+              "name": "_preprocessor_line_context_if"
             }
-          },
-          {
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "condition",
+          "content": {
             "type": "SYMBOL",
-            "name": "_directive_newline"
-          },
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_constructor_initializer"
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
-          },
-          {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
+            "name": "_preproc_expression"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_directive_newline"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
               "members": [
                 {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "preproc_else_in_constructor_initializer"
-                      },
-                      "named": true,
-                      "value": "preproc_else"
-                    },
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "preproc_elif_in_constructor_initializer"
-                      },
-                      "named": true,
-                      "value": "preproc_elif"
-                    }
-                  ]
+                  "type": "SYMBOL",
+                  "name": "_constructor_initializer"
                 },
                 {
-                  "type": "BLANK"
+                  "type": "FIELD",
+                  "name": "alternative",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_else_in_constructor_initializer"
+                            },
+                            "named": true,
+                            "value": "preproc_else"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_elif_in_constructor_initializer"
+                            },
+                            "named": true,
+                            "value": "preproc_elif"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_constructor_header_directive"
+                  }
+                },
+                {
+                  "type": "FIELD",
+                  "name": "alternative",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_else_in_constructor_initializer_with_content"
+                        },
+                        "named": true,
+                        "value": "preproc_else"
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_elif_in_constructor_initializer_with_content"
+                        },
+                        "named": true,
+                        "value": "preproc_elif"
+                      }
+                    ]
+                  }
                 }
               ]
             }
+          ]
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preprocessor_line_endif"
           },
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_preprocessor_line_endif"
-            },
-            "named": false,
-            "value": "#endif"
-          }
-        ]
-      }
+          "named": false,
+          "value": "#endif"
+        }
+      ]
     },
     "preproc_else_in_constructor_initializer": {
       "type": "PREC",
@@ -27788,8 +27825,20 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "_constructor_initializer"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_constructor_initializer"
+                  },
+                  {
+                    "type": "REPEAT1",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_constructor_header_directive"
+                    }
+                  }
+                ]
               },
               {
                 "type": "BLANK"
@@ -27830,8 +27879,20 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "_constructor_initializer"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_constructor_initializer"
+                  },
+                  {
+                    "type": "REPEAT1",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_constructor_header_directive"
+                    }
+                  }
+                ]
               },
               {
                 "type": "BLANK"
@@ -27875,6 +27936,138 @@
           }
         ]
       }
+    },
+    "preproc_else_in_constructor_initializer_with_content": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preprocessor_line_else"
+          },
+          "named": false,
+          "value": "#else"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_constructor_initializer"
+        }
+      ]
+    },
+    "preproc_elif_in_constructor_initializer_with_content": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preprocessor_line_elif"
+          },
+          "named": false,
+          "value": "#elif"
+        },
+        {
+          "type": "FIELD",
+          "name": "condition",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preproc_expression"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_directive_newline"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_constructor_initializer"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "alternative",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_else_in_constructor_initializer"
+                            },
+                            "named": true,
+                            "value": "preproc_else"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "preproc_elif_in_constructor_initializer"
+                            },
+                            "named": true,
+                            "value": "preproc_elif"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_constructor_header_directive"
+                  }
+                },
+                {
+                  "type": "FIELD",
+                  "name": "alternative",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_else_in_constructor_initializer_with_content"
+                        },
+                        "named": true,
+                        "value": "preproc_else"
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_elif_in_constructor_initializer_with_content"
+                        },
+                        "named": true,
+                        "value": "preproc_elif"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     "preproc_if_in_non_generic_method_body": {
       "type": "PREC",
@@ -35709,11 +35902,6 @@
       "_constructor_initializer"
     ],
     [
-      "_constructor_body",
-      "_constructor_initializer",
-      "preproc_if_in_constructor_header"
-    ],
-    [
       "_constructor_header_directive",
       "preproc_if_in_constructor_body"
     ],
@@ -35724,18 +35912,6 @@
     [
       "preproc_if_in_method_constraints",
       "preproc_if_in_local_function_body"
-    ],
-    [
-      "preproc_if_in_constructor_header",
-      "preproc_if_in_constructor_initializer"
-    ],
-    [
-      "preproc_elif_in_constructor_header",
-      "preproc_elif_in_constructor_initializer"
-    ],
-    [
-      "preproc_else_in_constructor_header",
-      "preproc_else_in_constructor_initializer"
     ],
     [
       "receiver_parameter",

@@ -294,13 +294,9 @@ module.exports = grammar({
     [$.using_directive],
     [$._constructor_header, $._simple_name],
     [$._constructor_initializer],
-    [$._constructor_body, $._constructor_initializer, sym('preproc_if_in_constructor_header')],
     [$._constructor_header_directive, sym('preproc_if_in_constructor_body')],
     [$._generic_function_body, sym('preproc_if_in_method_constraints')],
     [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_local_function_body')],
-    [sym('preproc_if_in_constructor_header'), sym('preproc_if_in_constructor_initializer')],
-    [sym('preproc_elif_in_constructor_header'), sym('preproc_elif_in_constructor_initializer')],
-    [sym('preproc_else_in_constructor_header'), sym('preproc_else_in_constructor_initializer')],
     [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
     [$._base_list_type, $._conditional_base_list_head, $._base_list_prefix],
     [$._base_list_type, $._base_list_prefix],
@@ -2876,7 +2872,12 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_constructor_header', ($) => $._constructor_header_directive, true),
-    ...preprocIf('_in_constructor_initializer', ($) => $._constructor_initializer, 0, false, false, 'required'),
+    ...preprocIfWithContent(
+      '_in_constructor_initializer',
+      ($) => $._constructor_initializer,
+      ($) => $._constructor_header_directive,
+      'required'
+    ),
     ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration))),
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),
@@ -3249,14 +3250,16 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} trivia
+ * @param {'ordinary' | 'required' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIfWithContent(suffix, content) {
+function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_trivia, lineMode = 'ordinary') {
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentOrAlternative($) {
     return choice(
       seq(content($), field('alternative', optional(alternativeBlock(false)))),
-      seq(repeat($._base_list_trivia), field('alternative', alternativeBlock(true)))
+      seq(repeat(trivia($)), field('alternative', alternativeBlock(true)))
     );
   }
 
@@ -3270,10 +3273,17 @@ function preprocIfWithContent(suffix, content) {
   }
 
   return {
-    ...preprocIf(suffix, ($) => choice(content($), repeat1($._base_list_trivia)), 0, false),
-    ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif')),
-    ['preproc_else' + suffix + '_with_content']: ($) => seq(preprocessor('else'), content($)),
-    ['preproc_elif' + suffix + '_with_content']: ($) => conditionalDirective('elif', $, contentOrAlternative($)),
+    ...preprocIf(suffix, ($) => choice(content($), repeat1(trivia($))), 0, false, false, lineMode),
+    ['preproc_if' + suffix]: ($) =>
+      conditionalDirectiveFrom(
+        conditionalPreprocessor('if', lineMode),
+        $,
+        contentOrAlternative($),
+        conditionalPreprocessor('endif', lineMode)
+      ),
+    ['preproc_else' + suffix + '_with_content']: ($) => seq(conditionalPreprocessor('else', lineMode), content($)),
+    ['preproc_elif' + suffix + '_with_content']: ($) =>
+      conditionalDirectiveFrom(conditionalPreprocessor('elif', lineMode), $, contentOrAlternative($)),
   };
 }
 
@@ -3303,18 +3313,7 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  * @param {'ordinary' | 'required' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-// code-gauge-allow functionCognitiveComplexity -- Keep directive, content, and alternative line rules together so callers can see which boundaries each option controls.
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
-  /** @param {'if' | 'elif' | 'else' | 'endif'} command */
-  function directive(command) {
-    const ordinary = preprocessor(command);
-    if (lineMode === 'ordinary' || (lineMode === 'shared' && command !== 'if')) return ordinary;
-    const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
-    // Both return alternatives must accept the same opener when the scanner chooses the line-bound token.
-    if (lineMode === 'shared') return choice(ordinary, anchored);
-    return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
-  }
-
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentRule($) {
     const rule = content($);
@@ -3337,27 +3336,40 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
       prec(
         precedence,
         conditionalDirectiveFrom(
-          directive('if'),
+          conditionalPreprocessor('if', lineMode),
           $,
           contentRule($),
           field('alternative', optional(alternativeBlock())),
-          directive('endif')
+          conditionalPreprocessor('endif', lineMode)
         )
       ),
 
-    ['preproc_else' + suffix]: ($) => prec(precedence, seq(directive('else'), contentRule($))),
+    ['preproc_else' + suffix]: ($) => prec(precedence, seq(conditionalPreprocessor('else', lineMode), contentRule($))),
 
     ['preproc_elif' + suffix]: ($) =>
       prec(
         precedence,
         conditionalDirectiveFrom(
-          directive('elif'),
+          conditionalPreprocessor('elif', lineMode),
           $,
           contentRule($),
           field('alternative', optional(alternativeBlock()))
         )
       ),
   };
+}
+
+/**
+ * @param {'if' | 'elif' | 'else' | 'endif'} command
+ * @param {'ordinary' | 'required' | 'shared'} lineMode
+ */
+function conditionalPreprocessor(command, lineMode) {
+  const ordinary = preprocessor(command);
+  if (lineMode === 'ordinary' || (lineMode === 'shared' && command !== 'if')) return ordinary;
+  const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
+  // Both return alternatives must accept the same opener when the scanner chooses the line-bound token.
+  if (lineMode === 'shared') return choice(ordinary, anchored);
+  return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
 }
 
 /**

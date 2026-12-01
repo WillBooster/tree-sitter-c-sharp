@@ -55,6 +55,16 @@ test.each(['@ ) ', '@ # ', '@ #:x/*c*/ '])(
   }
 );
 
+test.each(['{}', ': this(1) {}'])(
+  'bounds successive constructor directive groups before %s',
+  { timeout: 60_000 },
+  (tail) => {
+    const source = (count: number): string =>
+      `class C { C(int n) {} C()\n${'#if TRACE\n// trace\n#else\n// other\n#endif\n'.repeat(count)}${tail} }`;
+    expectBoundedGrowth(source(256), source(2560), false);
+  }
+);
+
 test.each(['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029'])(
   'recovers from malformed directive tails across %j line endings in linear time',
   { timeout: 60_000 },
