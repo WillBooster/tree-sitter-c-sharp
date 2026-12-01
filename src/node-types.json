@@ -588,6 +588,10 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       },
@@ -2374,16 +2378,24 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
           "type": "preproc_if",
+          "named": true
+        },
+        {
+          "type": "type_parameter_constraints_clause",
           "named": true
         }
       ]
@@ -2560,6 +2572,10 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       },
@@ -2641,6 +2657,10 @@
           },
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "preproc_if",
             "named": true
           }
         ]
@@ -2908,6 +2928,10 @@
           },
           {
             "type": "block",
+            "named": true
+          },
+          {
+            "type": "preproc_if",
             "named": true
           }
         ]
@@ -5493,6 +5517,10 @@
           {
             "type": "block",
             "named": true
+          },
+          {
+            "type": "preproc_if",
+            "named": true
           }
         ]
       },
@@ -6351,6 +6379,10 @@
       "required": false,
       "types": [
         {
+          "type": "accessor_declaration",
+          "named": true
+        },
+        {
           "type": "argument",
           "named": true
         },
@@ -6468,6 +6500,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "accessor_declaration",
+          "named": true
+        },
         {
           "type": "argument",
           "named": true
@@ -6667,6 +6703,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "accessor_declaration",
+          "named": true
+        },
         {
           "type": "argument",
           "named": true

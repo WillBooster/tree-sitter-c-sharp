@@ -1500,3 +1500,95 @@ class C {
                 alternative: (preproc_else
                   (integer_literal)))))
           (yield_statement))))))
+
+================================================================================
+Conditional bodies in constructors and methods with conditional signatures
+================================================================================
+
+class C {
+  C()
+#if FAST
+  { Start(); }
+#else
+  { SlowStart(); }
+#endif
+
+  ~C()
+#if FAST
+  { Stop(); }
+#else
+  { SlowStop(); }
+#endif
+
+#if PUBLIC
+  public int Count()
+#else
+  private int Count()
+#endif
+#if FAST
+  => 1;
+#else
+  { return 2; }
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (constructor_declaration
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (preproc_if
+          condition: (identifier)
+          body: (block
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list))))
+          alternative: (preproc_else
+            body: (block
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))))))
+      (destructor_declaration
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (preproc_if
+          condition: (identifier)
+          body: (block
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list))))
+          alternative: (preproc_else
+            body: (block
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))))))
+      (conditional_method_declaration
+        (preproc_if
+          condition: (identifier)
+          (method_signature
+            (modifier)
+            returns: (predefined_type)
+            name: (identifier)
+            parameters: (parameter_list))
+          alternative: (preproc_else
+            (method_signature
+              (modifier)
+              returns: (predefined_type)
+              name: (identifier)
+              parameters: (parameter_list))))
+        body: (preproc_if
+          condition: (identifier)
+          body: (arrow_expression_clause
+            (integer_literal))
+          alternative: (preproc_else
+            body: (block
+              (return_statement
+                (integer_literal)))))))))

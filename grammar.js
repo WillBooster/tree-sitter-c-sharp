@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -922,7 +922,7 @@ module.exports = grammar({
       choice($.type_parameter_constraints_clause, alias(sym('preproc_if_in_method_constraints'), sym('preproc_if'))),
 
     conditional_method_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._function_body),
+      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._generic_method_body),
 
     method_signature: ($) => seq($._method_header, repeat($._method_constraint)),
 
@@ -961,7 +961,7 @@ module.exports = grammar({
         repeat($._attribute_list),
         repeat($.modifier),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
-        $._function_body
+        $._accessor_function_body
       ),
 
     indexer_declaration: ($) =>
@@ -1043,7 +1043,11 @@ module.exports = grammar({
 
     arrow_expression_clause: ($) => seq('=>', $.expression),
 
-    _function_body: ($) =>
+    _function_body: ($) => directiveFunctionBody($, 'preproc_if_in_non_generic_method_body'),
+
+    _accessor_function_body: ($) => directiveFunctionBody($, 'preproc_if_in_accessor_body'),
+
+    _plain_function_body: ($) =>
       choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), statementEnd()), statementEnd()),
 
     variable_declaration: ($) =>
@@ -2833,6 +2837,8 @@ module.exports = grammar({
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
     ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
+    ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration))),
+    ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration))),
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement))),
 
@@ -3309,14 +3315,19 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint' | '_function_body'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint' | '_plain_function_body'>} $
  * @param {string} directive
  */
 function constrainedFunctionBody($, directive) {
-  return seq(
-    repeat($._method_constraint),
-    choice($._function_body, field('body', alias(sym(directive), sym('preproc_if'))))
-  );
+  return seq(repeat($._method_constraint), directiveFunctionBody($, directive));
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_plain_function_body'>} $
+ * @param {string} directive
+ */
+function directiveFunctionBody($, directive) {
+  return choice($._plain_function_body, field('body', alias(sym(directive), sym('preproc_if'))));
 }
 
 /**
