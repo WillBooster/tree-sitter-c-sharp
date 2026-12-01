@@ -1156,3 +1156,125 @@ case 2: break;
               (constant_pattern
                 (integer_literal))
               (break_statement))))))))
+
+================================================================================
+Conditional method bodies after a shared signature
+================================================================================
+
+class C {
+  T Convert<T>(object item)
+#if LEGACY
+  {
+    return (T)item;
+  }
+#else
+    where T : INumber<T>
+    => T.CreateChecked(item);
+#endif
+
+  void After() {}
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (identifier)
+        name: (identifier)
+        type_parameters: (type_parameter_list
+          (type_parameter
+            name: (identifier)))
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (preproc_if
+          condition: (identifier)
+          body: (block
+            (return_statement
+              (cast_expression
+                type: (identifier)
+                value: (identifier))))
+          alternative: (preproc_else
+            (type_parameter_constraints_clause
+              (identifier)
+              (type_parameter_constraint
+                type: (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (identifier)))))
+            body: (arrow_expression_clause
+              (invocation_expression
+                function: (member_access_expression
+                  expression: (identifier)
+                  name: (identifier))
+                arguments: (argument_list
+                  (argument
+                    (identifier))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))
+
+================================================================================
+Conditional return alternatives carry their semicolons
+================================================================================
+
+class C {
+  int Read(bool ready) {
+    return ready ? 0 :
+#if DEBUG
+      ReadSlow();
+#else
+      ReadFast();
+#endif
+  }
+  int Plain(bool ready) {
+    return ready ? 0 : 1;
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (return_statement
+            (conditional_expression
+              condition: (identifier)
+              consequence: (integer_literal)
+              alternative: (preproc_if
+                condition: (identifier)
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list))
+                alternative: (preproc_else
+                  (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (return_statement
+            (conditional_expression
+              condition: (identifier)
+              consequence: (integer_literal)
+              alternative: (integer_literal))))))))

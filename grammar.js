@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_conditional_method_body' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -911,7 +911,17 @@ module.exports = grammar({
         $._function_body
       ),
 
-    method_declaration: ($) => seq($._method_signature, $._function_body),
+    method_declaration: ($) =>
+      seq(
+        $._method_signature,
+        choice($._function_body, field('body', alias(sym('preproc_if_in_method_body'), sym('preproc_if'))))
+      ),
+
+    _conditional_method_body: ($) =>
+      choice(
+        seq(repeat($.type_parameter_constraints_clause), $._function_body),
+        alias(sym('preproc_if_in_method_body'), sym('preproc_if'))
+      ),
 
     conditional_method_declaration: ($) =>
       seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._function_body),
@@ -1451,7 +1461,17 @@ module.exports = grammar({
         ')'
       ),
 
-    return_statement: ($) => seq('return', optional($.expression), statementEnd()),
+    return_statement: ($) =>
+      seq(
+        'return',
+        choice(
+          seq(optional($.expression), statementEnd()),
+          alias($._conditional_return_expression, $.conditional_expression)
+        )
+      ),
+
+    _conditional_return_expression: ($) =>
+      conditionalExpression($, alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
@@ -2072,19 +2092,7 @@ module.exports = grammar({
 
     select_clause: ($) => seq('select', $.expression),
 
-    conditional_expression: ($) =>
-      prec.right(
-        PREC.CONDITIONAL,
-        seq(
-          field('condition', $.expression),
-          ternaryQuestion(),
-          sym('_conditional_consequence_start'),
-          field('consequence', $.expression),
-          ':',
-          sym('_conditional_alternative_start'),
-          field('alternative', $.expression)
-        )
-      ),
+    conditional_expression: ($) => conditionalExpression($, $.expression),
 
     conditional_access_expression: ($) =>
       choice(
@@ -2820,6 +2828,8 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
+    ...preprocIf('_in_method_body', ($) => $._conditional_method_body, 0, false, true),
+    ...preprocIf('_in_return_tail', ($) => seq($.expression, statementEnd()), 0, false, true),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -3410,6 +3420,25 @@ function castExpression($, operand, rangeOperand) {
             ]
           : [])
       )
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} alternative
+ */
+function conditionalExpression($, alternative) {
+  return prec.right(
+    PREC.CONDITIONAL,
+    seq(
+      field('condition', $.expression),
+      ternaryQuestion(),
+      sym('_conditional_consequence_start'),
+      field('consequence', $.expression),
+      ':',
+      sym('_conditional_alternative_start'),
+      field('alternative', alternative)
     )
   );
 }
