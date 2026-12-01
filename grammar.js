@@ -2966,15 +2966,8 @@ module.exports = grammar({
         '"',
         repeat(
           choice(
-            $.string_literal_content,
-            sym('_file_directive_literal_context'),
-            alias(token.immediate(prec(-1, '\\')), $.string_literal_content),
-            alias(
-              token.immediate(
-                choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'\\?0]/)
-              ),
-              $.escape_sequence
-            )
+            alias(token.immediate(prec(1, /[^"\r\n\u0085\u2028\u2029]+/)), $.string_literal_content),
+            sym('_file_directive_literal_context')
           )
         ),
         token.immediate('"')
