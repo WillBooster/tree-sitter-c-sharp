@@ -3625,6 +3625,10 @@
           "named": true
         },
         {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
           "type": "property_declaration",
           "named": true
         }
