@@ -121,3 +121,44 @@ test('preserves constructor initializers around directive-only groups', () => {
     parser.delete();
   }
 });
+
+test('preserves directive-only groups before member bodies and ternary alternatives', () => {
+  const parser = new Parser().setLanguage(language);
+  const trivia = '\n#if TRACE\n#pragma warning disable CS0162\n#endif\n';
+  const tree = parser.parse(`class C {
+  ~C()${trivia}{}
+  public static int operator +(C a, C b)${trivia}=> 1;
+  public static implicit operator int(C a)${trivia}=> 1;
+  int P { get${trivia}=> 1; }
+  int M(bool ready) { return ready ? 0 :${trivia}1; }
+  int N(bool ready) { return ready ? 0 :${trivia}
+#if FAST
+    2;
+#else
+    3;
+#endif
+  }
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const members = tree.rootNode.descendantsOfType([
+      'destructor_declaration',
+      'operator_declaration',
+      'conversion_operator_declaration',
+      'accessor_declaration',
+    ]);
+    expect(members.map((member) => member.childForFieldName('body')?.text)).toEqual(['{}', '=> 1', '=> 1', '=> 1']);
+    expect(members.every((member) => member.namedChildren.some((node) => node.type === 'preproc_if'))).toBe(true);
+    const alternatives = tree.rootNode.descendantsOfType('conditional_expression');
+    expect(alternatives.map((expression) => expression.childForFieldName('alternative')?.type)).toEqual([
+      'integer_literal',
+      'preproc_if',
+    ]);
+    expect(
+      alternatives.every((expression) => expression.namedChildren.some((node) => node.type === 'preproc_if'))
+    ).toBe(true);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
