@@ -169,7 +169,7 @@ int[] ys = [
 #if A
 1
 #else
-2
+with(capacity: 3), 2
 #endif
 + 5];
 
@@ -214,5 +214,11 @@ int[] ys = [
                     (identifier)
                     (integer_literal)
                     (preproc_else
+                      (collection_element
+                        (with_element
+                          (argument_list
+                            (argument
+                              (identifier)
+                              (integer_literal)))))
                       (integer_literal)))
                   (integer_literal))))))))))

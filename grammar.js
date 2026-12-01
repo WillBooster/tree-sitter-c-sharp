@@ -111,6 +111,27 @@ module.exports = grammar({
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
     [$.modifier, $.destructor_declaration],
+    [sym('preproc_else_in_separated_collection'), sym('preproc_else_in_collection_operand')],
+    [sym('preproc_if_in_separated_collection')],
+    [sym('preproc_elif_in_separated_collection'), sym('_preproc_elif_before_collection_element')],
+    [
+      sym('preproc_else_in_separated_collection'),
+      sym('preproc_else_in_collection_operand'),
+      sym('_preproc_else_before_collection_element'),
+    ],
+    [sym('collection_element'), sym('preproc_elif_in_separated_collection')],
+    [sym('preproc_else_in_separated_collection'), sym('_preproc_else_before_collection_element')],
+    [sym('preproc_if_in_separated_collection'), sym('preproc_if_in_collection_operand')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_in_separated_collection')],
+    [
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_collection_operand'),
+    ],
+    [sym('preproc_else_in_collection'), sym('preproc_else_in_separated_collection')],
+    [sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [sym('preproc_else_in_collection_operand'), sym('_preproc_else_before_collection_element')],
+    [sym('preproc_if_in_collection'), sym('preproc_if_in_collection_operand')],
     [$.implicit_type, $._pattern_identifier, $.var_pattern, $._reserved_identifier],
     [$._pattern_primary_expression, $._pattern_non_name_primary_expression],
     [$._pattern_type, $._pattern_array_type],
@@ -998,7 +1019,12 @@ module.exports = grammar({
     indexer_declaration: ($) => seq($._indexer_signature, $._indexer_body),
 
     conditional_indexer_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if')), $._indexer_body),
+      seq(
+        repeat($._attribute_list),
+        repeat($.modifier),
+        alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if')),
+        $._indexer_body
+      ),
 
     indexer_signature: ($) => $._indexer_signature,
 
@@ -2677,7 +2703,21 @@ module.exports = grammar({
 
     implicit_stackalloc_expression: ($) => seq('stackalloc', '[', ']', $.initializer_expression),
 
-    collection_expression: ($) => seq('[', conditionalList($.collection_element, 'preproc_if_in_collection'), ']'),
+    collection_expression: ($) => {
+      const group = seq(optional($.collection_element), alias(sym('preproc_if_in_collection'), sym('preproc_if')));
+      return seq(
+        '[',
+        repeat(
+          choice(
+            seq($.collection_element, ','),
+            seq(group, ','),
+            seq(optional($.collection_element), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
+          )
+        ),
+        optional(choice($.collection_element, group)),
+        ']'
+      );
+    },
 
     with_element: ($) => prec(1, seq('with', field('arguments', $.argument_list))),
 
@@ -2685,7 +2725,21 @@ module.exports = grammar({
 
     _nonexpression_collection_element: ($) => choice($.spread_element, $.with_element),
 
-    expression_element: ($) => prec(1, $.expression),
+    expression_element: ($) =>
+      prec(1, choice($.expression, alias($._collection_directive_binary, $.binary_expression))),
+
+    _collection_directive_binary: ($) => {
+      const left = choice(
+        alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+        alias($._collection_directive_binary, $.binary_expression)
+      );
+      return choice(
+        ...binaryOperators().map(([operator, precedence]) =>
+          prec.left(precedence, seq(field('left', left), field('operator', operator), field('right', $.expression)))
+        ),
+        prec.right(PREC.COALESCING, seq(field('left', left), field('operator', '??'), field('right', $.expression)))
+      );
+    },
 
     spread_element: ($) => prec.dynamic(1, prec(PREC.RANGE, seq('..', $.expression))),
 
@@ -2922,6 +2976,17 @@ module.exports = grammar({
       '_in_collection',
       ($) => $.collection_element,
       ($) => alias($._nonexpression_collection_element, $.collection_element)
+    ),
+    preproc_if_in_separated_collection: ($) =>
+      conditionalDirective('if', $, collectionSeparatorBranches($), preprocessor('endif')),
+    preproc_elif_in_separated_collection: ($) => conditionalDirective('elif', $, collectionSeparatorBranches($)),
+    preproc_else_in_separated_collection: ($) => seq(preprocessor('else'), collectionSeparatedBranch($)),
+    ...preprocIf(
+      '_in_collection_operand',
+      ($) => seq(repeat(seq($.collection_element, ',')), $.expression),
+      0,
+      false,
+      true
     ),
     preproc_if_in_collection: ($) =>
       conditionalDirective('if', $, collectionDirectiveBranches($), preprocessor('endif')),
@@ -3621,6 +3686,51 @@ function nonemptyConditionalList(element, directive) {
  */
 function conditionalListItem(element, directive) {
   return choice(seq(element, ','), seq(optional(element), alias(sym(directive), sym('preproc_if')), optional(',')));
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ */
+function collectionSeparatedBranch($) {
+  return choice(
+    ',',
+    seq(
+      optional(','),
+      repeat1(
+        choice(seq($.collection_element, ','), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
+      )
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ */
+function collectionSeparatorBranches($) {
+  return choice(
+    seq(
+      collectionSeparatedBranch($),
+      field(
+        'alternative',
+        optional(
+          choice(
+            alias(sym('preproc_else_in_collection'), sym('preproc_else')),
+            alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
+          )
+        )
+      )
+    ),
+    seq(
+      optional(choice(collectionOnlyBranch($), $.expression)),
+      field(
+        'alternative',
+        choice(
+          alias(sym('preproc_else_in_separated_collection'), sym('preproc_else')),
+          alias(sym('preproc_elif_in_separated_collection'), sym('preproc_elif'))
+        )
+      )
+    )
+  );
 }
 
 /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
