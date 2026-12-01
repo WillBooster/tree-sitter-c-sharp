@@ -1626,3 +1626,41 @@ int Count(bool ready) {
 --------------------------------------------------------------------------------
 
 (compilation_unit)
+
+================================================================================
+Return alternative directive followed by a shared operator and semicolon
+================================================================================
+
+int Count(bool ready) {
+  return ready ? 0 :
+#if FAST
+    1
+#else
+    2
+#endif
+    + 4;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_function_statement
+      type: (predefined_type)
+      name: (identifier)
+      parameters: (parameter_list
+        (parameter
+          type: (predefined_type)
+          name: (identifier)))
+      body: (block
+        (return_statement
+          (conditional_expression
+            condition: (identifier)
+            consequence: (integer_literal)
+            alternative: (binary_expression
+              left: (preproc_if
+                condition: (identifier)
+                (integer_literal)
+                alternative: (preproc_else
+                  (integer_literal)))
+              right: (integer_literal))))))))

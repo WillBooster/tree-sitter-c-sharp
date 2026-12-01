@@ -384,6 +384,7 @@ module.exports = grammar({
     sym('_preprocessor_line_elif'),
     sym('_preprocessor_line_else'),
     sym('_preprocessor_line_endif'),
+    sym('_preprocessor_line_context_if'),
     sym('_conditional_consequence_start'),
     sym('_expression_generic_start'),
     sym('_stackalloc_context'),
@@ -2871,7 +2872,7 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
-    ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...preprocIf('_in_expression', ($) => $.expression, -2, false, false, 'shared'),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',
@@ -3253,7 +3254,7 @@ function preprocIfWithContent(suffix, content) {
  * @param {boolean} repeated
  */
 function preprocIfOnLine(suffix, content, repeated = false) {
-  return preprocIf(suffix, content, 0, repeated, !repeated, true);
+  return preprocIf(suffix, content, 0, repeated, !repeated, 'required');
 }
 
 /**
@@ -3268,13 +3269,18 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  *
  * @param {boolean} required
  *
- * @param {boolean} lineBound
+ * @param {'ordinary' | 'required' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineBound = false) {
+function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
   /** @param {'if' | 'elif' | 'else' | 'endif'} command */
   function directive(command) {
-    return lineBound ? alias(sym('_preprocessor_line_' + command), '#' + command) : preprocessor(command);
+    const ordinary = preprocessor(command);
+    if (lineMode === 'ordinary' || (lineMode === 'shared' && command !== 'if')) return ordinary;
+    const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
+    // Both return alternatives must accept the same opener when the scanner chooses the line-bound token.
+    if (lineMode === 'shared') return choice(ordinary, anchored);
+    return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
   }
 
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
