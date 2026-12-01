@@ -277,3 +277,29 @@ ${directive}
     parser.delete();
   }
 });
+
+test('retains an initializer in an error-only constructor arm', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  C(int value) {}
+  C()
+#if ENABLED
+    : this(1) {}
+#else
+    : this(2)
+#error Missing implementation
+#endif
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const constructor = tree.rootNode.descendantsOfType('constructor_declaration').at(-1);
+    const alternative = constructor?.childForFieldName('body')?.childForFieldName('alternative');
+    expect(alternative?.descendantsOfType('constructor_initializer').map((node) => node.text)).toEqual([': this(2)']);
+    expect(alternative?.descendantsOfType('preproc_error').map((node) => node.text.trim())).toEqual([
+      '#error Missing implementation',
+    ]);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

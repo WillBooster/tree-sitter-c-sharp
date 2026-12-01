@@ -27475,11 +27475,20 @@
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_conditional_trivia"
-                        }
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          }
+                        ]
                       },
                       {
                         "type": "ALIAS",
@@ -27608,11 +27617,20 @@
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_conditional_trivia"
-                        }
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          }
+                        ]
                       },
                       {
                         "type": "ALIAS",
@@ -27713,11 +27731,20 @@
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_conditional_trivia"
-                        }
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_conditional_trivia"
+                            }
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_constructor_initializer"
+                          }
+                        ]
                       },
                       {
                         "type": "ALIAS",

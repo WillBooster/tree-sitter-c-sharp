@@ -2872,7 +2872,7 @@ module.exports = grammar({
       beforeError: repeatedMethodConstraints,
     }),
     ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration)), {
-      beforeError: repeatedConditionalTrivia,
+      beforeError: ($) => choice(repeatedConditionalTrivia($), $._constructor_initializer),
     }),
     ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, { repeated: true }),
     ...preprocIfWithContent(
