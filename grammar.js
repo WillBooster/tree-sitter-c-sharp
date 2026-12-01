@@ -955,7 +955,16 @@ module.exports = grammar({
 
     method_declaration: ($) => seq($._method_header, $._generic_method_body),
 
-    _generic_method_body: ($) => constrainedFunctionBody($, 'preproc_if_in_method_body'),
+    _generic_method_body: ($) =>
+      seq(
+        repeatedMethodConstraints($),
+        choice(
+          directiveFunctionBody($, 'preproc_if_in_method_body'),
+          field('body', alias($._conditional_arrow_expression_clause, $.arrow_expression_clause))
+        )
+      ),
+
+    _conditional_arrow_expression_clause: () => seq('=>', alias(sym('preproc_if_in_arrow_tail'), sym('preproc_if'))),
 
     _generic_function_body: ($) => constrainedFunctionBody($, 'preproc_if_in_local_function_body'),
 
@@ -2914,6 +2923,7 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), {
       beforeError: repeatedMethodConstraints,
     }),
+    ...preprocIf('_in_arrow_tail', ($) => seq($.expression, statementEnd()), 0, false, true, 'required'),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
       prefix: repeatedConditionalTrivia,
     }),
