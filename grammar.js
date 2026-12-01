@@ -2978,8 +2978,8 @@ module.exports = grammar({
       ($) => alias($._nonexpression_collection_element, $.collection_element)
     ),
     preproc_if_in_separated_collection: ($) =>
-      conditionalDirective('if', $, collectionSeparatorBranches($), preprocessor('endif')),
-    preproc_elif_in_separated_collection: ($) => conditionalDirective('elif', $, collectionSeparatorBranches($)),
+      conditionalDirective('if', $, collectionDirectiveBranches($, true), preprocessor('endif')),
+    preproc_elif_in_separated_collection: ($) => conditionalDirective('elif', $, collectionDirectiveBranches($, true)),
     preproc_else_in_separated_collection: ($) => seq(preprocessor('else'), collectionSeparatedBranch($)),
     ...preprocIf(
       '_in_collection_operand',
@@ -2989,8 +2989,9 @@ module.exports = grammar({
       true
     ),
     preproc_if_in_collection: ($) =>
-      conditionalDirective('if', $, collectionDirectiveBranches($), preprocessor('endif')),
-    _preproc_elif_before_collection_element: ($) => conditionalDirective('elif', $, collectionDirectiveBranches($)),
+      conditionalDirective('if', $, collectionDirectiveBranches($, false), preprocessor('endif')),
+    _preproc_elif_before_collection_element: ($) =>
+      conditionalDirective('elif', $, collectionDirectiveBranches($, false)),
     _preproc_else_before_collection_element: ($) => seq(preprocessor('else'), collectionOnlyBranch($)),
     ...conditionalListDirective(
       '_in_argument_list',
@@ -3703,36 +3704,6 @@ function collectionSeparatedBranch($) {
   );
 }
 
-/**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
- */
-function collectionSeparatorBranches($) {
-  return choice(
-    seq(
-      collectionSeparatedBranch($),
-      field(
-        'alternative',
-        optional(
-          choice(
-            alias(sym('preproc_else_in_collection'), sym('preproc_else')),
-            alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
-          )
-        )
-      )
-    ),
-    seq(
-      optional(choice(collectionOnlyBranch($), $.expression)),
-      field(
-        'alternative',
-        choice(
-          alias(sym('preproc_else_in_separated_collection'), sym('preproc_else')),
-          alias(sym('preproc_elif_in_separated_collection'), sym('preproc_elif'))
-        )
-      )
-    )
-  );
-}
-
 /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
 function collectionOnlyBranch($) {
   return conditionalListContent(
@@ -3742,31 +3713,29 @@ function collectionOnlyBranch($) {
   );
 }
 
-/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
-function collectionDirectiveBranches($) {
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {boolean} needsSeparator
+ */
+function collectionDirectiveBranches($, needsSeparator) {
+  const complete = needsSeparator ? collectionSeparatedBranch($) : optional(collectionOnlyBranch($));
+  const pending = needsSeparator ? optional(choice(collectionOnlyBranch($), $.expression)) : $.expression;
+  const alternative = choice(
+    alias(sym('preproc_else_in_collection'), sym('preproc_else')),
+    alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
+  );
+  const pendingAlternative = needsSeparator
+    ? choice(
+        alias(sym('preproc_else_in_separated_collection'), sym('preproc_else')),
+        alias(sym('preproc_elif_in_separated_collection'), sym('preproc_elif'))
+      )
+    : choice(
+        alias(sym('_preproc_else_before_collection_element'), sym('preproc_else')),
+        alias(sym('_preproc_elif_before_collection_element'), sym('preproc_elif'))
+      );
   return choice(
-    seq(
-      optional(collectionOnlyBranch($)),
-      field(
-        'alternative',
-        optional(
-          choice(
-            alias(sym('preproc_else_in_collection'), sym('preproc_else')),
-            alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
-          )
-        )
-      )
-    ),
-    seq(
-      $.expression,
-      field(
-        'alternative',
-        choice(
-          alias(sym('_preproc_else_before_collection_element'), sym('preproc_else')),
-          alias(sym('_preproc_elif_before_collection_element'), sym('preproc_elif'))
-        )
-      )
-    )
+    seq(complete, field('alternative', optional(alternative))),
+    seq(pending, field('alternative', pendingAlternative))
   );
 }
 
