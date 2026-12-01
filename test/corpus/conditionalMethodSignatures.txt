@@ -169,3 +169,59 @@ void After();
         (identifier)
         (parameter_list)))))
 
+
+==================
+Conditional constructor initializers with empty alternatives
+==================
+
+class C {
+    C(int n) {}
+    C()
+#if A
+#elif B
+    #if Inner
+        : this(1)
+    #else
+    #endif
+#elif D
+#else
+        : this(2)
+#endif
+    {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (constructor_declaration
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (block))
+      (constructor_declaration
+        (identifier)
+        (parameter_list)
+        (preproc_if
+          (identifier)
+          (preproc_elif
+            (identifier)
+            (preproc_if
+              (identifier)
+              (constructor_initializer
+                (argument_list
+                  (argument
+                    (integer_literal))))
+              (preproc_else))
+            (preproc_elif
+              (identifier)
+              (preproc_else
+                (constructor_initializer
+                  (argument_list
+                    (argument
+                      (integer_literal))))))))
+        (block)))))
