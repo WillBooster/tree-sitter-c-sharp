@@ -218,6 +218,8 @@ typedef struct {
     bool nullable_terminator;
     bool definite_ternary;
     bool assignment_possible;
+    bool assignment_operator_body;
+    bool assignment_postfix;
     bool first_word;
     bool ordinary_first_token;
     bool future_first_token;
@@ -306,6 +308,7 @@ static QuestionWalkStep question_walk_delimiter(Scanner *scanner, TSLexer *lexer
 static bool question_walk_operand_group(TSLexer *lexer, QuestionWalk *walk, int32_t c);
 static void question_walk_creation_operator(QuestionWalk *, int32_t);
 static bool question_walk_group(TSLexer *lexer, QuestionWalk *walk, int32_t c);
+static bool question_assignment_postfix(TSLexer *, QuestionInput *);
 static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk);
 static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk);
 static bool question_walk_proven_pattern_tail(TSLexer *, QuestionWalk *, bool);
@@ -573,7 +576,10 @@ static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
     return walk->proved_ternary && !walk->mandatory && !walk->optional;
 }
 
+// code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {
+    // A postfix following a with/switch assignment can bind outside conditional access. Colon counts alone cannot select its receiver.
+    if (walk->assignment_postfix && walk->root_colons && !walk->known_ternary && !walk->known_nullable) return 0;
     if (walk->suffix.role) return walk->suffix.role;
     bool ambiguous_optional = (walk->reserved || walk->case_boundary) &&
         ((walk->optional > 1 && walk->prefix_ordinary) ||

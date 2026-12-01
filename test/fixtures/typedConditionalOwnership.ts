@@ -1,5 +1,17 @@
 export const ownershipSamples = [
   {
+    source: 'var r = flag ? [1,2]?[0] = b with { P=1 } : z;',
+    ranges: [[[8, 20], [21, 41], [44, 45]]],
+  },
+  {
+    source: 'var r = flag ? [1,2]?[0] = b with { P=1 }[0] : z;',
+    ranges: [[[8, 12], [15, 44], [47, 48]]],
+  },
+  {
+    source: 'var r = y ? a ? b : c ? [a] : d ? [] : x is T?[] and U : w ? 1 : 2;',
+    ranges: [[[8, 9], [12, 54], [57, 66]], [[12, 13], [16, 17], [20, 54]], [[20, 21], [24, 27], [30, 54]], [[30, 31], [34, 36], [39, 54]], [[57, 58], [61, 62], [65, 66]]],
+  },
+  {
     source: "class C { void M() { switch(x){case y when F(() => { switch(z){case q when a is T: M(a ? [2] : c); break;} return a; }) ? [1] : b: break;} } }",
     ranges: [[[43, 119], [122, 125], [128, 129]], [[85, 86], [89, 92], [95, 96]]],
   },

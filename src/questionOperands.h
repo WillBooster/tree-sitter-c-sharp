@@ -427,8 +427,11 @@ static void question_walk_type_operand(QuestionWalk *walk, bool future_identifie
             walk->allocation_type = creation;
             walk->allocation_rank = false;
         }
-        if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with")))
+        if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with"))) {
             walk->as_operand = false;
+            walk->assignment_operator_body = walk->binding && walk->assignment_possible &&
+                question_skip_separators(&walk->input->lexer) == '{';
+        }
     }
     if (!walk->depth && !walk->recording && walk->confirmation_operand && walk->optional == 1 &&
         identifier->keyword && !strcmp(identifier->word, "is"))
@@ -703,8 +706,23 @@ static bool question_walk_operand_group(TSLexer *lexer, QuestionWalk *walk, int3
         walk->access_chain_value = true;
         walk->binding_chain_depth = 0;
     }
+    if (walk->assignment_operator_body && walk->depth == 1 && c == '}') {
+        walk->assignment_operator_body = false;
+        walk->assignment_postfix |= question_assignment_postfix(lexer, walk->input);
+    }
     if (walk->type_rank && walk->depth == 1 && c == ']') question_walk_type_rank_end(lexer, walk);
     return true;
+}
+
+static bool question_assignment_postfix(TSLexer *lexer, QuestionInput *input) {
+    int32_t c = question_skip_separators(lexer);
+    if (c == '[' || c == '(') return true;
+    if (c != '!' && c != '.' && c != '+' && c != '-') return false;
+    QuestionCheckpoint start = question_input_checkpoint(input);
+    advance(lexer);
+    bool postfix = c == '!' ? lexer->lookahead != '=' : c == '.' ? lexer->lookahead != '.' : lexer->lookahead == c;
+    question_input_restore(input, start);
+    return postfix;
 }
 
 static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
@@ -712,7 +730,7 @@ static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
     int32_t next = question_skip_separators(lexer);
     bool terminal = next == ';' || next == ',' || question_closing_group(next) || lexer->eof(lexer) ||
         (next == ':' && walk->case_boundary && walk->as_operand);
-    bool pattern = walk->case_boundary && question_walk_type_pattern(lexer, walk);
+    bool pattern = question_walk_type_pattern(lexer, walk);
 
     if (terminal || pattern) {
         if (walk->optional) walk->optional--;
