@@ -2353,6 +2353,10 @@
         },
         {
           "type": "STRING",
+          "value": "default"
+        },
+        {
+          "type": "STRING",
           "value": "notnull"
         },
         {
