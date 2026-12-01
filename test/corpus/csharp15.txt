@@ -75,7 +75,13 @@ outer: while (true) {
   if (flag) break outer;
   continue outer;
 }
-var xs = [with(capacity: n), ..items];
+var xs = [
+#if DEBUG
+with(capacity: n),
+#else
+with(capacity: 2),
+#endif
+..items];
 unsafe (int, int) Pair() => (1, 2);
 safe int Read() => unsafe(*p);
 
@@ -101,11 +107,21 @@ safe int Read() => unsafe(*p);
         (variable_declarator
           (identifier)
           (collection_expression
-            (with_element
-              (argument_list
-                (argument
-                  (identifier)
-                  (identifier))))
+            (preproc_if
+              (identifier)
+              (collection_element
+                (with_element
+                  (argument_list
+                    (argument
+                      (identifier)
+                      (identifier)))))
+              (preproc_else
+                (collection_element
+                  (with_element
+                    (argument_list
+                      (argument
+                        (identifier)
+                        (integer_literal)))))))
             (collection_element
               (spread_element
                 (identifier))))))))

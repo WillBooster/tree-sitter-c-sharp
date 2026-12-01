@@ -2113,6 +2113,10 @@
         {
           "type": "spread_element",
           "named": true
+        },
+        {
+          "type": "with_element",
+          "named": true
         }
       ]
     }
@@ -2131,10 +2135,6 @@
         },
         {
           "type": "preproc_if",
-          "named": true
-        },
-        {
-          "type": "with_element",
           "named": true
         }
       ]

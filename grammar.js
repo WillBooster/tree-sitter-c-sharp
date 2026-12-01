@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -2663,16 +2663,13 @@ module.exports = grammar({
 
     implicit_stackalloc_expression: ($) => seq('stackalloc', '[', ']', $.initializer_expression),
 
-    collection_expression: ($) => {
-      const items = conditionalList($.collection_element, 'preproc_if_in_collection');
-      return seq('[', choice(items, seq($.with_element, optional(seq(',', items)))), ']');
-    },
+    collection_expression: ($) => seq('[', conditionalList($.collection_element, 'preproc_if_in_collection'), ']'),
 
     with_element: ($) => prec.dynamic(2, seq('with', field('arguments', $.argument_list))),
 
-    collection_element: ($) => choice($.expression_element, $.spread_element),
+    collection_element: ($) => choice($.expression_element, $._nonexpression_collection_element),
 
-    _spread_collection_element: ($) => $.spread_element,
+    _nonexpression_collection_element: ($) => choice($.spread_element, $.with_element),
 
     expression_element: ($) => prec(1, $.expression),
 
@@ -2897,7 +2894,7 @@ module.exports = grammar({
     ...conditionalListDirective(
       '_in_collection',
       ($) => $.collection_element,
-      ($) => alias($._spread_collection_element, $.collection_element)
+      ($) => alias($._nonexpression_collection_element, $.collection_element)
     ),
     ...conditionalListDirective(
       '_in_argument_list',
