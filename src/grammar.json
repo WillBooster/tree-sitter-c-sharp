@@ -20906,7 +20906,7 @@
     },
     "preproc_if_in_namespace": {
       "type": "PREC",
-      "value": 1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -20987,7 +20987,7 @@
     },
     "preproc_else_in_namespace": {
       "type": "PREC",
-      "value": 1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -21012,7 +21012,7 @@
     },
     "preproc_elif_in_namespace": {
       "type": "PREC",
-      "value": 1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -32384,6 +32384,25 @@
     }
   ],
   "conflicts": [
+    [
+      "preproc_elif_in_namespace",
+      "preproc_elif",
+      "preproc_elif_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_namespace",
+      "preproc_else",
+      "preproc_else_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_namespace",
+      "preproc_if"
+    ],
+    [
+      "preproc_if_in_namespace",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
     [
       "preproc_if",
       "preproc_if_in_attribute_list"

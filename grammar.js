@@ -53,6 +53,10 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [sym('preproc_elif_in_namespace'), sym('preproc_elif'), sym('preproc_elif_in_attribute_list')],
+    [sym('preproc_else_in_namespace'), sym('preproc_else'), sym('preproc_else_in_attribute_list')],
+    [sym('preproc_if_in_namespace'), sym('preproc_if')],
+    [sym('preproc_if_in_namespace'), sym('preproc_if'), sym('preproc_if_in_attribute_list')],
     ...['if', 'elif', 'else'].flatMap((directive) => {
       const prefix = 'preproc_' + directive;
       const attribute = sym(prefix + '_in_attribute_list');
@@ -2805,7 +2809,7 @@ module.exports = grammar({
       false,
       true
     ),
-    ...preprocIf('_in_namespace', ($) => $._namespace_body_item, 1),
+    ...preprocIf('_in_namespace', ($) => $._namespace_body_item, 0),
     ...preprocIfWithMixedContent(
       '_in_mixed_base_type',
       ($) => $._base_list_type,
