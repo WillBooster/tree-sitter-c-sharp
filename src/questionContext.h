@@ -144,7 +144,6 @@ typedef struct {
     uint64_t bracket_questions;
     uint64_t consumed_colons;
     uint64_t nested_receivers;
-    bool rhs_member;
     bool arm_complete;
     bool target_bracket;
     bool target_member;

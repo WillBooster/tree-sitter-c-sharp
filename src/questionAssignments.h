@@ -58,8 +58,7 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     walk->is_name_pending = false;
     if (!comparison) {
         if (!walk->assignment.arm_complete) {
-            walk->assignment.nested_receivers += walk->assignment.bracket_questions > 0 || walk->assignment.rhs_member;
-            walk->assignment.rhs_member = false;
+            walk->assignment.nested_receivers += walk->assignment.bracket_questions > 0;
             walk->assignment.bracket_questions = 0;
             walk->assignment.nested_access |= walk->assignment.rhs_access;
             if (walk->assignment.nested_access) walk->cache_shaped = false;
@@ -113,6 +112,7 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
     bool nullable = true;
     bool rank = question_walk_pattern_suffix(lexer, &nullable, NULL);
     if (rank && lexer->lookahead == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;
+    else if (rank && question_nullable_operator(lexer, walk->input)) rank = walk->assignment.target_bracket || walk->assignment.target_member;
     else if (rank) rank = question_walk_proven_pattern_tail(lexer, walk, nullable);
     question_input_restore(walk->input, start);
     return rank;
@@ -133,8 +133,7 @@ static void question_assignment_question(QuestionAssignment *assignment, Questio
     }
     assignment->rhs_access |= following.member || bracket;
     if (following.member) {
-        assignment->rhs_member = true;
-        assignment->rhs_member_after_bracket |= assignment->bracket_questions > 0;
+        assignment->rhs_member_after_bracket |= assignment->bracket_questions > 0 || assignment->nested_receivers > 0;
         return;
     }
     if (bracket) assignment->bracket_questions++;
