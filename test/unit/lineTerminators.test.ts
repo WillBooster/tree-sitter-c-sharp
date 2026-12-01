@@ -76,9 +76,20 @@ test('enforces conditional body delimiter lines while retaining comments and EOF
   const parser = new Parser().setLanguage(language);
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
-      const source = ['void Local()', '#if A', '{}', '#else // fallback', '{}', '#endif // done'].join(newline);
+      const source = [
+        'void Local()',
+        '#if A // first',
+        '{}',
+        '#elif B // second',
+        '{}',
+        '#else // fallback',
+        '{}',
+        '#endif // done',
+      ].join(newline);
       for (const [input, errors] of [
         [source, false],
+        [source.replace('// first', '/* first */'), true],
+        [source.replace('// second', `/*${newline}second */ // notes`), true],
         [source.replace('#else // fallback' + newline, '#else '), true],
         [source.replace('#endif // done', '#endif void Next() {}'), true],
         [source.replace('// fallback', '/* fallback */'), true],
