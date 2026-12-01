@@ -482,6 +482,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[CONDITIONAL_CONSEQUENCE_START]) return scan_conditional_consequence(scanner, lexer);
     scanner->ternary_confirmation.valid = false;
 
+    QuestionScanResult directive = scan_line_bound_directive(lexer, valid_symbols, next_line_directive);
+    if (directive != QUESTION_NOT_STARTED) return directive == QUESTION_MATCHED;
+
     QuestionScanResult await_identifier = scan_await_identifier(lexer, valid_symbols);
     if (await_identifier != QUESTION_NOT_STARTED) return await_identifier == QUESTION_MATCHED;
 
@@ -491,8 +494,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     QuestionScanResult generic_end = scan_expression_generic_end(lexer, valid_symbols);
     if (generic_end != QUESTION_NOT_STARTED) return generic_end == QUESTION_MATCHED;
 
-    QuestionScanResult directive = scan_preprocessor_context(lexer, valid_symbols, next_line_directive);
-    if (directive != QUESTION_NOT_STARTED) return directive == QUESTION_MATCHED;
+    QuestionScanResult if_alternative = scan_if_alternative_directive(lexer, valid_symbols);
+    if (if_alternative != QUESTION_NOT_STARTED) return if_alternative == QUESTION_MATCHED;
 
     if (valid_symbols[PRAGMA_BOUNDARY]) return scan_pragma_boundary(lexer);
     if (valid_symbols[PRAGMA_TEXT]) {

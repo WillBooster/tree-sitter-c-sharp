@@ -2,11 +2,11 @@
 #define TREE_SITTER_C_SHARP_IF_ALTERNATIVE_DIRECTIVE_H_
 
 static bool scan_directive_word(TSLexer *lexer, const char *word);
-static QuestionScanResult scan_if_alternative_directive(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_preprocessor_line_directive(TSLexer *lexer, const bool *valid_symbols, bool next_line_directive);
 static bool can_scan_file_directive(const bool *valid_symbols);
+static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols);
 
-static QuestionScanResult scan_preprocessor_context(
+static QuestionScanResult scan_line_bound_directive(
     TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
 ) {
     if (valid_symbols[PREPROCESSOR_LINE_IF] || valid_symbols[PREPROCESSOR_LINE_ELIF] ||
@@ -14,7 +14,7 @@ static QuestionScanResult scan_preprocessor_context(
         QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, next_line_directive);
         if (directive != QUESTION_NOT_STARTED) return directive;
     }
-    return scan_if_alternative_directive(lexer, valid_symbols);
+    return QUESTION_NOT_STARTED;
 }
 
 // Marks an `#if` after an if statement's consequence when its first branch continues that statement with `else`.
@@ -59,6 +59,10 @@ static QuestionScanResult scan_preprocessor_line_directive(
     }
     if (!line_start) return QUESTION_MISMATCHED;
     while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
+    return scan_conditional_directive_word(lexer, valid_symbols);
+}
+
+static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const bool *valid_symbols) {
     char word[5];
     unsigned size = 0;
     while (size < sizeof(word) && lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
@@ -66,10 +70,18 @@ static QuestionScanResult scan_preprocessor_line_directive(
         advance(lexer);
     }
     if (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
-    static const char *const names[] = {"if", "elif", "else", "endif"};
-    for (unsigned i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        enum TokenType symbol = PREPROCESSOR_LINE_IF + i;
-        if (!valid_symbols[symbol] || !buf_equals(word, size, names[i])) continue;
+    static const struct {
+        enum TokenType symbol;
+        const char *name;
+    } directives[] = {
+        {PREPROCESSOR_LINE_IF, "if"},
+        {PREPROCESSOR_LINE_ELIF, "elif"},
+        {PREPROCESSOR_LINE_ELSE, "else"},
+        {PREPROCESSOR_LINE_ENDIF, "endif"},
+    };
+    for (unsigned i = 0; i < sizeof(directives) / sizeof(directives[0]); i++) {
+        enum TokenType symbol = directives[i].symbol;
+        if (!valid_symbols[symbol] || !buf_equals(word, size, directives[i].name)) continue;
         lexer->mark_end(lexer);
         lexer->result_symbol = symbol;
         return QUESTION_MATCHED;
