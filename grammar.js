@@ -110,6 +110,7 @@ module.exports = grammar({
     [$.type, $._pattern_type, $.recursive_pattern],
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
+    [$.modifier, $.destructor_declaration],
     [$.implicit_type, $._pattern_identifier, $.var_pattern, $._reserved_identifier],
     [$._pattern_primary_expression, $._pattern_non_name_primary_expression],
     [$._pattern_type, $._pattern_array_type],
@@ -934,15 +935,17 @@ module.exports = grammar({
         optional($.constructor_initializer)
       ),
 
-    destructor_declaration: ($) =>
-      seq(
+    destructor_declaration: ($) => {
+      const safety = alias(choice('safe', 'unsafe'), $.modifier);
+      return seq(
         repeat($._attribute_list),
-        optional('extern'),
+        optional(choice(seq('extern', optional(safety)), seq(safety, optional('extern')))),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
         $._function_body
-      ),
+      );
+    },
 
     method_declaration: ($) => seq($._method_signature, $._function_body),
 
