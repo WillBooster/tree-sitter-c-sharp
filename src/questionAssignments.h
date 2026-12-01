@@ -110,12 +110,10 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
         question_input_restore(walk->input, start);
         return binary;
     }
-    bool rank = rank_read_as_rank(lexer);
-    if (rank) {
-        int32_t next = question_skip_separators(lexer);
-        if (next == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;
-        else rank = next == '[' || next == '?' || question_walk_proven_pattern_tail(lexer, walk, false);
-    }
+    bool nullable = true;
+    bool rank = question_walk_pattern_suffix(lexer, &nullable, NULL);
+    if (rank && lexer->lookahead == ':') rank = walk->assignment.target_bracket || walk->assignment.target_member;
+    else if (rank) rank = question_walk_proven_pattern_tail(lexer, walk, nullable);
     question_input_restore(walk->input, start);
     return rank;
 }
