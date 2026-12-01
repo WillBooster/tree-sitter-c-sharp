@@ -759,8 +759,7 @@ static bool question_nullable_rank_pattern(TSLexer *lexer, QuestionInput *input)
 static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     bool nullable = false;
-    uint32_t questions = 0;
-    bool type = question_walk_pattern_suffix(lexer, &nullable, &questions);
+    bool type = question_walk_cached_suffix(lexer, walk, &nullable, false) >= 0;
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
     bool pattern = (type || (nullable && lexer->lookahead == '?')) && (nullable && !walk->case_boundary ? question_nullable_rank_pattern(lexer, walk->input) :
         question_walk_proven_pattern_tail(lexer, walk, nullable));
@@ -788,6 +787,22 @@ static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *wal
     }
     question_input_restore(walk->input, start);
     return pattern;
+}
+
+static int32_t question_walk_cached_suffix(TSLexer *lexer, QuestionWalk *walk, bool *nullable, bool assignment) {
+    QuestionRankSuffix *cache = assignment ? &walk->assignment_suffix : &walk->pattern_suffix;
+    TSLexerPosition start, end;
+    lexer->get_position(lexer, &start);
+    if (start.bytes >= cache->start_byte && start.bytes < cache->end_byte && cache->end_cursor <= walk->input->characters.size &&
+        (lexer->lookahead == '[' || (!*nullable && lexer->lookahead == '?'))) {
+        question_input_restore(walk->input, (QuestionCheckpoint){cache->end_cursor, walk->input->capturing});
+        *nullable = cache->nullable;
+        return cache->tail;
+    }
+    int32_t tail = question_walk_suffix_end(lexer, nullable, NULL, assignment ? walk->input : NULL);
+    lexer->get_position(lexer, &end);
+    *cache = (QuestionRankSuffix){start.bytes, end.bytes, walk->input->cursor, tail, *nullable};
+    return tail;
 }
 
 static bool question_walk_pattern_suffix(TSLexer *lexer, bool *nullable, uint32_t *questions) {

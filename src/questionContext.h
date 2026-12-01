@@ -157,8 +157,18 @@ typedef struct {
 } QuestionAssignment;
 
 typedef struct {
+    uint32_t start_byte;
+    uint32_t end_byte;
+    unsigned end_cursor;
+    int32_t tail;
+    bool nullable;
+} QuestionRankSuffix;
+
+typedef struct {
     QuestionFollowing following;
     QuestionInput *input;
+    QuestionRankSuffix assignment_suffix;
+    QuestionRankSuffix pattern_suffix;
     bool syntax_only;
     bool discard_to_question;
     Scanner *scanner;
@@ -331,6 +341,7 @@ static bool question_walk_proven_pattern_tail(TSLexer *, QuestionWalk *, bool);
 static bool question_is_type_designation(TSLexer *, QuestionInput *);
 static QuestionCheckpoint question_guard_type_start(QuestionInput *);
 static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *walk);
+static int32_t question_walk_cached_suffix(TSLexer *, QuestionWalk *, bool *, bool);
 static bool question_walk_pattern_suffix(TSLexer *lexer, bool *nullable, uint32_t *questions);
 static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_boundary, QuestionInput *input);
 static bool question_allocation_nullable(const QuestionWalk *, int32_t);
