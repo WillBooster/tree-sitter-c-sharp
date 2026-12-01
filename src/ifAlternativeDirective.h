@@ -11,7 +11,8 @@ static QuestionScanResult scan_line_bound_directive(
     TSLexer *lexer, const bool *valid_symbols, bool next_line_directive
 ) {
     if (valid_symbols[PREPROCESSOR_LINE_CONTEXT_IF] || valid_symbols[PREPROCESSOR_LINE_ELIF] ||
-        valid_symbols[PREPROCESSOR_LINE_ELSE] || valid_symbols[PREPROCESSOR_LINE_ENDIF]) {
+        valid_symbols[PREPROCESSOR_LINE_ELSE] || valid_symbols[PREPROCESSOR_LINE_ENDIF] ||
+        valid_symbols[PREPROCESSOR_BRANCH_END]) {
         QuestionScanResult directive = scan_preprocessor_line_directive(lexer, valid_symbols, next_line_directive);
         if (directive != QUESTION_NOT_STARTED) return directive;
     }
@@ -75,6 +76,10 @@ static QuestionScanResult scan_conditional_directive_word(TSLexer *lexer, const 
         advance(lexer);
     }
     if (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    if (valid_symbols[PREPROCESSOR_BRANCH_END] && buf_equals(word, size, "endif")) {
+        lexer->result_symbol = PREPROCESSOR_BRANCH_END;
+        return QUESTION_MATCHED;
+    }
     TSLexerCheckpoint word_end;
     lexer->get_checkpoint(lexer, &word_end);
     if (valid_symbols[IF_ALTERNATIVE_DIRECTIVE] && buf_equals(word, size, "if") && scan_if_alternative_tail(lexer)) {

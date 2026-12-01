@@ -65,6 +65,7 @@ enum TokenType {
     PREPROCESSOR_LINE_ELSE,
     PREPROCESSOR_LINE_ENDIF,
     PREPROCESSOR_LINE_CONTEXT_IF,
+    PREPROCESSOR_BRANCH_END,
     CONDITIONAL_CONSEQUENCE_START,
     EXPRESSION_GENERIC_START,
     STACKALLOC_CONTEXT,
@@ -484,7 +485,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     scanner->ternary_confirmation.valid = false;
 
     QuestionScanResult directive = scan_line_bound_directive(lexer, valid_symbols, next_line_directive);
-    if (directive != QUESTION_NOT_STARTED) return directive == QUESTION_MATCHED;
+    if (directive == QUESTION_MATCHED) {
+        scanner->next_line_directive = lexer->result_symbol == PREPROCESSOR_BRANCH_END;
+        return true;
+    }
+    if (directive == QUESTION_MISMATCHED) return false;
 
     QuestionScanResult await_identifier = scan_await_identifier(lexer, valid_symbols);
     if (await_identifier != QUESTION_NOT_STARTED) return await_identifier == QUESTION_MATCHED;

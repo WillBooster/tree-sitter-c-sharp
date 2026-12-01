@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | 'preproc_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_constructor_header_directive' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_preproc_expression' | 'preproc_error' | '_preproc_branch_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_constructor_header_directive' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -389,6 +389,7 @@ module.exports = grammar({
     sym('_preprocessor_line_else'),
     sym('_preprocessor_line_endif'),
     sym('_preprocessor_line_context_if'),
+    sym('_preprocessor_branch_end'),
     sym('_conditional_consequence_start'),
     sym('_expression_generic_start'),
     sym('_stackalloc_context'),
@@ -905,17 +906,7 @@ module.exports = grammar({
         seq($._constructor_initializer, $._function_body)
       ),
 
-    _constructor_header_directive: ($) =>
-      choice(
-        $.preproc_pragma,
-        $.preproc_line,
-        $.preproc_nullable,
-        $.preproc_region,
-        $.preproc_endregion,
-        $.preproc_warning,
-        $.preproc_error,
-        alias(sym('preproc_if_in_constructor_header'), sym('preproc_if'))
-      ),
+    _constructor_header_directive: () => alias(sym('preproc_if_in_constructor_header'), sym('preproc_if')),
 
     _constructor_initializer: ($) =>
       seq(
@@ -2871,7 +2862,14 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
-    ...preprocIfOnLine('_in_constructor_header', ($) => $._constructor_header_directive, true),
+    ...preprocIf(
+      '_in_constructor_header',
+      ($) => $._constructor_header_directive,
+      0,
+      true,
+      false,
+      'requiredWithBranchEnd'
+    ),
     ...preprocIfWithContent(
       '_in_constructor_initializer',
       ($) => $._constructor_initializer,
@@ -3056,12 +3054,8 @@ module.exports = grammar({
         directiveEnd()
       ),
 
-    preproc_error: ($) =>
-      seq(
-        preprocessor('error'),
-        choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)),
-        directiveEnd()
-      ),
+    preproc_error: ($) => preprocError($, preprocessor('error')),
+    _preproc_branch_error: ($) => preprocError($, alias(token(prec(1, /#[ \t]*error/)), '#error')),
 
     preproc_warning: ($) =>
       seq(
@@ -3172,6 +3166,14 @@ function fileDirectiveArguments($, kind, separator, extraField) {
       )
     )
   );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_file_directive_argument' | 'preproc_arg'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} opening
+ */
+function preprocError($, opening) {
+  return seq(opening, choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)), directiveEnd());
 }
 
 /**
@@ -3294,7 +3296,9 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
  */
 function preprocIfOnLine(suffix, content, repeated = false) {
   /** @type {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} */
-  const branch = repeated ? content : ($) => choice(content($), $.preproc_error);
+  const branch = repeated
+    ? content
+    : ($) => choice(content($), seq(alias($._preproc_branch_error, $.preproc_error), optional(content($))));
   return preprocIf(suffix, branch, 0, repeated, !repeated, 'required');
 }
 
@@ -3310,10 +3314,12 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  *
  * @param {boolean} required
  *
- * @param {'ordinary' | 'required' | 'shared'} lineMode
+ * @param {'ordinary' | 'required' | 'requiredWithBranchEnd' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
+  const branchEnd = lineMode === 'requiredWithBranchEnd' ? sym('_preprocessor_branch_end') : undefined;
+
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentRule($) {
     const rule = content($);
@@ -3344,7 +3350,11 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
         )
       ),
 
-    ['preproc_else' + suffix]: ($) => prec(precedence, seq(conditionalPreprocessor('else', lineMode), contentRule($))),
+    ['preproc_else' + suffix]: ($) =>
+      prec(
+        precedence,
+        seq(conditionalPreprocessor('else', lineMode), contentRule($), ...(branchEnd ? [branchEnd] : []))
+      ),
 
     ['preproc_elif' + suffix]: ($) =>
       prec(
@@ -3353,7 +3363,9 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
           conditionalPreprocessor('elif', lineMode),
           $,
           contentRule($),
-          field('alternative', optional(alternativeBlock()))
+          branchEnd
+            ? choice(field('alternative', alternativeBlock()), branchEnd)
+            : field('alternative', optional(alternativeBlock()))
         )
       ),
   };
@@ -3361,7 +3373,7 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
 
 /**
  * @param {'if' | 'elif' | 'else' | 'endif'} command
- * @param {'ordinary' | 'required' | 'shared'} lineMode
+ * @param {'ordinary' | 'required' | 'requiredWithBranchEnd' | 'shared'} lineMode
  */
 function conditionalPreprocessor(command, lineMode) {
   const ordinary = preprocessor(command);
