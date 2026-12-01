@@ -1504,12 +1504,12 @@ module.exports = grammar({
     _conditional_return_expression: ($) => conditionalExpression($, $._directive_return_tail),
 
     _directive_return_tail: ($) =>
-      choice(
+      seq(
+        repeat($._conditional_trivia),
         field(
           'alternative',
           choice($._conditional_return_value, alias(sym('preproc_if_in_return_tail'), sym('preproc_if')))
-        ),
-        seq(repeat1($._conditional_trivia), field('alternative', $._return_tail))
+        )
       ),
 
     _return_tail: ($) => choice($._return_value_tail, alias(sym('preproc_if_in_return_tail'), sym('preproc_if'))),
@@ -2132,7 +2132,8 @@ module.exports = grammar({
 
     select_clause: ($) => seq('select', $.expression),
 
-    conditional_expression: ($) => conditionalExpression($, field('alternative', $.expression)),
+    conditional_expression: ($) =>
+      conditionalExpression($, seq(repeat($._conditional_trivia), field('alternative', $.expression))),
 
     conditional_access_expression: ($) =>
       choice(

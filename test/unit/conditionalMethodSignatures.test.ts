@@ -166,10 +166,10 @@ test('preserves directive-only groups before member bodies and ternary alternati
     expect(members.map((member) => member.childForFieldName('body')?.text)).toEqual(['{}', '=> 1', '=> 1', '=> 1']);
     expect(members.every((member) => member.namedChildren.some((node) => node.type === 'preproc_if'))).toBe(true);
     const alternatives = tree.rootNode.descendantsOfType('conditional_expression');
-    expect(alternatives.map((expression) => expression.childForFieldName('alternative')?.type)).toEqual([
-      'integer_literal',
-      'preproc_if',
-    ]);
+    expect(
+      alternatives.map((expression) => expression.childrenForFieldName('alternative').map((node) => node.type))
+    ).toEqual([['integer_literal'], ['preproc_if']]);
+    expect(alternatives[0]?.parent?.children.some((node) => node.type === ';')).toBe(true);
     expect(
       alternatives.every((expression) => expression.namedChildren.some((node) => node.type === 'preproc_if'))
     ).toBe(true);
