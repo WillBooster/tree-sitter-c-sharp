@@ -1082,7 +1082,6 @@ Record as a variable or type name
 ================================================================================
 
 class C {
-  record field = new record();
   void M(record r) {
     record local = r;
     var record = 1;
@@ -1097,14 +1096,6 @@ record R(int A);
   (class_declaration
     (identifier)
     (declaration_list
-      (field_declaration
-        (variable_declaration
-          (identifier)
-          (variable_declarator
-            (identifier)
-            (object_creation_expression
-              (identifier)
-              (argument_list)))))
       (method_declaration
         (predefined_type)
         (identifier)

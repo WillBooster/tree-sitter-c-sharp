@@ -53,7 +53,6 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [$._record_declaration_initializer, $._reserved_identifier],
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
@@ -3752,7 +3751,7 @@ function reservedIdentifiers() {
     'param',
     'partial',
     'property',
-    prec.dynamic(-1, 'record'),
+    prec(-1, 'record'),
     'required',
     'scoped',
     'select',
