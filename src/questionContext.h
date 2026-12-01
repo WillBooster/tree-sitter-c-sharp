@@ -460,6 +460,7 @@ static QuestionWalkStep question_walk_step(Scanner *scanner, TSLexer *lexer, Que
     walk->ordinary_first_token = false;
     if (question_walk_operator_context(lexer, walk, c, first_identifier)) return QUESTION_WALK_CONTINUE;
     if (c == '=') return question_walk_assignment(lexer, walk);
+    if ((c == '!' || c == '<' || c == '>') && question_walk_comparison(lexer, walk)) return QUESTION_WALK_CONTINUE;
     if (!is_id_start(c) && c != '\\') walk->ordinary_name_candidate = false;
     if (c == -1) {
         if (walk->recording && !walk->depth && walk->ordinary) walk->definite_ternary = true;
