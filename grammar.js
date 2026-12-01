@@ -111,14 +111,24 @@ module.exports = grammar({
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
     [$.modifier, $.destructor_declaration],
-    [sym('preproc_elif_in_indexer_modifiers'), sym('preproc_elif_in_extension')],
-    [sym('preproc_else_in_indexer_modifiers'), sym('preproc_else_in_extension')],
-    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_extension')],
+    [
+      sym('operator_declaration'),
+      sym('_method_signature'),
+      sym('conditional_indexer_declaration'),
+      sym('_indexer_signature'),
+      sym('property_declaration'),
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+    ],
+    [sym('_indexer_signature'), sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_indexer_signature')],
+    [
+      sym('conditional_indexer_declaration'),
+      sym('_indexer_signature'),
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+    ],
+    ...indexerMemberConflicts(),
     [sym('_collection_final'), sym('preproc_else_in_separated_collection')],
     [sym('_collection_final'), sym('preproc_if_in_separated_collection')],
     [sym('_collection_final'), sym('preproc_if_in_collection')],
-    [sym('preproc_elif_in_indexer_modifiers'), sym('preproc_elif')],
-    [sym('conditional_indexer_declaration'), sym('_indexer_signature'), sym('preproc_else_in_indexer_modifiers')],
     [
       sym('conditional_indexer_declaration'),
       sym('_indexer_signature'),
@@ -132,8 +142,6 @@ module.exports = grammar({
       sym('preproc_else_in_separated_collection'),
       sym('_preproc_else_before_collection_element'),
     ],
-    [sym('preproc_else_in_indexer_modifiers'), sym('preproc_else')],
-    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')],
     [sym('_collection_prefix'), sym('preproc_if_in_separated_collection')],
     [sym('_collection_final'), sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
     [sym('conditional_indexer_declaration'), sym('_indexer_signature')],
@@ -2907,7 +2915,16 @@ module.exports = grammar({
 
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
-    ...preprocIf('_in_indexer_modifiers', ($) => seq(repeat($._attribute_list), indexerModifiers($)), 0, false, true),
+    ...preprocIfWithContent(
+      '_in_indexer_modifiers',
+      ($) =>
+        seq(
+          repeat($._attribute_list),
+          repeat1(choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if'))))
+        ),
+      ($) => $._attribute_list,
+      -1
+    ),
     ...preprocIf(
       '_in_indexer_signature',
       ($) =>
@@ -3036,7 +3053,7 @@ module.exports = grammar({
       ($) => $.switch_expression_arm
     ),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
-    ...preprocIf('_in_attribute_list', ($) => $.attribute_list, -1, false),
+    ...preprocIf('_in_attribute_list', ($) => $._attribute_list, -1),
 
     preproc_arg: ($) =>
       seq(
@@ -3361,14 +3378,16 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} [trivia]
+ * @param {number} [precedence]
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIfWithContent(suffix, content) {
+function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_trivia, precedence = 0) {
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentOrAlternative($) {
     return choice(
       seq(content($), field('alternative', optional(alternativeBlock(false)))),
-      seq(repeat($._base_list_trivia), field('alternative', alternativeBlock(true)))
+      seq(repeat(trivia($)), field('alternative', alternativeBlock(true)))
     );
   }
 
@@ -3382,10 +3401,11 @@ function preprocIfWithContent(suffix, content) {
   }
 
   return {
-    ...preprocIf(suffix, ($) => choice(content($), repeat1($._base_list_trivia)), 0, false),
+    ...preprocIf(suffix, ($) => choice(content($), repeat1(trivia($))), precedence, false),
     ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif')),
-    ['preproc_else' + suffix + '_with_content']: ($) => seq(preprocessor('else'), content($)),
-    ['preproc_elif' + suffix + '_with_content']: ($) => conditionalDirective('elif', $, contentOrAlternative($)),
+    ['preproc_else' + suffix + '_with_content']: ($) => prec(precedence, seq(preprocessor('else'), content($))),
+    ['preproc_elif' + suffix + '_with_content']: ($) =>
+      prec(precedence, conditionalDirective('elif', $, contentOrAlternative($))),
   };
 }
 
@@ -3470,6 +3490,32 @@ function conditionalStatements($) {
     repeat(choice($._top_level_item_no_statement, $.statement)),
     optional(alias($._dangling_else_if_statement, $.if_statement))
   );
+}
+
+function indexerMemberConflicts() {
+  const declarations = [
+    sym('_class_declaration_initializer'),
+    sym('_struct_declaration_initializer'),
+    sym('_enum_declaration_initializer'),
+    sym('_interface_declaration_initializer'),
+    sym('_delegate_declaration_initializer'),
+    sym('_record_declaration_initializer'),
+    sym('union_declaration'),
+    sym('operator_declaration'),
+    sym('conversion_operator_declaration'),
+    sym('field_declaration'),
+    sym('_constructor_declaration_initializer'),
+    sym('_method_signature'),
+    sym('event_declaration'),
+    sym('event_field_declaration'),
+    sym('conditional_indexer_declaration'),
+    sym('_indexer_signature'),
+    sym('property_declaration'),
+  ];
+  return [
+    [...declarations, sym('preproc_else_in_indexer_modifiers_with_content')],
+    [...declarations, sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_indexer_signature')],
+  ];
 }
 
 /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'modifier'>} $ */
