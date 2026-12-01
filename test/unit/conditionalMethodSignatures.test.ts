@@ -72,6 +72,7 @@ test('keeps conditional else clauses and error-only branches in a return directi
 #endif
 #else
 #error Unsupported
+#error Missing dependency
 #endif
     return 2;
   }
@@ -83,7 +84,11 @@ test('keeps conditional else clauses and error-only branches in a return directi
     expect(alternative?.type).toBe('preproc_if');
     const nestedIf = alternative?.descendantsOfType('if_statement')[0];
     expect(nestedIf?.namedChildren.find((node) => node.type === 'preproc_if')?.text).toContain('else Warn();');
-    expect(alternative?.descendantsOfType('preproc_error')[0]?.text).toContain('#error Unsupported');
+    const unsupported = alternative?.childForFieldName('alternative');
+    expect(unsupported?.descendantsOfType('preproc_error').map((node) => node.text.trim())).toEqual([
+      '#error Unsupported',
+      '#error Missing dependency',
+    ]);
   } finally {
     tree.delete();
     parser.delete();
@@ -107,15 +112,24 @@ test('preserves constructor initializers around directive-only groups', () => {
 #pragma warning restore CS0162
 #endif
   {}
+  C(bool defaultInitializer)
+#if FAST
+    : this(3)
+#else
+#pragma warning disable CS0162
+#endif
+  {}
 }`)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
-    const constructor = tree.rootNode.descendantsOfType('constructor_declaration').at(-1);
+    const [, constructor, optionalInitializer] = tree.rootNode.descendantsOfType('constructor_declaration');
     expect(constructor?.descendantsOfType('constructor_initializer').map((node) => node.text)).toEqual([
       ': this(1)',
       ': this(2)',
     ]);
     expect(constructor?.childForFieldName('body')?.text).toBe('{}');
+    const optionalBranch = optionalInitializer?.descendantsOfType('preproc_else')[0];
+    expect(optionalBranch?.descendantsOfType('preproc_pragma')[0]?.text.trim()).toBe('#pragma warning disable CS0162');
   } finally {
     tree.delete();
     parser.delete();

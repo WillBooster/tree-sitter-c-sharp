@@ -26949,6 +26949,10 @@
               "type": "SYMBOL",
               "name": "_method_constraint"
             }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -26988,12 +26992,12 @@
             }
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -27015,12 +27019,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -27240,6 +27245,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -27331,12 +27340,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -27358,12 +27367,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -27583,6 +27593,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -27674,12 +27688,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -27701,12 +27715,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -28073,6 +28088,10 @@
                 "type": "BLANK"
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -28129,12 +28148,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -28156,12 +28175,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -28181,6 +28201,10 @@
         {
           "type": "SYMBOL",
           "name": "_constructor_initializer"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_preprocessor_branch_end"
         }
       ]
     },
@@ -28219,12 +28243,12 @@
                   "name": "_constructor_initializer"
                 },
                 {
-                  "type": "FIELD",
-                  "name": "alternative",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "alternative",
+                      "content": {
                         "type": "CHOICE",
                         "members": [
                           {
@@ -28246,12 +28270,13 @@
                             "value": "preproc_elif"
                           }
                         ]
-                      },
-                      {
-                        "type": "BLANK"
                       }
-                    ]
-                  }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_preprocessor_branch_end"
+                    }
+                  ]
                 }
               ]
             },
@@ -28513,6 +28538,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -28604,12 +28633,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -28631,12 +28660,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -28856,6 +28886,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -28947,12 +28981,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -28974,12 +29008,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -29199,6 +29234,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -29290,12 +29329,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -29317,12 +29356,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }
@@ -29542,6 +29582,10 @@
                 ]
               }
             ]
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_preprocessor_branch_end"
           }
         ]
       }
@@ -29633,12 +29677,12 @@
             ]
           },
           {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
-              "members": [
-                {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "alternative",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
@@ -29660,12 +29704,13 @@
                       "value": "preproc_elif"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
-              ]
-            }
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_preprocessor_branch_end"
+              }
+            ]
           }
         ]
       }

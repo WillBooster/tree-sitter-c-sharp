@@ -2871,7 +2871,7 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
-    ...preprocIf('_in_trivia', ($) => $._conditional_trivia, 0, true, false, 'requiredWithBranchEnd'),
+    ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, true),
     ...preprocIfWithContent(
       '_in_constructor_initializer',
       ($) => $._constructor_initializer,
@@ -3259,10 +3259,15 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
 function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_trivia, lineMode = 'ordinary') {
-  /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
-  function contentOrAlternative($) {
+  const branchEnd = conditionalBranchEnd(lineMode);
+
+  /**
+   * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+   * @param {import('@willbooster/web-tree-sitter/dsl').Rule} [end]
+   */
+  function contentOrAlternative($, end) {
     return choice(
-      seq(content($), field('alternative', optional(alternativeBlock(false)))),
+      seq(content($), conditionalAlternative(alternativeBlock(false), end)),
       seq(repeat(trivia($)), field('alternative', alternativeBlock(true)))
     );
   }
@@ -3285,9 +3290,10 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
         contentOrAlternative($),
         conditionalPreprocessor('endif', lineMode)
       ),
-    ['preproc_else' + suffix + '_with_content']: ($) => seq(conditionalPreprocessor('else', lineMode), content($)),
+    ['preproc_else' + suffix + '_with_content']: ($) =>
+      seq(conditionalPreprocessor('else', lineMode), content($), ...(branchEnd ? [branchEnd] : [])),
     ['preproc_elif' + suffix + '_with_content']: ($) =>
-      conditionalDirectiveFrom(conditionalPreprocessor('elif', lineMode), $, contentOrAlternative($)),
+      conditionalDirectiveFrom(conditionalPreprocessor('elif', lineMode), $, contentOrAlternative($, branchEnd)),
   };
 }
 
@@ -3316,11 +3322,11 @@ function preprocIfOnLine(suffix, content, repeated = false) {
  *
  * @param {boolean} required
  *
- * @param {'ordinary' | 'required' | 'requiredWithBranchEnd' | 'shared'} lineMode
+ * @param {'ordinary' | 'required' | 'shared'} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
-  const branchEnd = lineMode === 'requiredWithBranchEnd' ? sym('_preprocessor_branch_end') : undefined;
+  const branchEnd = conditionalBranchEnd(lineMode);
 
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentRule($) {
@@ -3365,17 +3371,28 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
           conditionalPreprocessor('elif', lineMode),
           $,
           contentRule($),
-          branchEnd
-            ? choice(field('alternative', alternativeBlock()), branchEnd)
-            : field('alternative', optional(alternativeBlock()))
+          conditionalAlternative(alternativeBlock(), branchEnd)
         )
       ),
   };
 }
 
 /**
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} alternative
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} [branchEnd]
+ */
+function conditionalAlternative(alternative, branchEnd) {
+  return branchEnd ? choice(field('alternative', alternative), branchEnd) : field('alternative', optional(alternative));
+}
+
+/** @param {'ordinary' | 'required' | 'shared'} lineMode */
+function conditionalBranchEnd(lineMode) {
+  return lineMode === 'required' ? sym('_preprocessor_branch_end') : undefined;
+}
+
+/**
  * @param {'if' | 'elif' | 'else' | 'endif'} command
- * @param {'ordinary' | 'required' | 'requiredWithBranchEnd' | 'shared'} lineMode
+ * @param {'ordinary' | 'required' | 'shared'} lineMode
  */
 function conditionalPreprocessor(command, lineMode) {
   const ordinary = preprocessor(command);
