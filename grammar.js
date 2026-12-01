@@ -386,6 +386,7 @@ module.exports = grammar({
     sym('_case_guard_when'),
     sym('_await_identifier'),
     sym('_record_keyword'),
+    sym('_creation_type_start'),
   ],
 
   extras: ($) => [
@@ -2526,6 +2527,7 @@ module.exports = grammar({
       prec.right(
         seq(
           'new',
+          optional(sym('_creation_type_start')),
           field('type', $._object_creation_type),
           choice(
             seq(
@@ -3467,7 +3469,10 @@ function assignmentExpression(
  * @returns {import('@willbooster/web-tree-sitter/dsl').Rule}
  */
 function arrayCreationExpression($, initializer) {
-  return prec.dynamic(PREC.UNARY, seq('new', field('type', $.array_type), initializer));
+  return prec.dynamic(
+    PREC.UNARY,
+    seq('new', optional(sym('_creation_type_start')), field('type', $.array_type), initializer)
+  );
 }
 
 /**

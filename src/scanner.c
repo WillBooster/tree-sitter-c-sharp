@@ -66,6 +66,7 @@ enum TokenType {
     CASE_GUARD_WHEN,
     AWAIT_IDENTIFIER,
     RECORD_KEYWORD,
+    CREATION_TYPE_START,
 };
 
 typedef enum {
@@ -467,6 +468,11 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
     if (!buf_equals(word, length, "record") || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
     lexer->mark_end(lexer);
+    if (valid_symbols[CREATION_TYPE_START] && skip_await_trivia(lexer)) {
+        int32_t next = lexer->lookahead;
+        if (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?')
+            return QUESTION_MISMATCHED;
+    }
     lexer->result_symbol = RECORD_KEYWORD;
     return QUESTION_MATCHED;
 }
