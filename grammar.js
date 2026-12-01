@@ -2868,10 +2868,10 @@ module.exports = grammar({
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
-    ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, true),
+    ...preprocIfOnLine('_in_method_constraints', ($) => $._method_constraint, { repeated: true }),
     ...preprocIfOnLine('_in_method_body', ($) => seq($._generic_method_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_constructor_body', ($) => seq($._constructor_body, repeat($.declaration))),
-    ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, true),
+    ...preprocIfOnLine('_in_trivia', ($) => $._conditional_trivia, { repeated: true }),
     ...preprocIfWithContent(
       '_in_constructor_initializer',
       ($) => $._constructor_initializer,
@@ -2881,7 +2881,9 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_non_generic_method_body', ($) => seq($._function_body, repeat($.declaration))),
     ...preprocIfOnLine('_in_accessor_body', ($) => seq($._accessor_function_body, repeat($.accessor_declaration))),
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement))),
-    ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement))),
+    ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
+      prefix: ($) => repeat($._conditional_trivia),
+    }),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -3300,13 +3302,17 @@ function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_triv
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
- * @param {boolean} repeated
+ * @param {{repeated?: boolean, prefix?: import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>}} options
  */
-function preprocIfOnLine(suffix, content, repeated = false) {
+function preprocIfOnLine(suffix, content, { repeated = false, prefix } = {}) {
   /** @type {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} */
   const branch = repeated
     ? content
-    : ($) => choice(content($), seq(alias($._preproc_branch_error, $.preproc_error), optional(content($))));
+    : ($) =>
+        seq(
+          ...(prefix ? [prefix($)] : []),
+          choice(content($), seq(alias($._preproc_branch_error, $.preproc_error), optional(content($))))
+        );
   return preprocIf(suffix, branch, 0, repeated, !repeated, 'required');
 }
 

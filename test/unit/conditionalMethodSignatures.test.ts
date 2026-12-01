@@ -71,6 +71,9 @@ test('keeps conditional else clauses and error-only branches in a return directi
       else Warn();
 #endif
 #else
+#if TRACE
+#pragma warning disable CS0162
+#endif
 #error Unsupported
 #error Missing dependency
 #endif
@@ -146,8 +149,7 @@ test('preserves directive-only groups before member bodies and ternary alternati
   int P { get${trivia}=> 1; }
   int M(bool ready) { return ready ? 0 :${trivia}1; }
   int N(bool ready) { return ready ? 0 :${trivia}
-#if FAST
-    2;
+#if FAST${trivia}    2;
 #else
     3;
 #endif
@@ -171,6 +173,9 @@ test('preserves directive-only groups before member bodies and ternary alternati
     expect(
       alternatives.every((expression) => expression.namedChildren.some((node) => node.type === 'preproc_if'))
     ).toBe(true);
+    const selectedAlternative = alternatives[1]?.childForFieldName('alternative');
+    expect(selectedAlternative?.namedChildren.some((node) => node.type === 'preproc_if')).toBe(true);
+    expect(selectedAlternative?.namedChildren.find((node) => node.type === 'integer_literal')?.text).toBe('2');
   } finally {
     tree.delete();
     parser.delete();
