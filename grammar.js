@@ -96,7 +96,6 @@ module.exports = grammar({
     [sym('enum_member_declaration'), sym('preproc_if_in_attribute_list')],
     [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
     [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
-    [sym('_attribute_list'), sym('parameter'), sym('_parameter_array')],
     [sym('_attribute_list')],
     [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_enum_member_declaration')],
     [sym('preproc_else_in_empty_base'), sym('preproc_else_in_enum_member_declaration')],
