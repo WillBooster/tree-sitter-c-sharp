@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_attribute_list' | '_ordinary_declaration' | '_preproc_expression' | '_top_level_item_no_statement' | 'extern_alias_directive' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'_nonempty_attribute_list' | '_attribute_list' | '_ordinary_declaration' | '_preproc_expression' | '_top_level_item_no_statement' | 'extern_alias_directive' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -53,6 +53,53 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_else_in_empty_base')],
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_empty_base')],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_expression'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      sym('_attribute_list'),
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_attribute_list')],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      sym('_attribute_list'),
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [sym('_attribute_list'), sym('_lambda_expression_init'), sym('_typed_lambda_expression_init')],
+    [
+      sym('enum_member_declaration'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('enum_member_declaration'), sym('preproc_else_in_attribute_list_with_content')],
+    [sym('enum_member_declaration'), sym('preproc_if_in_empty_base'), sym('preproc_if_in_attribute_list')],
+    [sym('enum_member_declaration'), sym('preproc_if_in_attribute_list')],
+    [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
+    [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
+    [sym('_attribute_list'), sym('parameter'), sym('_parameter_array')],
+    [sym('_attribute_list')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_enum_member_declaration')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_enum_member_declaration')],
     [sym('preproc_if_in_attribute_list')],
     [sym('preproc_else_in_attribute_list_with_content')],
     ...['if', 'elif', 'else'].flatMap((directive) => {
@@ -504,7 +551,9 @@ module.exports = grammar({
 
     attribute_list: ($) => seq('[', optional($.attribute_target_specifier), commaSep1($.attribute), optional(','), ']'),
 
-    _attribute_list: ($) => choice($.attribute_list, sym('preproc_if_in_attribute_list')),
+    _attribute_list: ($) => seq($._nonempty_attribute_list, repeat($._base_list_trivia)),
+
+    _nonempty_attribute_list: ($) => choice($.attribute_list, sym('preproc_if_in_attribute_list')),
 
     // Higher precedence than `_reserved_identifier`: when both interpretations
     // are valid (e.g. `[field :` could be `_reserved_identifier` followed by
@@ -600,7 +649,11 @@ module.exports = grammar({
       ),
 
     enum_member_declaration: ($) =>
-      seq(repeat($._attribute_list), field('name', $.identifier), optional(seq('=', field('value', $.expression)))),
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        field('name', $.identifier),
+        optional(seq('=', field('value', $.expression)))
+      ),
 
     interface_declaration: ($) => seq($._interface_declaration_initializer, $._declaration_list_body),
 
@@ -682,7 +735,12 @@ module.exports = grammar({
         choice('>', alias(sym('_expression_generic_end'), '>'), alias(sym('_definite_expression_generic_end'), '>'))
       ),
 
-    type_parameter: ($) => seq(repeat($._attribute_list), optional(choice('in', 'out')), field('name', $.identifier)),
+    type_parameter: ($) =>
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        optional(choice('in', 'out')),
+        field('name', $.identifier)
+      ),
 
     _enum_base_clause: ($) => choice(alias($._enum_base_list, $.base_list), $._conditional_enum_base_clause),
 
@@ -773,6 +831,7 @@ module.exports = grammar({
       choice(
         seq('class', optional(nullableQuestion())),
         'struct',
+        'default',
         'notnull',
         'unmanaged',
         seq('allows', 'ref', 'struct'),
@@ -897,7 +956,14 @@ module.exports = grammar({
 
     // The precedence reads the `ref` of `extension(ref int)` as a modifier rather than a ref_type.
     receiver_parameter: ($) =>
-      prec(1, seq(repeat($._attribute_list), $._parameter_type_with_modifiers, optional(field('name', $.identifier)))),
+      prec(
+        1,
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          $._parameter_type_with_modifiers,
+          optional(field('name', $.identifier))
+        )
+      ),
 
     extension_body: ($) => seq('{', repeat($._extension_member_declaration), '}', optional(statementEnd())),
 
@@ -971,7 +1037,7 @@ module.exports = grammar({
 
     accessor_declaration: ($) =>
       seq(
-        repeat($._attribute_list),
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         repeat($.modifier),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
         $._function_body
@@ -998,10 +1064,12 @@ module.exports = grammar({
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
         choice(
-          seq(field('accessors', $.accessor_list), optional(seq('=', field('value', $.expression), statementEnd()))),
+          seq(field('accessors', $.accessor_list), optional($._property_default)),
           seq(field('value', $.arrow_expression_clause), statementEnd())
         )
       ),
+
+    _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
 
     explicit_interface_specifier: ($) => prec(PREC.DOT, seq($._name, '.')),
 
@@ -1024,14 +1092,19 @@ module.exports = grammar({
 
     parameter: ($) =>
       seq(
-        repeat($._attribute_list),
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         optional($._parameter_type_with_modifiers),
         field('name', $.identifier),
-        optional(seq('=', $.expression))
+        optional($._variable_initializer)
       ),
 
     _parameter_array: ($) =>
-      seq(repeat($._attribute_list), 'params', field('type', $.type), field('name', $.identifier)),
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        'params',
+        field('type', $.type),
+        field('name', $.identifier)
+      ),
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
 
@@ -1081,9 +1154,11 @@ module.exports = grammar({
       seq(field('type', $.type), commaSep1(alias($.using_variable_declarator, $.variable_declarator))),
 
     variable_declarator: ($) =>
-      seq(field('name', $.identifier), optional($.bracketed_argument_list), optional(seq('=', $.expression))),
+      seq(field('name', $.identifier), optional($.bracketed_argument_list), optional($._variable_initializer)),
 
-    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $.expression))),
+    using_variable_declarator: ($) => seq(field('name', $.identifier), optional($._variable_initializer)),
+
+    _variable_initializer: ($) => seq('=', $.expression),
 
     bracketed_argument_list: ($) => bracketedArgumentList($, '['),
 
@@ -1449,8 +1524,7 @@ module.exports = grammar({
 
     continue_statement: () => seq('continue', statementEnd()),
 
-    do_statement: ($) =>
-      seq('do', field('body', $.statement), 'while', '(', field('condition', $.expression), ')', statementEnd()),
+    do_statement: ($) => seq('do', field('body', $.statement), 'while', $._parenthesized_condition, statementEnd()),
 
     empty_statement: () => statementEnd(),
 
@@ -1463,13 +1537,16 @@ module.exports = grammar({
     _for_statement_conditions: ($) =>
       seq(
         '(',
-        field('initializer', optional(choice($.variable_declaration, commaSep1($.expression)))),
+        field('initializer', optional($._for_initializer)),
         statementEnd(),
         field('condition', optional($.expression)),
         statementEnd(),
-        field('update', optional(commaSep1($.expression))),
-        ')'
+        $._for_update
       ),
+
+    _for_initializer: ($) => choice($.variable_declaration, commaSep1($.expression)),
+
+    _for_update: ($) => seq(field('update', optional(commaSep1($.expression))), ')'),
 
     return_statement: ($) => seq('return', optional($.expression), statementEnd()),
 
@@ -1554,7 +1631,9 @@ module.exports = grammar({
         )
       ),
 
-    _if_statement_head: ($) => seq('if', '(', field('condition', $.expression), ')', field('consequence', $.statement)),
+    _if_statement_head: ($) => seq('if', $._parenthesized_condition, field('consequence', $.statement)),
+
+    _parenthesized_condition: ($) => seq('(', field('condition', $.expression), ')'),
 
     // An `else` directly before a conditional directive takes the statement after the directive as its body, which a
     // tree cannot attach across the directive boundary.
@@ -1565,7 +1644,7 @@ module.exports = grammar({
         optional(field('alternative', alias($._dangling_else_if_statement, $.if_statement)))
       ),
 
-    while_statement: ($) => seq('while', '(', field('condition', $.expression), ')', field('body', $.statement)),
+    while_statement: ($) => seq('while', $._parenthesized_condition, field('body', $.statement)),
 
     local_declaration_statement: ($) =>
       seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, statementEnd()),
@@ -2397,7 +2476,9 @@ module.exports = grammar({
 
     _definite_cast_qualified_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
-    checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
+    checked_expression: ($) => seq(choice('checked', 'unchecked'), $._parenthesized_operand),
+
+    _parenthesized_operand: ($) => seq('(', $.expression, ')'),
 
     invocation_expression: ($) =>
       choice(invocationExpression($, $._postfix_receiver), $._generic_invocation_expression),
@@ -2434,7 +2515,9 @@ module.exports = grammar({
         completedOperandCloser('}')
       ),
 
-    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
+    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), $._switch_expression_arm_tail),
+
+    _switch_expression_arm_tail: ($) => seq('=>', $.expression),
 
     _case_when_clause: ($) => seq(alias(sym('_case_guard_when'), 'when'), $.expression),
 
@@ -2457,13 +2540,13 @@ module.exports = grammar({
         seq(
           alias(sym('interpolation_verbatim_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), '"'),
-          repeat($._interpolated_verbatim_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), '"')
         ),
         seq(
           alias(sym('interpolation_raw_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), sym('interpolation_quote')),
-          repeat($._interpolated_raw_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), sym('interpolation_quote'))
         )
       ),
@@ -2471,13 +2554,7 @@ module.exports = grammar({
     _interpolated_string_content: ($) =>
       choice(alias(sym('interpolation_string_content'), sym('string_content')), $.escape_sequence, $.interpolation),
 
-    _interpolated_verbatim_string_content: ($) =>
-      choice(
-        alias(sym('interpolation_string_content'), sym('string_content')),
-        alias($._multiline_interpolation, $.interpolation)
-      ),
-
-    _interpolated_raw_string_content: ($) =>
+    _unescaped_interpolated_string_content: ($) =>
       choice(
         alias(sym('interpolation_string_content'), sym('string_content')),
         alias($._multiline_interpolation, $.interpolation)
@@ -2567,7 +2644,7 @@ module.exports = grammar({
       prec(
         -1,
         seq(
-          repeat($._attribute_list),
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
           repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
           choice(
             field('parameters', prec(-1, alias($.identifier, sym('implicit_parameter')))),
@@ -2581,7 +2658,7 @@ module.exports = grammar({
       prec(
         -1,
         seq(
-          repeat($._attribute_list),
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
           repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
           field('type', $.type),
           field('parameters', $._lambda_parameters)
@@ -2693,17 +2770,17 @@ module.exports = grammar({
     with_expression: ($) => withExpression($, $.expression),
     _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), completedOperandCloser('}')),
 
-    with_initializer: ($) => seq($.identifier, '=', $.expression),
+    with_initializer: ($) => seq($.identifier, $._variable_initializer),
 
     sizeof_expression: ($) => seq('sizeof', '(', field('type', $.type), ')'),
 
     typeof_expression: ($) => seq('typeof', '(', field('type', $.type), ')'),
 
-    makeref_expression: ($) => seq('__makeref', '(', $.expression, ')'),
+    makeref_expression: ($) => seq('__makeref', $._parenthesized_operand),
 
     ref_expression: ($) => seq('ref', $.expression),
 
-    reftype_expression: ($) => seq('__reftype', '(', $.expression, ')'),
+    reftype_expression: ($) => seq('__reftype', $._parenthesized_operand),
 
     refvalue_expression: ($) => seq('__refvalue', '(', field('value', $.expression), ',', field('type', $.type), ')'),
 
@@ -2918,8 +2995,8 @@ module.exports = grammar({
     ...preprocIfWithContent('_in_attribute_list', ($) =>
       seq(
         repeat($._base_list_trivia),
-        repeat1($._attribute_list),
-        repeat(seq(repeat1($._base_list_trivia), repeat1($._attribute_list))),
+        repeat1($._nonempty_attribute_list),
+        repeat(seq(repeat1($._base_list_trivia), repeat1($._nonempty_attribute_list))),
         repeat($._base_list_trivia)
       )
     ),
@@ -3017,15 +3094,8 @@ module.exports = grammar({
         '"',
         repeat(
           choice(
-            $.string_literal_content,
-            sym('_file_directive_literal_context'),
-            alias(token.immediate(prec(-1, '\\')), $.string_literal_content),
-            alias(
-              token.immediate(
-                choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'\\?0]/)
-              ),
-              $.escape_sequence
-            )
+            alias(token.immediate(prec(1, /[^"\r\n\u0085\u2028\u2029]+/)), $.string_literal_content),
+            sym('_file_directive_literal_context')
           )
         ),
         token.immediate('"')

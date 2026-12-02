@@ -360,3 +360,45 @@ class C {
               (predefined_type)))
           name: (identifier))
         body: (block)))))
+
+================================================================================
+Default and escaped default type parameter constraints
+================================================================================
+
+class C : B {
+  override void M<T>() where T : default { }
+  void N<T>() where T : @default { }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    (base_list
+      base: (identifier))
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        type_parameters: (type_parameter_list
+          (type_parameter
+            name: (identifier)))
+        parameters: (parameter_list)
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint))
+        body: (block))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        type_parameters: (type_parameter_list
+          (type_parameter
+            name: (identifier)))
+        parameters: (parameter_list)
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint
+            type: (identifier)))
+        body: (block)))))

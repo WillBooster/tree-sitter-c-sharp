@@ -296,6 +296,7 @@ class LineNames {
 #line 40 "plain.cs"
 #line 50 "escape\nlike\u0061\x41\\path.cs"
 #line 60 ""
+#line 70 "#:sdk razor\u0042.cs"
 #line hidden
 #line default
         string ordinary = "line\ntext\u0061\x41\\path";
@@ -317,8 +318,6 @@ class LineNames {
           (preproc_line
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (string_literal_content)
               (string_literal_content)))
           (preproc_line
             (integer_literal)
@@ -326,21 +325,6 @@ class LineNames {
             (integer_literal)
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content)
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)
               (string_literal_content)))
           (preproc_line
             (integer_literal)
@@ -349,16 +333,22 @@ class LineNames {
           (preproc_line
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (escape_sequence)
-              (string_literal_content)
-              (escape_sequence)
-              (escape_sequence)
-              (escape_sequence)
+              (string_literal_content)))
+          (preproc_line
+            (integer_literal)
+            (string_literal
+              (string_literal_content)))
+          (preproc_line
+            (integer_literal)
+            (string_literal
               (string_literal_content)))
           (preproc_line
             (integer_literal)
             (string_literal))
+          (preproc_line
+            (integer_literal)
+            (string_literal
+              (string_literal_content)))
           (preproc_line)
           (preproc_line)
           (local_declaration_statement
@@ -392,10 +382,6 @@ class Following {}
 (compilation_unit
   (preproc_pragma
     (string_literal
-      (string_literal_content)
-      (string_literal_content)
-      (string_literal_content)
-      (string_literal_content)
       (string_literal_content))
     (string_literal
       (string_literal_content))
@@ -403,7 +389,6 @@ class Following {}
       (string_literal_content)))
   (preproc_pragma
     (string_literal
-      (string_literal_content)
       (string_literal_content))
     (string_literal
       (string_literal_content))
