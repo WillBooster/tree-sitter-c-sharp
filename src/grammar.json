@@ -4006,10 +4006,49 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_record_interface_alias"
+          },
+          "named": true,
+          "value": "alias_qualified_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_record_interface_qualified"
           },
           "named": true,
           "value": "qualified_name"
+        }
+      ]
+    },
+    "_record_interface_alias": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "alias",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_record_constructor"
+            },
+            "named": true,
+            "value": "identifier"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "::"
+        },
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_simple_name"
+          }
         }
       ]
     },

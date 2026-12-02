@@ -25,12 +25,15 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
             return QUESTION_MISMATCHED;
         if (valid_symbols[RECORD_CONSTRUCTOR] && (next == '=' || next == ';' || next == ',' || next == '{'))
             return QUESTION_MISMATCHED;
-        if ((next == '(' || next == '<' || next == '.') && valid_symbols[RECORD_CONSTRUCTOR]) {
+        if (next == ':') {
+            advance(lexer);
+            if (lexer->lookahead != ':') next = 0;
+        }
+        if ((next == '(' || next == '<' || next == '.' || next == ':') && valid_symbols[RECORD_CONSTRUCTOR]) {
             lexer->result_symbol = RECORD_CONSTRUCTOR;
             return QUESTION_MATCHED;
         }
     }
-    if (!valid_symbols[RECORD_KEYWORD]) return QUESTION_MISMATCHED;
     lexer->result_symbol = RECORD_KEYWORD;
     return QUESTION_MATCHED;
 }
