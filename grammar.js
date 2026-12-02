@@ -53,6 +53,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.explicit_interface_specifier, $._record_interface_qualified],
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
@@ -997,7 +998,18 @@ module.exports = grammar({
 
     _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
 
-    explicit_interface_specifier: ($) => prec(PREC.DOT, seq($._name, '.')),
+    explicit_interface_specifier: ($) => prec(PREC.DOT, seq(choice($._name, $._record_interface_name), '.')),
+
+    _record_interface_name: ($) =>
+      choice(
+        alias($._record_interface_generic, $.generic_name),
+        alias($._record_interface_qualified, $.qualified_name)
+      ),
+
+    _record_interface_generic: ($) => seq(alias(sym('_record_constructor'), $.identifier), $.type_argument_list),
+
+    _record_interface_qualified: ($) =>
+      prec(PREC.DOT, seq(field('qualifier', $._record_interface_name), '.', field('name', $._simple_name))),
 
     parameter_list: ($) => seq('(', sep(choice($.parameter, $._parameter_array), ','), ')'),
 
@@ -1093,8 +1105,7 @@ module.exports = grammar({
 
     qualified_name: ($) => prec(PREC.DOT, seq(field('qualifier', $._name), '.', field('name', $._simple_name))),
 
-    generic_name: ($) =>
-      prec.dynamic(1, seq(choice($.identifier, alias(sym('_record_constructor'), $.identifier)), $.type_argument_list)),
+    generic_name: ($) => prec.dynamic(1, seq($.identifier, $.type_argument_list)),
 
     type_argument_list: ($) =>
       seq(
@@ -1587,7 +1598,7 @@ module.exports = grammar({
         repeat($._attribute_list),
         repeat($.modifier),
         field('type', $.type),
-        field('name', $.identifier),
+        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list)
       ),
