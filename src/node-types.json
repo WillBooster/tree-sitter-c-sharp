@@ -668,6 +668,10 @@
         {
           "type": "accessor_declaration",
           "named": true
+        },
+        {
+          "type": "preproc_if",
+          "named": true
         }
       ]
     }
@@ -1028,6 +1032,10 @@
           },
           {
             "type": "collection_expression",
+            "named": true
+          },
+          {
+            "type": "conditional_access_expression",
             "named": true
           },
           {
@@ -2221,6 +2229,10 @@
             "named": true
           },
           {
+            "type": "assignment_expression",
+            "named": true
+          },
+          {
             "type": "base",
             "named": false
           },
@@ -3151,6 +3163,10 @@
           },
           {
             "type": "as_expression",
+            "named": true
+          },
+          {
+            "type": "assignment_expression",
             "named": true
           },
           {
@@ -4731,6 +4747,10 @@
             "named": true
           },
           {
+            "type": "assignment_expression",
+            "named": true
+          },
+          {
             "type": "base",
             "named": false
           },
@@ -5244,6 +5264,10 @@
           },
           {
             "type": "as_expression",
+            "named": true
+          },
+          {
+            "type": "assignment_expression",
             "named": true
           },
           {
@@ -6275,6 +6299,10 @@
           "named": true
         },
         {
+          "type": "assignment_expression",
+          "named": true
+        },
+        {
           "type": "binary_expression",
           "named": true
         },
@@ -6663,6 +6691,10 @@
       "required": false,
       "types": [
         {
+          "type": "accessor_declaration",
+          "named": true
+        },
+        {
           "type": "argument",
           "named": true
         },
@@ -6774,6 +6806,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "accessor_declaration",
+          "named": true
+        },
         {
           "type": "argument",
           "named": true
@@ -6967,6 +7003,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "accessor_declaration",
+          "named": true
+        },
         {
           "type": "argument",
           "named": true

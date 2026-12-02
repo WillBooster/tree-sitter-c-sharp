@@ -1068,7 +1068,10 @@ module.exports = grammar({
         seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
       ),
 
-    accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
+    accessor_list: ($) => seq('{', repeat($._accessor_list_item), '}'),
+
+    _accessor_list_item: ($) =>
+      choice($.accessor_declaration, alias(sym('preproc_if_in_accessors'), sym('preproc_if'))),
 
     accessor_declaration: ($) =>
       seq(
@@ -2768,6 +2771,7 @@ module.exports = grammar({
 
     _continued_collection_operand: ($) =>
       choice(
+        alias($._collection_directive_assignment, $.assignment_expression),
         alias($._collection_directive_binary, $.binary_expression),
         alias($._collection_directive_range, $.range_expression),
         alias($._collection_directive_access, $.conditional_access_expression),
@@ -2784,6 +2788,17 @@ module.exports = grammar({
 
     _collection_operand: ($) =>
       choice(alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')), $._continued_collection_operand),
+    _collection_directive_assignment: ($) =>
+      assignmentExpression(
+        $,
+        choice(
+          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+          alias($._collection_directive_member, $.member_access_expression),
+          alias($._collection_directive_call, $.invocation_expression),
+          alias($._collection_directive_index, $.element_access_expression),
+          alias($._collection_directive_access, $.conditional_access_expression)
+        )
+      ),
     _collection_directive_switch: ($) => switchExpression($, $._collection_operand),
     _collection_directive_with: ($) => withExpression($, $._collection_operand),
     _collection_directive_postfix: ($) => postfixExpression($._collection_operand, choice('++', '--', bangOperator())),
@@ -3021,6 +3036,12 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
     ...preprocIf('', ($) => $.declaration),
     ...preprocIf('_in_extension', ($) => $._extension_member_declaration),
+    ...preprocIfWithContent(
+      '_in_accessors',
+      () => repeat1(sym('_accessor_list_item')),
+      ($) => $._attribute_list,
+      -1
+    ),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
 
