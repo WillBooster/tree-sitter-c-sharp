@@ -24066,6 +24066,15 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_collection_conditional_suppression"
+          },
+          "named": true,
+          "value": "postfix_unary_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_collection_directive_with"
           },
           "named": true,
@@ -24317,6 +24326,47 @@
           {
             "type": "SYMBOL",
             "name": "_collection_access_receiver"
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_bang_operator"
+            },
+            "named": false,
+            "value": "!"
+          }
+        ]
+      }
+    },
+    "_collection_conditional_suppression": {
+      "type": "PREC",
+      "value": 18,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_collection_directive_access"
+                },
+                "named": true,
+                "value": "conditional_access_expression"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_collection_conditional_suppression"
+                },
+                "named": true,
+                "value": "postfix_unary_expression"
+              }
+            ]
           },
           {
             "type": "ALIAS",

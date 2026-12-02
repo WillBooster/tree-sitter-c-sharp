@@ -2911,6 +2911,7 @@ module.exports = grammar({
         alias($._collection_directive_access, $.conditional_access_expression),
         alias($._collection_directive_postfix, $.postfix_unary_expression),
         alias($._collection_directive_suppression, $.postfix_unary_expression),
+        alias($._collection_conditional_suppression, $.postfix_unary_expression),
         alias($._collection_directive_with, $.with_expression),
         alias($._collection_directive_switch, $.switch_expression),
         alias($._collection_directive_member, $.member_access_expression),
@@ -2928,6 +2929,14 @@ module.exports = grammar({
     _collection_directive_with: ($) => withExpression($, $._collection_operand),
     _collection_directive_postfix: ($) => postfixExpression($._collection_access_receiver, choice('++', '--')),
     _collection_directive_suppression: ($) => postfixExpression($._collection_access_receiver, bangOperator()),
+    _collection_conditional_suppression: ($) =>
+      postfixExpression(
+        choice(
+          alias($._collection_directive_access, $.conditional_access_expression),
+          alias($._collection_conditional_suppression, $.postfix_unary_expression)
+        ),
+        bangOperator()
+      ),
     _collection_access_receiver: ($) =>
       choice(
         alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
