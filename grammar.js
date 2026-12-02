@@ -153,9 +153,9 @@ module.exports = grammar({
     [$._object_initializer_element, sym('preproc_if_in_initializer')],
     [sym('preproc_else_in_initializer'), sym('preproc_else_in_object_initializer')],
     [sym('preproc_if_in_initializer'), sym('preproc_if_in_object_initializer')],
-    [sym('preproc_elif_in_top_level'), sym('preproc_elif_in_initializer')],
-    [sym('preproc_else_in_top_level'), sym('preproc_else_in_initializer')],
-    [sym('preproc_if_in_top_level'), sym('preproc_if_in_initializer')],
+    [sym('preproc_elif_in_statement'), sym('preproc_elif_in_initializer')],
+    [sym('preproc_else_in_statement'), sym('preproc_else_in_initializer')],
+    [sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
     [
       $._pattern_primary_expression,
       $._primary_no_conditional_access_expression,
@@ -387,6 +387,7 @@ module.exports = grammar({
     sym('_await_identifier'),
     sym('_record_keyword'),
     sym('_record_constructor'),
+    // This marker only exposes the parser state after `new` to the scanner.
     sym('_creation_type_start'),
   ],
 
@@ -464,7 +465,7 @@ module.exports = grammar({
         $.file_scoped_namespace_declaration
       ),
 
-    global_statement: ($) => prec(1, $.statement),
+    global_statement: ($) => prec(1, $._ordinary_statement),
 
     extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), statementEnd()),
 
@@ -935,7 +936,7 @@ module.exports = grammar({
         repeat($.modifier),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
-        field('name', $.identifier),
+        field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
         repeat($.type_parameter_constraints_clause)
@@ -1406,7 +1407,9 @@ module.exports = grammar({
 
     tuple_element: ($) => seq(field('type', $.type), field('name', optional($.identifier))),
 
-    statement: ($) =>
+    statement: ($) => choice($._ordinary_statement, alias(sym('preproc_if_in_statement'), sym('preproc_if'))),
+
+    _ordinary_statement: ($) =>
       prec(
         1,
         choice(
@@ -1433,8 +1436,7 @@ module.exports = grammar({
           $.if_statement,
           $.while_statement,
           $.local_declaration_statement,
-          $.local_function_statement,
-          alias(sym('preproc_if_in_top_level'), sym('preproc_if'))
+          $.local_function_statement
         )
       ),
 
@@ -2843,8 +2845,15 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_separator', ($) => $._base_list_separator_path, 0, false, true),
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
     ...preprocIf('', ($) => $.declaration),
-    ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
-    ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($)), 0, false),
+    ...preprocIf(
+      '_in_top_level',
+      ($) => conditionalStatements($, choice($._top_level_item_no_statement, sym('_ordinary_statement'))),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf('_in_statement', ($) => conditionalStatements($, $.statement), 0, false, true),
+    ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($, $.statement)), 0, false),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -3317,12 +3326,10 @@ function conditionalSectionRun($) {
  * Statements of a conditional branch, where the last may be an if statement whose `else` body follows the directive.
  *
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} item
  */
-function conditionalStatements($) {
-  return seq(
-    repeat(choice($._top_level_item_no_statement, $.statement)),
-    optional(alias($._dangling_else_if_statement, $.if_statement))
-  );
+function conditionalStatements($, item) {
+  return seq(repeat(item), optional(alias($._dangling_else_if_statement, $.if_statement)));
 }
 
 /**

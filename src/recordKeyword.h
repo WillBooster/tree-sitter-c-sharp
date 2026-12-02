@@ -21,7 +21,7 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
     if ((valid_symbols[CREATION_TYPE_START] || valid_symbols[RECORD_CONSTRUCTOR]) && skip_await_trivia(lexer)) {
         int32_t next = lexer->lookahead;
         if (valid_symbols[CREATION_TYPE_START] &&
-            (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?'))
+            (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?' || next == '*'))
             return QUESTION_MISMATCHED;
         if (next == '(' && valid_symbols[RECORD_CONSTRUCTOR]) {
             lexer->result_symbol = RECORD_CONSTRUCTOR;

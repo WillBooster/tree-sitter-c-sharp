@@ -1078,15 +1078,12 @@ class C { void M() { var a = new Gate(async _ => await W()); Use(async _ => awai
                       arguments: (argument_list))))))))))))
 
 ================================================================================
-Record as a variable or type name
+Record as a constructor name and a declaration keyword
 ================================================================================
 
-class C {
-  void M(record r) {
-    record local = r;
-    var record = 1;
-    record++;
-  }
+class @record {
+  public record() : this(1) {}
+  public record(int n) {}
 }
 record R(int A);
 
@@ -1096,29 +1093,23 @@ record R(int A);
   (class_declaration
     (identifier)
     (declaration_list
-      (method_declaration
-        (predefined_type)
+      (constructor_declaration
+        (modifier)
+        (identifier)
+        (parameter_list)
+        (constructor_initializer
+          (argument_list
+            (argument
+              (integer_literal))))
+        (block))
+      (constructor_declaration
+        (modifier)
         (identifier)
         (parameter_list
           (parameter
-            (identifier)
+            (predefined_type)
             (identifier)))
-        (block
-          (local_declaration_statement
-            (variable_declaration
-              (identifier)
-              (variable_declarator
-                (identifier)
-                (identifier))))
-          (local_declaration_statement
-            (variable_declaration
-              (implicit_type)
-              (variable_declarator
-                (identifier)
-                (integer_literal))))
-          (expression_statement
-            (postfix_unary_expression
-              (identifier)))))))
+        (block))))
   (record_declaration
     (identifier)
     (parameter_list
