@@ -3513,8 +3513,7 @@ module.exports = grammar({
       postfixExpression(
         choice(
           alias($._collection_directive_access, $.conditional_access_expression),
-          alias($._collection_conditional_suppression, $.postfix_unary_expression),
-          alias($._collection_conditional_update, $.postfix_unary_expression)
+          alias($._collection_conditional_suppression, $.postfix_unary_expression)
         ),
         bangOperator()
       ),

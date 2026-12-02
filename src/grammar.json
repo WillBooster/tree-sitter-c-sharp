@@ -24556,15 +24556,6 @@
                 },
                 "named": true,
                 "value": "postfix_unary_expression"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_collection_conditional_update"
-                },
-                "named": true,
-                "value": "postfix_unary_expression"
               }
             ]
           },
