@@ -3028,22 +3028,8 @@
         {
           "type": "REPEAT",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "declaration"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_modified_member_record"
-                },
-                "named": true,
-                "value": "record_declaration"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "declaration"
           }
         },
         {
@@ -3125,6 +3111,15 @@
         {
           "type": "SYMBOL",
           "name": "record_declaration"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_modified_member_record"
+          },
+          "named": true,
+          "value": "record_declaration"
         },
         {
           "type": "SYMBOL",

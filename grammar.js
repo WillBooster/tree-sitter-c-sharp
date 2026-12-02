@@ -1026,8 +1026,7 @@ module.exports = grammar({
         $._function_body
       ),
 
-    declaration_list: ($) =>
-      seq('{', repeat(choice($.declaration, alias($._modified_member_record, $.record_declaration))), blockEnd()),
+    declaration_list: ($) => seq('{', repeat($.declaration), blockEnd()),
 
     declaration: ($) => choice($._ordinary_declaration, sym('preproc_if'), $._base_list_trivia),
 
@@ -1043,6 +1042,7 @@ module.exports = grammar({
         $.event_declaration,
         $.event_field_declaration,
         $.record_declaration,
+        alias($._modified_member_record, $.record_declaration),
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
