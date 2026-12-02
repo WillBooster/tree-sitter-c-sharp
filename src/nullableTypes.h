@@ -3,7 +3,7 @@
 
 #include "questionLiterals.h"
 
-typedef struct { void *generic_context; unsigned (*generic_open)(TSLexer *, void *); void (*generic_close)(TSLexer *, void *, unsigned); unsigned generic_start; bool allow_omitted; bool allocation_prefix; bool expression_ranks; TSLexerPosition *unsized_rank_end; bool sized_rank; uint32_t expression_questions; uint32_t prefix_questions; uint32_t question_bits; uint32_t questions; int32_t initial_suffix; bool colon; bool comma; bool root_comma; RankGroups *groups; RankGroups *prefix; bool prefix_done; bool prefix_all; bool verbatim_literal; bool complex; bool question; bool coalesce; bool conditional; bool division; bool binary; bool has_word; bool pointer_suffix; QuestionIdentifier word; } RankTypeRead;
+typedef struct { void *generic_context; unsigned (*generic_open)(TSLexer *, void *); void (*generic_close)(TSLexer *, void *, unsigned); unsigned generic_start; bool allow_omitted; bool allocation_prefix; bool expression_ranks; TSLexerPosition *unsized_rank_end; TSLexerPosition *outer_rank_end; bool sized_rank; uint32_t expression_questions; uint32_t prefix_questions; uint32_t question_bits; uint32_t questions; int32_t initial_suffix; bool colon; bool comma; bool root_comma; RankGroups *groups; RankGroups *prefix; bool prefix_done; bool prefix_all; bool verbatim_literal; bool complex; bool question; bool coalesce; bool conditional; bool division; bool binary; bool has_word; bool pointer_suffix; QuestionIdentifier word; } RankTypeRead;
 
 typedef enum { RANK_TYPE_START, RANK_TYPE_SUFFIX, RANK_TYPE_NAME, RANK_TYPE_TAIL, RANK_TYPE_ARGUMENT, RANK_TYPE_ARGUMENT_END } RankTypeStage;
 typedef struct { RankTypeStage stage; int32_t close; bool flag; bool function_pointer; unsigned opening; } RankTypeFrame;
@@ -22,7 +22,7 @@ static bool rank_read_type_identifier(TSLexer *, QuestionIdentifier *, RankTypeR
 static bool rank_identifier_allowed(const QuestionIdentifier *word, bool type);
 static int32_t rank_type_gap(TSLexer *lexer, RankTypeRead *read);
 static bool rank_read_as_type(TSLexer *lexer, RankTypeRead *read);
-static bool rank_read_type_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple_element, bool function_pointer);
+static bool rank_read_type_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple_element, bool function_pointer, bool outer);
 static bool rank_read_nullable_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple_element);
 static bool rank_read_nullable_boundary(TSLexer *lexer, RankTypeRead *read, bool tuple_element);
 static bool rank_read_as_name(TSLexer *lexer, RankTypeRead *read);
@@ -154,7 +154,7 @@ static bool rank_read_type_step(TSLexer *lexer, RankTypeRead *read, RankTypeFram
             return true;
         }
         case RANK_TYPE_SUFFIX:
-            return rank_read_type_suffix(lexer, read, frame.flag, frame.function_pointer);
+            return rank_read_type_suffix(lexer, read, frame.flag, frame.function_pointer, !frames->size);
         case RANK_TYPE_NAME:
             return rank_read_type_name_step(lexer, read, frames, frame.opening);
         case RANK_TYPE_TAIL:
@@ -236,7 +236,7 @@ static bool rank_read_type_argument_end(TSLexer *lexer, RankTypeRead *read, Rank
     return true;
 }
 
-static bool rank_read_type_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple_element, bool function_pointer) {
+static bool rank_read_type_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple_element, bool function_pointer, bool outer) {
     if (read->colon || read->division) return true;
     read->pointer_suffix = false;
     bool nullable = read->allocation_prefix && function_pointer;
@@ -259,6 +259,7 @@ static bool rank_read_type_suffix(TSLexer *lexer, RankTypeRead *read, bool tuple
             case '[':
                 read->complex = true;
                 if (!rank_read_type_rank(lexer, read)) return false;
+                if (outer && read->outer_rank_end) lexer->get_position(lexer, read->outer_rank_end);
                 read->pointer_suffix = false;
                 nullable = false;
                 break;

@@ -343,6 +343,10 @@ static void question_walk_as_type(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     TSLexerPosition rank_end = {0};
     RankTypeRead read = {.expression_ranks = true, .unsized_rank_end = (walk->is_later_alternative || (walk->is_seen && walk->assignment.postfix)) ? &rank_end : NULL};
+    if (walk->assignment.arm_complete && walk->assignment.postfix) {
+        read.unsized_rank_end = NULL;
+        read.outer_rank_end = &rank_end;
+    }
     bool type = rank_read_as_type(lexer, &read) && !read.conditional;
     bool follows = read.coalesce || read.colon || read.binary || read.division || (read.has_word
         ? read.word.keyword && (!strcmp(read.word.word, "is") || !strcmp(read.word.word, "as"))
