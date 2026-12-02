@@ -1004,6 +1004,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalMethodModifiers()),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
@@ -2872,6 +2873,9 @@ module.exports = grammar({
 
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
+    ...preprocIfWithContent('_in_method_modifiers', () =>
+      choice(repeat1(sym('modifier')), seq(repeat(sym('modifier')), conditionalMethodModifiers()))
+    ),
     ...preprocIf(
       '_in_method_signature',
       ($) =>
@@ -3263,6 +3267,12 @@ function directiveNewLine() {
  */
 function preprocessor(command) {
   return alias(new RegExp('#[ \t]*' + command), '#' + command);
+}
+
+function conditionalMethodModifiers() {
+  return repeat1(
+    prec.right(seq(alias(sym('preproc_if_in_method_modifiers'), sym('preproc_if')), repeat(sym('modifier'))))
+  );
 }
 
 /**

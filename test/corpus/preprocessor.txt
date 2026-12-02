@@ -1228,3 +1228,40 @@ void M() {}
         name: (identifier)
         parameters: (parameter_list)
         body: (block)))))
+
+================================================================================
+Nested conditional modifiers before a shared method header
+================================================================================
+
+class C {
+#if API
+    public
+#if THREAD_SAFE
+    static
+#endif
+#else
+    private
+#endif
+    int Count() => 1;
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (preproc_if
+          condition: (identifier)
+          (modifier)
+          (preproc_if
+            condition: (identifier)
+            (modifier))
+          alternative: (preproc_else
+            (modifier)))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (arrow_expression_clause
+          (integer_literal))))))
