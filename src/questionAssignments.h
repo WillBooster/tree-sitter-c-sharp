@@ -137,7 +137,7 @@ static bool question_nullable_operator(TSLexer *lexer, QuestionInput *input) {
 static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
     bool nullable = true;
     int32_t tail = question_walk_cached_suffix(lexer, walk, &nullable, true);
-    if (tail < -1) return false;
+    if (tail < -1) return walk->assignment.cast_type && tail == QUESTION_SUFFIX_SECOND_QUESTION;
     if (walk->assignment.cast_type &&
         (nullable || tail == -1 || question_operator(tail) || tail == '*' || tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
     if (!walk->assignment.arm_complete) {

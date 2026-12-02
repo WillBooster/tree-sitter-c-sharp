@@ -342,6 +342,8 @@ static bool question_rank_tail_proof(TSLexer *, QuestionWalk *, QuestionRankSuff
 static bool question_is_type_designation(TSLexer *, QuestionInput *);
 static QuestionCheckpoint question_guard_type_start(QuestionInput *);
 static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *walk);
+enum { QUESTION_SUFFIX_SECOND_QUESTION = -3 };
+
 static int32_t question_walk_cached_suffix(TSLexer *, QuestionWalk *, bool *, bool);
 static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_boundary, QuestionInput *input);
 static bool question_allocation_nullable(const QuestionWalk *, int32_t);

@@ -836,7 +836,7 @@ static int32_t question_walk_suffix_end(TSLexer *lexer, bool *nullable, uint32_t
                 question_input_restore(input, start);
                 if (coalescing) return '?';
             }
-            if (*nullable) return -2;
+            if (*nullable) return QUESTION_SUFFIX_SECOND_QUESTION;
             if (questions) (*questions)++;
             advance(lexer);
             *nullable = true;
