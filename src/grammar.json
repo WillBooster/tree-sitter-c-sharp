@@ -39654,12 +39654,26 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "collection_element"
-                              },
-                              {
-                                "type": "STRING",
-                                "value": ","
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_collection_final"
+                                      },
+                                      {
+                                        "type": "STRING",
+                                        "value": ","
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_selected_collection_separator"
+                                  }
+                                ]
                               },
                               {
                                 "type": "REPEAT",
@@ -39811,12 +39825,26 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "collection_element"
-                              },
-                              {
-                                "type": "STRING",
-                                "value": ","
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_collection_final"
+                                      },
+                                      {
+                                        "type": "STRING",
+                                        "value": ","
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_selected_collection_separator"
+                                  }
+                                ]
                               },
                               {
                                 "type": "REPEAT",
@@ -39907,12 +39935,26 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "collection_element"
-                              },
-                              {
-                                "type": "STRING",
-                                "value": ","
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_collection_final"
+                                      },
+                                      {
+                                        "type": "STRING",
+                                        "value": ","
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_selected_collection_separator"
+                                  }
+                                ]
                               },
                               {
                                 "type": "REPEAT",
@@ -40020,12 +40062,26 @@
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "SYMBOL",
-                        "name": "collection_element"
-                      },
-                      {
-                        "type": "STRING",
-                        "value": ","
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_collection_final"
+                              },
+                              {
+                                "type": "STRING",
+                                "value": ","
+                              }
+                            ]
+                          },
+                          {
+                            "type": "SYMBOL",
+                            "name": "_selected_collection_separator"
+                          }
+                        ]
                       },
                       {
                         "type": "REPEAT",
@@ -40102,12 +40158,26 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "collection_element"
-                              },
-                              {
-                                "type": "STRING",
-                                "value": ","
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_collection_final"
+                                      },
+                                      {
+                                        "type": "STRING",
+                                        "value": ","
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_selected_collection_separator"
+                                  }
+                                ]
                               },
                               {
                                 "type": "REPEAT",
@@ -46080,6 +46150,24 @@
     }
   ],
   "conflicts": [
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_elif_after_collection_separator_with_content"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_else_after_collection_separator_with_content"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_if_after_collection_separator"
+    ],
     [
       "declaration",
       "conditional_indexer_declaration",

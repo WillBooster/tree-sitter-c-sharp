@@ -53,6 +53,10 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_elif_in_collection')],
+    [$._collection_prefix, sym('preproc_elif_after_collection_separator_with_content')],
+    [$._collection_prefix, sym('preproc_else_after_collection_separator_with_content')],
+    [$._collection_prefix, sym('preproc_if_after_collection_separator')],
     [$.declaration, $.conditional_indexer_declaration, $._indexer_signature],
     [$.accessor_list, $._accessor_list_item, $.accessor_declaration],
     [
@@ -3711,7 +3715,10 @@ module.exports = grammar({
       seq(
         repeat($._base_list_trivia),
         choice(
-          seq($.collection_element, ',', repeat($._collection_prefix)),
+          seq(
+            choice(seq(sym('_collection_final'), ','), sym('_selected_collection_separator')),
+            repeat($._collection_prefix)
+          ),
           alias(sym('preproc_if_after_collection_separator'), sym('preproc_if'))
         )
       )
