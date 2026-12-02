@@ -24556,6 +24556,15 @@
                 },
                 "named": true,
                 "value": "postfix_unary_expression"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_collection_conditional_update"
+                },
+                "named": true,
+                "value": "postfix_unary_expression"
               }
             ]
           },
@@ -24663,6 +24672,24 @@
           },
           "named": true,
           "value": "element_access_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_directive_postfix"
+          },
+          "named": true,
+          "value": "postfix_unary_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_conditional_update"
+          },
+          "named": true,
+          "value": "postfix_unary_expression"
         }
       ]
     },
