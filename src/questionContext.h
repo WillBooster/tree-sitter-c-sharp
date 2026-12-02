@@ -681,7 +681,7 @@ static bool question_walk_type_keyword(QuestionWalk *walk, const QuestionIdentif
     bool repeated_case_test = current_is && walk->is_seen && case_colon;
     walk->is_eligible = walk->is_eligible && !repeated_case_test;
     walk->is_seen = walk->is_seen || current_is;
-    if (root_as && !walk->recording && walk->is_seen) walk->is_as_phase = true;
+    if (root_as && !walk->recording && walk->is_seen) walk->is_as_phase = !walk->is_later_alternative;
     else if (!root_is && !root_as && !independent_type) walk->is_eligible = false;
     return independent_type;
 }
