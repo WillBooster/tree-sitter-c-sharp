@@ -470,6 +470,7 @@ module.exports = grammar({
     sym('_await_identifier'),
     sym('_record_keyword'),
     sym('_record_constructor'),
+    sym('_member_record_modifier'),
     // This marker only exposes the parser state after `new` to the scanner.
     sym('_creation_type_start'),
   ],
@@ -793,10 +794,19 @@ module.exports = grammar({
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) =>
+    _record_declaration_initializer: ($) => seq(repeat($._attribute_list), repeat($.modifier), $._record_header),
+
+    _modified_member_record: ($) =>
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        alias(sym('_member_record_modifier'), $.modifier),
+        $._record_header,
+        $._declaration_list_body
+      ),
+
+    _record_header: ($) =>
+      seq(
         sym('_record_keyword'),
         optional(choice('class', 'struct')),
         field('name', $.identifier),
@@ -1014,7 +1024,8 @@ module.exports = grammar({
         $._function_body
       ),
 
-    declaration_list: ($) => seq('{', repeat($.declaration), blockEnd()),
+    declaration_list: ($) =>
+      seq('{', repeat(choice($.declaration, alias($._modified_member_record, $.record_declaration))), blockEnd()),
 
     declaration: ($) => choice($._ordinary_declaration, sym('preproc_if'), $._base_list_trivia),
 

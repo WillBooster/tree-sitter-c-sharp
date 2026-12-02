@@ -2,6 +2,7 @@
 #define TREE_SITTER_C_SHARP_RECORD_KEYWORD_H_
 
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols);
+static QuestionScanResult scan_member_record_modifier(TSLexer *lexer);
 
 static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     QuestionScanResult record = scan_record_keyword(lexer, valid_symbols);
@@ -10,13 +11,18 @@ static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid
 
 // code-gauge-allow functionCognitiveComplexity -- Constructor and creation lookahead share one marked keyword token.
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols) {
-    if (!valid_symbols[RECORD_KEYWORD] || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
+    if ((!valid_symbols[RECORD_KEYWORD] && !valid_symbols[MEMBER_RECORD_MODIFIER]) || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
         valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY]) return QUESTION_NOT_STARTED;
     while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead != 'r') return QUESTION_NOT_STARTED;
-    char word[6];
+    int32_t first = lexer->lookahead;
+    if (first != 'r' && !(valid_symbols[MEMBER_RECORD_MODIFIER] && (first == 'p' || first == 'f'))) return QUESTION_NOT_STARTED;
+    char word[8];
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
-    if (!buf_equals(word, length, "record") || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    if (lexer->lookahead == '\\') return QUESTION_MISMATCHED;
+    if (valid_symbols[MEMBER_RECORD_MODIFIER] &&
+        (buf_equals(word, length, "partial") || buf_equals(word, length, "file") || buf_equals(word, length, "required")))
+        return scan_member_record_modifier(lexer);
+    if (!valid_symbols[RECORD_KEYWORD] || !buf_equals(word, length, "record")) return QUESTION_MISMATCHED;
     lexer->mark_end(lexer);
     if ((valid_symbols[CREATION_TYPE_START] || valid_symbols[RECORD_CONSTRUCTOR]) && skip_await_trivia(lexer)) {
         int32_t next = lexer->lookahead;
@@ -35,6 +41,17 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
         }
     }
     lexer->result_symbol = RECORD_KEYWORD;
+    return QUESTION_MATCHED;
+}
+
+static QuestionScanResult scan_member_record_modifier(TSLexer *lexer) {
+    lexer->mark_end(lexer);
+    if (!skip_await_trivia(lexer) || lexer->lookahead != 'r') return QUESTION_MISMATCHED;
+    char word[6];
+    size_t length = consume_identifier_into(lexer, word, sizeof(word));
+    if (!buf_equals(word, length, "record") || lexer->lookahead == '\\' ||
+        !skip_await_trivia(lexer) || lexer->lookahead == '(') return QUESTION_MISMATCHED;
+    lexer->result_symbol = MEMBER_RECORD_MODIFIER;
     return QUESTION_MATCHED;
 }
 

@@ -1472,6 +1472,51 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_record_header"
+        }
+      ]
+    },
+    "_modified_member_record": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_attribute_list"
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "modifier"
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_member_record_modifier"
+          },
+          "named": true,
+          "value": "modifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_record_header"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_declaration_list_body"
+        }
+      ]
+    },
+    "_record_header": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
           "name": "_record_keyword"
         },
         {
@@ -2852,8 +2897,22 @@
         {
           "type": "REPEAT",
           "content": {
-            "type": "SYMBOL",
-            "name": "declaration"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "declaration"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_modified_member_record"
+                },
+                "named": true,
+                "value": "record_declaration"
+              }
+            ]
           }
         },
         {
@@ -36375,6 +36434,10 @@
     {
       "type": "SYMBOL",
       "name": "_record_constructor"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_member_record_modifier"
     },
     {
       "type": "SYMBOL",
