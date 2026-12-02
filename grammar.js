@@ -2878,7 +2878,12 @@ module.exports = grammar({
 
     ...preprocIf(
       '_in_method_signature',
-      ($) => choice($.method_signature, alias(sym('preproc_if_in_method_signature'), sym('preproc_if'))),
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          choice($.method_signature, alias(sym('preproc_if_in_method_signature'), sym('preproc_if'))),
+          repeat($._base_list_trivia)
+        ),
       0,
       false,
       true

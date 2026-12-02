@@ -20802,20 +20802,39 @@
             "name": "_directive_newline"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "method_signature"
-              },
-              {
-                "type": "ALIAS",
+                "type": "REPEAT",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "preproc_if_in_method_signature"
-                },
-                "named": true,
-                "value": "preproc_if"
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "method_signature"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_if_in_method_signature"
+                    },
+                    "named": true,
+                    "value": "preproc_if"
+                  }
+                ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           },
@@ -20882,20 +20901,39 @@
             "value": "#else"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "method_signature"
-              },
-              {
-                "type": "ALIAS",
+                "type": "REPEAT",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "preproc_if_in_method_signature"
-                },
-                "named": true,
-                "value": "preproc_if"
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "method_signature"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_if_in_method_signature"
+                    },
+                    "named": true,
+                    "value": "preproc_if"
+                  }
+                ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           }
@@ -20930,20 +20968,39 @@
             "name": "_directive_newline"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "method_signature"
-              },
-              {
-                "type": "ALIAS",
+                "type": "REPEAT",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "preproc_if_in_method_signature"
-                },
-                "named": true,
-                "value": "preproc_if"
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "method_signature"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_if_in_method_signature"
+                    },
+                    "named": true,
+                    "value": "preproc_if"
+                  }
+                ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           },
