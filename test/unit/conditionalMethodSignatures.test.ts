@@ -480,3 +480,30 @@ test('keeps a ternary operand after an error-only directive arm', () => {
     parser.delete();
   }
 });
+
+test('keeps an ordinary shared expression terminator after a branch diagnostic', () => {
+  const parser = new Parser().setLanguage(language);
+  const tail = `
+#if UNSUPPORTED
+#error Unsupported configuration
+  1
+#else
+  2
+#endif
+  ;`;
+  try {
+    for (const body of [`=>${tail}`, `{ return active ? 0 :${tail} }`]) {
+      const tree = parser.parse(`class C { int M(bool active) ${body} }`)!;
+      try {
+        expect(tree.rootNode.hasError, body).toBe(false);
+        expect(tree.rootNode.descendantsOfType('preproc_error')[0]?.text.trim()).toBe(
+          '#error Unsupported configuration'
+        );
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

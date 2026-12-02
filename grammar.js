@@ -2958,7 +2958,15 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
-    ...preprocIf('_in_expression', ($) => $.expression, -2, false, false, 'shared'),
+    ...preprocIf(
+      '_in_expression',
+      ($) => $.expression,
+      -2,
+      false,
+      false,
+      'shared',
+      ($) => choice($.expression, seq(branchError($), optional($.expression)))
+    ),
     ...preprocIf('_in_expression_trivia', ($) => $._conditional_expression_trivia, 0, true, false, 'checked-endpoints'),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
@@ -3400,14 +3408,26 @@ function branchError($) {
  * @param {boolean} required
  *
  * @param {ConditionalDirectiveMode} lineMode
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} checkedFirstArm
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
+function preprocIf(
+  suffix,
+  content,
+  precedence = 0,
+  rep = true,
+  required = false,
+  lineMode = 'ordinary',
+  checkedFirstArm = content
+) {
   const branchEnd = conditionalBranchEnd(lineMode);
 
-  /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
-  function contentRule($) {
-    const rule = content($);
+  /**
+   * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+   * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} branchContent
+   */
+  function contentRule($, branchContent = content) {
+    const rule = branchContent($);
     return rep ? repeat(rule) : required ? rule : optional(rule);
   }
 
@@ -3430,7 +3450,7 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
     return conditionalDirectiveFrom(
       conditionalPreprocessor('if', mode),
       $,
-      contentRule($),
+      contentRule($, mode === 'shared' ? checkedFirstArm : content),
       field('alternative', optional(alternativeBlock())),
       conditionalPreprocessor('endif', mode)
     );
