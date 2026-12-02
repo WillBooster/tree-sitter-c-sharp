@@ -30902,6 +30902,15 @@
           "name": "identifier"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "const"
+          },
+          "named": true,
+          "value": "identifier"
+        },
+        {
           "type": "SYMBOL",
           "name": "boolean_literal"
         },
@@ -33718,5 +33727,12 @@
     "_is_pattern",
     "_nonconstant_pattern"
   ],
-  "reserved": {}
+  "reserved": {
+    "global": [
+      {
+        "type": "STRING",
+        "value": "const"
+      }
+    ]
+  }
 }

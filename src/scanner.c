@@ -443,6 +443,7 @@ static bool scan_pragma_text(TSLexer *lexer);
 
 #include "ifAlternativeDirective.h"
 #include "awaitIdentifier.h"
+#include "recordKeyword.h"
 
 static QuestionScanResult scan_conditional_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_type_context_keyword(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
@@ -459,30 +460,6 @@ static bool cast_operand_start(TSLexer *lexer, bool ambiguous, bool preferred);
 
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive);
 static bool scan_conditional_consequence(Scanner *scanner, TSLexer *lexer);
-
-static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols) {
-    if ((!valid_symbols[RECORD_KEYWORD] && !valid_symbols[RECORD_CONSTRUCTOR]) || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
-        valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY]) return QUESTION_NOT_STARTED;
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead != 'r') return QUESTION_NOT_STARTED;
-    char word[6];
-    size_t length = consume_identifier_into(lexer, word, sizeof(word));
-    if (!buf_equals(word, length, "record") || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
-    lexer->mark_end(lexer);
-    if ((valid_symbols[CREATION_TYPE_START] || valid_symbols[RECORD_CONSTRUCTOR]) && skip_await_trivia(lexer)) {
-        int32_t next = lexer->lookahead;
-        if (valid_symbols[CREATION_TYPE_START] &&
-            (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?'))
-            return QUESTION_MISMATCHED;
-        if (next == '(' && valid_symbols[RECORD_CONSTRUCTOR]) {
-            lexer->result_symbol = RECORD_CONSTRUCTOR;
-            return QUESTION_MATCHED;
-        }
-    }
-    if (!valid_symbols[RECORD_KEYWORD]) return QUESTION_MISMATCHED;
-    lexer->result_symbol = RECORD_KEYWORD;
-    return QUESTION_MATCHED;
-}
 
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
@@ -505,11 +482,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[CONDITIONAL_CONSEQUENCE_START]) return scan_conditional_consequence(scanner, lexer);
     scanner->ternary_confirmation.valid = false;
 
-    QuestionScanResult record = scan_record_keyword(lexer, valid_symbols);
-    if (record != QUESTION_NOT_STARTED) return record == QUESTION_MATCHED;
-
-    QuestionScanResult await_identifier = scan_await_identifier(lexer, valid_symbols);
-    if (await_identifier != QUESTION_NOT_STARTED) return await_identifier == QUESTION_MATCHED;
+    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
+    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
 
     QuestionScanResult generic_start = scan_expression_generic_start(lexer, valid_symbols);
     if (generic_start != QUESTION_NOT_STARTED) return generic_start == QUESTION_MATCHED;

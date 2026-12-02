@@ -447,6 +447,8 @@ module.exports = grammar({
 
   word: ($) => $._identifier_token,
 
+  reserved: { global: () => ['const'] },
+
   rules: {
     compilation_unit: ($) => seq(optional($.shebang_directive), repeat($._top_level_item)),
 
@@ -2907,6 +2909,7 @@ module.exports = grammar({
     _preproc_expression: ($) =>
       choice(
         $.identifier,
+        alias('const', $.identifier),
         $.boolean_literal,
         $.integer_literal,
         $.character_literal,
