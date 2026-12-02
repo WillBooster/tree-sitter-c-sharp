@@ -156,8 +156,8 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
     question_skip_separators(lexer);
     bool nullable;
     if (following.token == '[') nullable = question_assignment_rank(lexer, walk);
-    else nullable = question_nullable_operator(lexer, walk->input) || (!walk->assignment.arm_complete &&
-        (lexer->lookahead == '=' || question_walk_proven_pattern_tail(lexer, walk, true)));
+    else nullable = lexer->lookahead == '=' || question_nullable_operator(lexer, walk->input) ||
+        question_walk_proven_pattern_tail(lexer, walk, true);
     question_input_restore(walk->input, start);
     return nullable;
 }
