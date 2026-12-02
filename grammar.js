@@ -243,6 +243,33 @@ module.exports = grammar({
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_attribute_list_with_content'),
     ],
+    [$._selected_collection_value],
+    [$._selected_collection_value, sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [$._selected_collection_value, $._preproc_else_before_collection_element],
+    [$._selected_collection_value, sym('preproc_if_in_separated_collection')],
+    [$._collection_final, sym('preproc_if_after_collection_separator')],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_after_collection_separator')],
+    [
+      $._collection_final,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_after_collection_separator_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
     [$._collection_access_receiver, $._collection_conditional_receiver],
     [$._continued_collection_operand, $._collection_access_receiver],
     [$._collection_operand, $._collection_access_receiver],
@@ -3016,24 +3043,41 @@ module.exports = grammar({
 
     implicit_stackalloc_expression: ($) => seq('stackalloc', '[', ']', $.initializer_expression),
 
-    collection_expression: ($) => seq('[', repeat($._collection_prefix), optional($._collection_final), ']'),
+    collection_expression: ($) =>
+      seq(
+        '[',
+        repeat($._collection_prefix),
+        optional(choice($._collection_final, $._selected_collection_separator)),
+        ']'
+      ),
+
+    _selected_collection_separator: ($) =>
+      seq($._selected_collection_value, alias(sym('preproc_if_after_collection_value_comma'), sym('preproc_if'))),
 
     _collection_final: ($) =>
       choice(
         $.collection_element,
         seq($.collection_element, alias(sym('preproc_if_in_collection'), sym('preproc_if'))),
+        $._selected_collection_value,
         seq(
-          choice(
-            alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
-            alias(sym('preproc_if_in_collection'), sym('preproc_if'))
-          ),
-          repeat(alias(sym('preproc_if_after_collection_value'), sym('preproc_if')))
+          $._selected_collection_separator,
+          choice($.collection_element, alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')))
         )
+      ),
+
+    _selected_collection_value: () =>
+      seq(
+        choice(
+          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+          alias(sym('preproc_if_in_collection'), sym('preproc_if'))
+        ),
+        repeat(alias(sym('preproc_if_after_collection_value'), sym('preproc_if')))
       ),
 
     _collection_prefix: ($) =>
       choice(
         $._base_list_trivia,
+        seq($._selected_collection_separator, alias(sym('preproc_if_after_collection_separator'), sym('preproc_if'))),
         seq($._collection_final, ','),
         seq(optional($.collection_element), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
       ),
@@ -3411,8 +3455,20 @@ module.exports = grammar({
     ),
     ...preprocIfWithContent('_after_collection_value', ($) =>
       choice(
-        seq(',', repeat($._collection_prefix), optional(sym('_collection_final'))),
+        seq(',', repeat($._collection_prefix), sym('_collection_final')),
         alias(sym('preproc_if_after_collection_value'), sym('preproc_if'))
+      )
+    ),
+    ...preprocIfWithContent('_after_collection_separator', ($) =>
+      choice(
+        seq($.collection_element, ',', repeat($._collection_prefix)),
+        alias(sym('preproc_if_after_collection_separator'), sym('preproc_if'))
+      )
+    ),
+    ...preprocIfWithContent('_after_collection_value_comma', ($) =>
+      choice(
+        seq(',', repeat($._collection_prefix)),
+        alias(sym('preproc_if_after_collection_value_comma'), sym('preproc_if'))
       )
     ),
     preproc_if_in_separated_collection: ($) =>
