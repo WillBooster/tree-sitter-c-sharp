@@ -535,3 +535,29 @@ test('keeps a signed return operand after branch-local directive trivia', () => 
     parser.delete();
   }
 });
+
+test('keeps following members in their shared-arrow branches', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  int M() =>
+#if DEBUG
+    1;
+  int DebugMember() => 3;
+#else
+    2;
+  int ReleaseMember() => 4;
+#endif
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const method = tree.rootNode.descendantsOfType('method_declaration')[0];
+    const conditional = method?.childForFieldName('body')?.descendantsOfType('preproc_if')[0];
+    const firstMember = conditional?.namedChildren.find((node) => node.type === 'method_declaration');
+    const secondMember = conditional?.childForFieldName('alternative')?.descendantsOfType('method_declaration')[0];
+    expect(firstMember?.childForFieldName('name')?.text).toBe('DebugMember');
+    expect(secondMember?.childForFieldName('name')?.text).toBe('ReleaseMember');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

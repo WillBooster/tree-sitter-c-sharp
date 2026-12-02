@@ -30345,6 +30345,13 @@
                                 "value": ";"
                               }
                             ]
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "declaration"
+                            }
                           }
                         ]
                       },
@@ -30387,6 +30394,13 @@
                                         "value": ";"
                                       }
                                     ]
+                                  },
+                                  {
+                                    "type": "REPEAT",
+                                    "content": {
+                                      "type": "SYMBOL",
+                                      "name": "declaration"
+                                    }
                                   }
                                 ]
                               },
@@ -30495,6 +30509,13 @@
                             "value": ";"
                           }
                         ]
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "declaration"
+                        }
                       }
                     ]
                   },
@@ -30537,6 +30558,13 @@
                                     "value": ";"
                                   }
                                 ]
+                              },
+                              {
+                                "type": "REPEAT",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "declaration"
+                                }
                               }
                             ]
                           },
@@ -30615,6 +30643,13 @@
                             "value": ";"
                           }
                         ]
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "declaration"
+                        }
                       }
                     ]
                   },
@@ -30657,6 +30692,13 @@
                                     "value": ";"
                                   }
                                 ]
+                              },
+                              {
+                                "type": "REPEAT",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "declaration"
+                                }
                               }
                             ]
                           },
