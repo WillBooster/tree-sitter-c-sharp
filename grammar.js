@@ -623,19 +623,21 @@ module.exports = grammar({
 
     _top_level_statement: ($) => choice($._ordinary_statement, alias($._top_level_if_with_directive, $.if_statement)),
 
-    _top_level_if_with_directive: ($) =>
-      prec.right(
-        seq(
-          $._if_statement_head,
-          repeat1(
-            seq(
-              sym('_if_alternative_directive'),
-              alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
-            )
-          ),
-          optional(seq('else', field('alternative', $.statement)))
+    _top_level_if_with_directive: ($) => {
+      const nested = alias($._top_level_if_with_directive, $.if_statement);
+      const directive = seq(
+        sym('_if_alternative_directive'),
+        alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
+      );
+      const alternative = seq('else', field('alternative', choice($.statement, nested)));
+      return prec.right(
+        choice(
+          seq($._if_statement_head, repeat1(directive), optional(alternative)),
+          seq($._if_statement_head, 'else', field('alternative', nested)),
+          seq('if', $._parenthesized_condition, field('consequence', nested), repeat(directive), optional(alternative))
         )
-      ),
+      );
+    },
 
     extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), statementEnd()),
 
