@@ -553,7 +553,7 @@ module.exports = grammar({
 
     _attribute_list: ($) => seq($._nonempty_attribute_list, repeat($._base_list_trivia)),
 
-    _nonempty_attribute_list: ($) => choice($.attribute_list, sym('preproc_if_in_attribute_list')),
+    _nonempty_attribute_list: ($) => choice($.attribute_list, prec.dynamic(1, sym('preproc_if_in_attribute_list'))),
 
     // Higher precedence than `_reserved_identifier`: when both interpretations
     // are valid (e.g. `[field :` could be `_reserved_identifier` followed by
@@ -965,7 +965,8 @@ module.exports = grammar({
         )
       ),
 
-    extension_body: ($) => seq('{', repeat($._extension_member_declaration), '}', optional(statementEnd())),
+    extension_body: ($) =>
+      seq('{', repeat(choice($._extension_member_declaration, $._base_list_trivia)), '}', optional(statementEnd())),
 
     _extension_member_declaration: ($) =>
       choice($.method_declaration, $.conditional_method_declaration, $.property_declaration, $.operator_declaration),

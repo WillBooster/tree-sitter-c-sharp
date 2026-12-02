@@ -506,8 +506,12 @@
           "name": "attribute_list"
         },
         {
-          "type": "SYMBOL",
-          "name": "preproc_if_in_attribute_list"
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "SYMBOL",
+            "name": "preproc_if_in_attribute_list"
+          }
         }
       ]
     },
@@ -2985,8 +2989,17 @@
         {
           "type": "REPEAT",
           "content": {
-            "type": "SYMBOL",
-            "name": "_extension_member_declaration"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_extension_member_declaration"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_base_list_trivia"
+              }
+            ]
           }
         },
         {
