@@ -1717,29 +1717,33 @@
           "content": {
             "type": "ALIAS",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "RESERVED",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_identifier_token"
-                  },
-                  "context_name": "typeParameter"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_reserved_identifier"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_await_identifier"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_type_parameter_name"
             },
             "named": true,
             "value": "identifier"
           }
+        }
+      ]
+    },
+    "_type_parameter_name": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "RESERVED",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_identifier_token"
+          },
+          "context_name": "typeParameter"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_reserved_identifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_await_identifier"
         }
       ]
     },
@@ -34389,6 +34393,10 @@
     }
   ],
   "conflicts": [
+    [
+      "_type_parameter_name",
+      "identifier"
+    ],
     [
       "preproc_if_in_empty_base",
       "preproc_if_in_statement",

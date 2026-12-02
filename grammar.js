@@ -53,6 +53,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._type_parameter_name, $.identifier],
     [sym('preproc_if_in_empty_base'), sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
     [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement'), sym('preproc_else_in_initializer')],
     [sym('preproc_if_in_empty_base'), sym('preproc_if_in_statement')],
@@ -820,14 +821,11 @@ module.exports = grammar({
       seq(
         repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         optional(choice('in', 'out')),
-        field(
-          'name',
-          alias(
-            choice(reserved('typeParameter', $._identifier_token), $._reserved_identifier, sym('_await_identifier')),
-            $.identifier
-          )
-        )
+        field('name', alias($._type_parameter_name, $.identifier))
       ),
+
+    _type_parameter_name: ($) =>
+      choice(reserved('typeParameter', $._identifier_token), $._reserved_identifier, sym('_await_identifier')),
 
     _enum_base_clause: ($) => choice(alias($._enum_base_list, $.base_list), $._conditional_enum_base_clause),
 
