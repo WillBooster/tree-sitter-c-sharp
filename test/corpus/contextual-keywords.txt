@@ -1081,7 +1081,9 @@ class C { void M() { var a = new Gate(async _ => await W()); Use(async _ => awai
 Record as a constructor name and a declaration keyword
 ================================================================================
 
+new record(1).M();
 class @record {
+  const record Default = null;
   public record() : this(1) {}
   public record(int n) {}
 }
@@ -1090,9 +1092,27 @@ record R(int A);
 ---
 
 (compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        (member_access_expression
+          (object_creation_expression
+            (identifier)
+            (argument_list
+              (argument
+                (integer_literal))))
+          (identifier))
+        (argument_list))))
   (class_declaration
     (identifier)
     (declaration_list
+      (field_declaration
+        (modifier)
+        (variable_declaration
+          (identifier)
+          (variable_declarator
+            (identifier)
+            (null_literal))))
       (constructor_declaration
         (modifier)
         (identifier)
