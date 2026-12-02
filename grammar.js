@@ -48,6 +48,11 @@ const decimalDigitSequence = /([0-9][0-9_]*[0-9]|[0-9])/;
 
 const stringEncoding = /(u|U)8/;
 
+const unionCaseType = 1;
+const unionCaseComma = 2;
+const unionCaseStates = [unionCaseType, unionCaseComma, unionCaseType | unionCaseComma];
+const unionCaseStateNames = ['', 'type', 'comma', 'either'];
+
 // oxlint-disable-next-line unicorn/prefer-module -- This package is CommonJS, so tree-sitter loads grammar.js as CommonJS.
 module.exports = grammar({
   name: 'c_sharp',
@@ -4510,56 +4515,76 @@ function conditionalList(element, directive, trailingComma = true) {
  * else arm preserves the incoming expectations alongside the states reached by explicit arms.
  */
 function unionCaseFragments() {
-  const type = 1;
-  const comma = 2;
-  const either = type | comma;
-  const states = [type, comma, either];
-  const stateNames = ['', 'type', 'comma', 'either'];
   /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
   const rules = {};
-  /** @param {number} start @param {number} end */
-  const fragment = (start, end) => '_union_' + stateNames[start] + '_to_' + stateNames[end];
-  for (const start of states) {
-    for (const end of states) {
-      /** @param {number} state */
-      const tail = (state) => (state === end ? optional(sym(fragment(state, end))) : sym(fragment(state, end)));
-      rules[fragment(start, end)] = ($) =>
-        choice(
-          ...(start & type ? [seq($.type, tail(comma))] : []),
-          ...(start & comma ? [seq(',', tail(type))] : []),
-          ...states.map((after) =>
-            seq(alias(sym('preproc_if' + fragment(start, after)), sym('preproc_if')), tail(after))
-          )
-        );
-      const suffix = fragment(start, end);
-      /** @param {number} state */
-      const branch = (state) => (state === start ? optional(sym(fragment(start, state))) : sym(fragment(start, state)));
-      /** @param {number} accumulated */
-      const alternatives = (accumulated) =>
-        choice(
-          alias(sym('preproc_elif' + suffix + '_' + accumulated), sym('preproc_elif')),
-          alias(sym('preproc_else' + suffix + '_' + accumulated), sym('preproc_else'))
-        );
-      /** @param {number} accumulated */
-      const arms = (accumulated) =>
-        choice(
-          ...states
-            .filter((state) => ((accumulated | state) & ~end) === 0)
-            .map((state) => {
-              const provided = accumulated | state;
-              const next = field('alternative', alternatives(provided));
-              return seq(branch(state), (provided | start) === end ? optional(next) : next);
-            })
-        );
-      rules['preproc_if' + suffix] = ($) => conditionalDirective('if', $, arms(0), preprocessor('endif'));
-      for (const accumulated of states.filter((state) => (state & ~end) === 0)) {
-        rules['preproc_elif' + suffix + '_' + accumulated] = ($) => conditionalDirective('elif', $, arms(accumulated));
-        rules['preproc_else' + suffix + '_' + accumulated] = () =>
-          seq(preprocessor('else'), choice(...states.filter((state) => (accumulated | state) === end).map(branch)));
-      }
+  for (const start of unionCaseStates) {
+    for (const end of unionCaseStates) {
+      Object.assign(rules, unionCaseFragment(start, end));
     }
   }
   return rules;
+}
+
+/**
+ * Rules that read union cases starting in the `start` expectation and ending in the `end` expectation.
+ *
+ * @param {number} start
+ * @param {number} end
+ */
+function unionCaseFragment(start, end) {
+  const suffix = unionFragmentName(start, end);
+  /** @param {number} state */
+  const tail = (state) =>
+    state === end ? optional(sym(unionFragmentName(state, end))) : sym(unionFragmentName(state, end));
+  /** @param {number} state */
+  const branch = (state) =>
+    state === start ? optional(sym(unionFragmentName(start, state))) : sym(unionFragmentName(start, state));
+  /** @param {number} accumulated */
+  const alternatives = (accumulated) =>
+    choice(
+      alias(sym('preproc_elif' + suffix + '_' + accumulated), sym('preproc_elif')),
+      alias(sym('preproc_else' + suffix + '_' + accumulated), sym('preproc_else'))
+    );
+  /** @param {number} accumulated */
+  const arms = (accumulated) =>
+    choice(
+      ...unionCaseStates
+        .filter((state) => ((accumulated | state) & ~end) === 0)
+        .map((state) => {
+          const provided = accumulated | state;
+          const next = field('alternative', alternatives(provided));
+          return seq(branch(state), (provided | start) === end ? optional(next) : next);
+        })
+    );
+  /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
+  const rules = {
+    [suffix]: ($) =>
+      choice(
+        ...(start & unionCaseType ? [seq($.type, tail(unionCaseComma))] : []),
+        ...(start & unionCaseComma ? [seq(',', tail(unionCaseType))] : []),
+        ...unionCaseStates.map((after) =>
+          seq(alias(sym('preproc_if' + unionFragmentName(start, after)), sym('preproc_if')), tail(after))
+        )
+      ),
+    ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, arms(0), preprocessor('endif')),
+  };
+  for (const accumulated of unionCaseStates.filter((state) => (state & ~end) === 0)) {
+    rules['preproc_elif' + suffix + '_' + accumulated] = ($) => conditionalDirective('elif', $, arms(accumulated));
+    rules['preproc_else' + suffix + '_' + accumulated] = () =>
+      seq(
+        preprocessor('else'),
+        choice(...unionCaseStates.filter((state) => (accumulated | state) === end).map(branch))
+      );
+  }
+  return rules;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ */
+function unionFragmentName(start, end) {
+  return '_union_' + unionCaseStateNames[start] + '_to_' + unionCaseStateNames[end];
 }
 
 /**
