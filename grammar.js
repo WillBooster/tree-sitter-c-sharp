@@ -112,22 +112,6 @@ module.exports = grammar({
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
     [$.modifier, $.destructor_declaration],
-    [sym('preproc_elif_in_union_comma_to_type'), sym('preproc_elif_in_union_comma_to_comma')],
-    [sym('preproc_elif_in_union_type_to_type'), sym('preproc_elif_in_union_type_to_comma')],
-    [sym('preproc_else_in_union_comma_to_type'), sym('preproc_else_in_union_comma_to_comma')],
-    [sym('preproc_elif_in_union_comma_to_type_required'), sym('preproc_elif_in_union_comma_to_comma')],
-    [sym('preproc_elif_in_union_comma_to_type'), sym('preproc_elif_in_union_comma_to_comma_required')],
-    [sym('preproc_else_in_union_type_to_type'), sym('preproc_else_in_union_type_to_comma')],
-    [sym('preproc_elif_in_union_type_to_type_required'), sym('preproc_elif_in_union_type_to_comma')],
-    [sym('preproc_elif_in_union_type_to_type'), sym('preproc_elif_in_union_type_to_comma_required')],
-    [sym('preproc_else_in_union_comma_to_type_required'), sym('preproc_else_in_union_comma_to_comma')],
-    [sym('preproc_else_in_union_comma_to_type'), sym('preproc_else_in_union_comma_to_comma_required')],
-    [sym('preproc_else_in_union_type_to_type_required'), sym('preproc_else_in_union_type_to_comma')],
-    [sym('preproc_else_in_union_type_to_type'), sym('preproc_else_in_union_type_to_comma_required')],
-    [sym('_union_comma_to_type'), sym('_union_comma_to_comma')],
-    [sym('_union_type_to_type'), sym('_union_type_to_comma')],
-    [sym('_union_comma_to_comma')],
-    [sym('_union_type_to_comma')],
     [
       sym('operator_declaration'),
       sym('_method_signature'),
@@ -728,7 +712,7 @@ module.exports = grammar({
 
     ...unionCaseFragments(),
 
-    union_case_list: ($) => seq('(', sym('_union_type_to_comma'), repeat($._base_list_trivia), ')'),
+    union_case_list: () => seq('(', choice(sym('_union_type_to_comma'), sym('_union_type_to_either')), ')'),
 
     _declaration_list_body: ($) =>
       choice(seq(field('body', $.declaration_list), sym('_optional_semi')), statementEnd()),
@@ -3859,55 +3843,57 @@ function conditionalList(element, directive, trailingComma = true) {
 }
 
 /**
- * A fragment tracks whether a type or comma is expected before and after it. A conditional can
- * supply either transition, but at least one branch must take the transition its caller selected.
+ * Conditional branches can leave the next case expecting either a type or a comma. An absent
+ * else arm preserves the incoming expectations alongside the states reached by explicit arms.
  */
 function unionCaseFragments() {
+  const type = 1;
+  const comma = 2;
+  const either = type | comma;
+  const states = [type, comma, either];
+  const stateNames = ['', 'type', 'comma', 'either'];
   /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
   const rules = {};
-  /** @type {[string, string][]} */
-  const transitions = [
-    ['type', 'comma'],
-    ['comma', 'type'],
-  ];
-  for (const [start, next] of transitions) {
-    const fragment = (/** @type {string} */ end) => sym('_union_' + start + '_to_' + end);
-    const empty = sym('_base_list_trivia');
-    for (const [end, otherEnd] of transitions) {
-      const prefix = '_in_union_' + start + '_to_' + end;
-      const required = fragment(end);
-      const other = fragment(otherEnd);
-      const tail = (/** @type {string} */ after) => {
-        const more = sym('_union_' + after + '_to_' + end);
-        return after === end ? optional(more) : more;
-      };
-      rules['_union_' + start + '_to_' + end] = ($) =>
-        seq(
-          repeat(empty),
-          choice(
-            seq(start === 'type' ? $.type : ',', tail(next)),
-            ...transitions.map(([after]) =>
-              seq(alias(sym('preproc_if_in_union_' + start + '_to_' + after), sym('preproc_if')), tail(after))
-            )
+  /** @param {number} start @param {number} end */
+  const fragment = (start, end) => '_union_' + stateNames[start] + '_to_' + stateNames[end];
+  for (const start of states) {
+    for (const end of states) {
+      /** @param {number} state */
+      const tail = (state) => (state === end ? optional(sym(fragment(state, end))) : sym(fragment(state, end)));
+      rules[fragment(start, end)] = ($) =>
+        choice(
+          ...(start & type ? [seq($.type, tail(comma))] : []),
+          ...(start & comma ? [seq(',', tail(type))] : []),
+          ...states.map((after) =>
+            seq(alias(sym('preproc_if' + fragment(start, after)), sym('preproc_if')), tail(after))
           )
         );
-      const branch = seq(required, repeat(empty));
-      const alternate = choice(seq(other, repeat(empty)), repeat(empty));
-      const any = choice(branch, alternate);
-      const alternatives = (/** @type {string} */ suffix) =>
-        field(
-          'alternative',
-          choice(
-            alias(sym('preproc_elif' + prefix + suffix), sym('preproc_elif')),
-            alias(sym('preproc_else' + prefix + suffix), sym('preproc_else'))
-          )
+      const suffix = fragment(start, end);
+      /** @param {number} state */
+      const branch = (state) => (state === start ? optional(sym(fragment(start, state))) : sym(fragment(start, state)));
+      /** @param {number} accumulated */
+      const alternatives = (accumulated) =>
+        choice(
+          alias(sym('preproc_elif' + suffix + '_' + accumulated), sym('preproc_elif')),
+          alias(sym('preproc_else' + suffix + '_' + accumulated), sym('preproc_else'))
         );
-      const withRequired = choice(seq(branch, optional(alternatives(''))), seq(alternate, alternatives('_required')));
-      rules['preproc_if' + prefix] = ($) => conditionalDirective('if', $, withRequired, preprocessor('endif'));
-      rules['preproc_elif' + prefix] = ($) => conditionalDirective('elif', $, any, optional(alternatives('')));
-      rules['preproc_elif' + prefix + '_required'] = ($) => conditionalDirective('elif', $, withRequired);
-      rules['preproc_else' + prefix] = () => seq(preprocessor('else'), any);
-      rules['preproc_else' + prefix + '_required'] = () => seq(preprocessor('else'), branch);
+      /** @param {number} accumulated */
+      const arms = (accumulated) =>
+        choice(
+          ...states
+            .filter((state) => ((accumulated | state) & ~end) === 0)
+            .map((state) => {
+              const provided = accumulated | state;
+              const next = field('alternative', alternatives(provided));
+              return seq(branch(state), (provided | start) === end ? optional(next) : next);
+            })
+        );
+      rules['preproc_if' + suffix] = ($) => conditionalDirective('if', $, arms(0), preprocessor('endif'));
+      for (const accumulated of states.filter((state) => (state & ~end) === 0)) {
+        rules['preproc_elif' + suffix + '_' + accumulated] = ($) => conditionalDirective('elif', $, arms(accumulated));
+        rules['preproc_else' + suffix + '_' + accumulated] = () =>
+          seq(preprocessor('else'), choice(...states.filter((state) => (accumulated | state) === end).map(branch)));
+      }
     }
   }
   return rules;
