@@ -53,6 +53,16 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if_in_if_alternative')],
+    [sym('preproc_else_in_top_level_if_alternative'), sym('preproc_else_in_if_alternative')],
+    [$._top_level_statement, $.statement],
+    [sym('preproc_elif_in_top_level_if_alternative'), sym('preproc_elif_in_if_alternative')],
+    [sym('preproc_if_in_top_level'), sym('preproc_if_in_statement')],
+    [sym('preproc_else_in_top_level'), sym('preproc_else_in_statement')],
+    [sym('preproc_elif_in_top_level'), sym('preproc_elif_in_statement')],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_top_level'), sym('preproc_if_in_statement')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_top_level'), sym('preproc_else_in_statement')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_top_level'), sym('preproc_elif_in_statement')],
     [$._type_parameter_name, $.identifier],
     [sym('preproc_if_in_empty_base'), sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
     [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement'), sym('preproc_else_in_initializer')],
@@ -608,7 +618,23 @@ module.exports = grammar({
         $.file_scoped_namespace_declaration
       ),
 
-    global_statement: ($) => prec(1, $._ordinary_statement),
+    global_statement: ($) => prec(1, $._top_level_statement),
+
+    _top_level_statement: ($) => choice($._ordinary_statement, alias($._top_level_if_with_directive, $.if_statement)),
+
+    _top_level_if_with_directive: ($) =>
+      prec.right(
+        seq(
+          $._if_statement_head,
+          repeat1(
+            seq(
+              sym('_if_alternative_directive'),
+              alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
+            )
+          ),
+          optional(seq('else', field('alternative', $.statement)))
+        )
+      ),
 
     extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), statementEnd()),
 
@@ -3060,12 +3086,22 @@ module.exports = grammar({
     ),
     ...preprocIf(
       '_in_top_level',
-      ($) => conditionalStatements($, choice($._top_level_item_no_statement, sym('_ordinary_statement'))),
+      ($) => conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement'))),
       0,
       false,
       true
     ),
     ...preprocIf('_in_statement', ($) => conditionalStatements($, $.statement), 0, false, true),
+    ...preprocIf(
+      '_in_top_level_if_alternative',
+      ($) =>
+        seq(
+          optional('else'),
+          conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement')))
+        ),
+      0,
+      false
+    ),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($, $.statement)), 0, false),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
