@@ -2954,14 +2954,7 @@ module.exports = grammar({
         alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
-    ...preprocIf(
-      '_in_expression',
-      ($) => choice($.expression, seq(branchError($), optional($.expression))),
-      -2,
-      false,
-      false,
-      'shared'
-    ),
+    ...preprocIf('_in_expression', ($) => $.expression, -2, false, false, 'shared'),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',

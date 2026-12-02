@@ -397,3 +397,31 @@ test('keeps branch terminators after a shared method arrow', () => {
     parser.delete();
   }
 });
+
+test('keeps ordinary branch diagnostics inside statements and argument lists', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`#if UNSUPPORTED
+#error Unsupported configuration
+#else
+int result = 1;
+#endif
+class C {
+  void M() {
+    F(
+#if UNSUPPORTED
+#error Unsupported configuration
+#else
+      1, 2
+#endif
+    );
+  }
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.descendantsOfType('preproc_error')).toHaveLength(2);
+    expect(tree.rootNode.descendantsOfType('argument')).toHaveLength(2);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
