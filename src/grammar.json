@@ -8148,6 +8148,13 @@
           "value": "preproc_if"
         },
         {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_base_list_trivia"
+          }
+        },
+        {
           "type": "SYMBOL",
           "name": "_indexer_body"
         }
@@ -27051,8 +27058,17 @@
                       {
                         "type": "REPEAT",
                         "content": {
-                          "type": "SYMBOL",
-                          "name": "_attribute_list"
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_nonempty_attribute_list"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          ]
                         }
                       },
                       {
@@ -27143,8 +27159,17 @@
                   {
                     "type": "REPEAT",
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_nonempty_attribute_list"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      ]
                     }
                   },
                   {
@@ -27217,8 +27242,17 @@
                       {
                         "type": "REPEAT",
                         "content": {
-                          "type": "SYMBOL",
-                          "name": "_attribute_list"
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_nonempty_attribute_list"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          ]
                         }
                       },
                       {
@@ -27269,8 +27303,17 @@
                   {
                     "type": "REPEAT1",
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_nonempty_attribute_list"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      ]
                     }
                   }
                 ]
@@ -27322,8 +27365,17 @@
                       {
                         "type": "REPEAT",
                         "content": {
-                          "type": "SYMBOL",
-                          "name": "_attribute_list"
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_nonempty_attribute_list"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          ]
                         }
                       },
                       {
@@ -27374,8 +27426,17 @@
                   {
                     "type": "REPEAT1",
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_nonempty_attribute_list"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      ]
                     }
                   }
                 ]
@@ -27444,8 +27505,17 @@
               {
                 "type": "REPEAT",
                 "content": {
-                  "type": "SYMBOL",
-                  "name": "_attribute_list"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_nonempty_attribute_list"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_base_list_trivia"
+                    }
+                  ]
                 }
               },
               {
@@ -27535,8 +27605,17 @@
                       {
                         "type": "REPEAT",
                         "content": {
-                          "type": "SYMBOL",
-                          "name": "_attribute_list"
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "_nonempty_attribute_list"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          ]
                         }
                       },
                       {
@@ -27627,8 +27706,17 @@
                   {
                     "type": "REPEAT",
                     "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_nonempty_attribute_list"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      ]
                     }
                   },
                   {
@@ -27693,21 +27781,14 @@
             "name": "_directive_newline"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "indexer_signature"
-              },
-              {
-                "type": "SEQ",
+                "type": "CHOICE",
                 "members": [
                   {
-                    "type": "REPEAT",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
-                    }
+                    "type": "SYMBOL",
+                    "name": "indexer_signature"
                   },
                   {
                     "type": "SEQ",
@@ -27716,54 +27797,73 @@
                         "type": "REPEAT",
                         "content": {
                           "type": "SYMBOL",
-                          "name": "modifier"
+                          "name": "_attribute_list"
                         }
                       },
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "CHOICE",
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            }
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SEQ",
                               "members": [
                                 {
-                                  "type": "ALIAS",
-                                  "content": {
-                                    "type": "SYMBOL",
-                                    "name": "preproc_if_in_indexer_modifiers"
-                                  },
-                                  "named": true,
-                                  "value": "preproc_if"
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "preproc_if_in_indexer_modifiers"
+                                      },
+                                      "named": true,
+                                      "value": "preproc_if"
+                                    },
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_base_list_trivia"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "type": "SYMBOL",
-                                  "name": "_base_list_trivia"
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "modifier"
+                                  }
                                 }
                               ]
-                            },
-                            {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "modifier"
-                              }
                             }
-                          ]
-                        }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_indexer_signature"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
                       }
                     ]
-                  },
-                  {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "preproc_if_in_indexer_signature"
-                    },
-                    "named": true,
-                    "value": "preproc_if"
                   }
                 ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           },
@@ -27830,21 +27930,14 @@
             "value": "#else"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "indexer_signature"
-              },
-              {
-                "type": "SEQ",
+                "type": "CHOICE",
                 "members": [
                   {
-                    "type": "REPEAT",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
-                    }
+                    "type": "SYMBOL",
+                    "name": "indexer_signature"
                   },
                   {
                     "type": "SEQ",
@@ -27853,54 +27946,73 @@
                         "type": "REPEAT",
                         "content": {
                           "type": "SYMBOL",
-                          "name": "modifier"
+                          "name": "_attribute_list"
                         }
                       },
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "CHOICE",
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            }
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SEQ",
                               "members": [
                                 {
-                                  "type": "ALIAS",
-                                  "content": {
-                                    "type": "SYMBOL",
-                                    "name": "preproc_if_in_indexer_modifiers"
-                                  },
-                                  "named": true,
-                                  "value": "preproc_if"
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "preproc_if_in_indexer_modifiers"
+                                      },
+                                      "named": true,
+                                      "value": "preproc_if"
+                                    },
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_base_list_trivia"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "type": "SYMBOL",
-                                  "name": "_base_list_trivia"
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "modifier"
+                                  }
                                 }
                               ]
-                            },
-                            {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "modifier"
-                              }
                             }
-                          ]
-                        }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_indexer_signature"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
                       }
                     ]
-                  },
-                  {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "preproc_if_in_indexer_signature"
-                    },
-                    "named": true,
-                    "value": "preproc_if"
                   }
                 ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           }
@@ -27935,21 +28047,14 @@
             "name": "_directive_newline"
           },
           {
-            "type": "CHOICE",
+            "type": "SEQ",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "indexer_signature"
-              },
-              {
-                "type": "SEQ",
+                "type": "CHOICE",
                 "members": [
                   {
-                    "type": "REPEAT",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_attribute_list"
-                    }
+                    "type": "SYMBOL",
+                    "name": "indexer_signature"
                   },
                   {
                     "type": "SEQ",
@@ -27958,54 +28063,73 @@
                         "type": "REPEAT",
                         "content": {
                           "type": "SYMBOL",
-                          "name": "modifier"
+                          "name": "_attribute_list"
                         }
                       },
                       {
-                        "type": "REPEAT",
-                        "content": {
-                          "type": "SEQ",
-                          "members": [
-                            {
-                              "type": "CHOICE",
+                        "type": "SEQ",
+                        "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            }
+                          },
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SEQ",
                               "members": [
                                 {
-                                  "type": "ALIAS",
-                                  "content": {
-                                    "type": "SYMBOL",
-                                    "name": "preproc_if_in_indexer_modifiers"
-                                  },
-                                  "named": true,
-                                  "value": "preproc_if"
+                                  "type": "CHOICE",
+                                  "members": [
+                                    {
+                                      "type": "ALIAS",
+                                      "content": {
+                                        "type": "SYMBOL",
+                                        "name": "preproc_if_in_indexer_modifiers"
+                                      },
+                                      "named": true,
+                                      "value": "preproc_if"
+                                    },
+                                    {
+                                      "type": "SYMBOL",
+                                      "name": "_base_list_trivia"
+                                    }
+                                  ]
                                 },
                                 {
-                                  "type": "SYMBOL",
-                                  "name": "_base_list_trivia"
+                                  "type": "REPEAT",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "modifier"
+                                  }
                                 }
                               ]
-                            },
-                            {
-                              "type": "REPEAT",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "modifier"
-                              }
                             }
-                          ]
-                        }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_indexer_signature"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
                       }
                     ]
-                  },
-                  {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "preproc_if_in_indexer_signature"
-                    },
-                    "named": true,
-                    "value": "preproc_if"
                   }
                 ]
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
               }
             ]
           },
@@ -44059,6 +44183,124 @@
     [
       "_collection_prefix",
       "preproc_else_in_expression"
+    ],
+    [
+      "_attribute_list",
+      "preproc_if_in_indexer_modifiers"
+    ],
+    [
+      "_attribute_list",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_attribute_list",
+      "preproc_else_in_indexer_modifiers_with_content"
+    ],
+    [
+      "_attribute_list",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_empty_base",
+      "preproc_else_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_empty_base",
+      "preproc_else_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_empty_base"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_empty_base"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_empty_base",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_empty_base"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_empty_base",
+      "preproc_else_in_attribute_list_with_content"
     ],
     [
       "_collection_access_receiver",
