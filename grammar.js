@@ -632,8 +632,11 @@ module.exports = grammar({
         alias($._top_level_while, $.while_statement)
       ),
 
+    _top_level_embedded_body: ($) =>
+      choice($._top_level_directive_statement, alias(sym('preproc_if_in_top_level_embedded'), sym('preproc_if'))),
+
     _top_level_if_with_directive: ($) => {
-      const nested = $._top_level_directive_statement;
+      const nested = $._top_level_embedded_body;
       const directive = seq(
         sym('_if_alternative_directive'),
         alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
@@ -1699,11 +1702,11 @@ module.exports = grammar({
 
     _fixed_statement_head: ($) => seq('fixed', '(', $.variable_declaration, ')'),
 
-    _top_level_fixed: ($) => seq($._fixed_statement_head, $._top_level_directive_statement),
+    _top_level_fixed: ($) => seq($._fixed_statement_head, $._top_level_embedded_body),
 
     for_statement: ($) => seq('for', $._for_statement_conditions, field('body', $.statement)),
 
-    _top_level_for: ($) => seq('for', $._for_statement_conditions, field('body', $._top_level_directive_statement)),
+    _top_level_for: ($) => seq('for', $._for_statement_conditions, field('body', $._top_level_embedded_body)),
 
     _for_statement_conditions: ($) =>
       seq(
@@ -1725,7 +1728,7 @@ module.exports = grammar({
 
     _lock_statement_head: ($) => seq('lock', '(', $.expression, ')'),
 
-    _top_level_lock: ($) => seq($._lock_statement_head, $._top_level_directive_statement),
+    _top_level_lock: ($) => seq($._lock_statement_head, $._top_level_embedded_body),
 
     yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), statementEnd()),
 
@@ -1778,11 +1781,11 @@ module.exports = grammar({
         ')'
       ),
 
-    _top_level_using: ($) => seq($._using_statement_head, field('body', $._top_level_directive_statement)),
+    _top_level_using: ($) => seq($._using_statement_head, field('body', $._top_level_embedded_body)),
 
     foreach_statement: ($) => seq($._foreach_statement_initializer, field('body', $.statement)),
 
-    _top_level_foreach: ($) => seq($._foreach_statement_initializer, field('body', $._top_level_directive_statement)),
+    _top_level_foreach: ($) => seq($._foreach_statement_initializer, field('body', $._top_level_embedded_body)),
 
     _foreach_statement_initializer: ($) =>
       seq(
@@ -1804,7 +1807,7 @@ module.exports = grammar({
 
     _labeled_statement_head: ($) => seq($.identifier, ':'),
 
-    _top_level_labeled: ($) => seq($._labeled_statement_head, $._top_level_directive_statement),
+    _top_level_labeled: ($) => seq($._labeled_statement_head, $._top_level_embedded_body),
 
     if_statement: ($) =>
       prec.right(
@@ -1830,7 +1833,7 @@ module.exports = grammar({
 
     while_statement: ($) => seq('while', $._parenthesized_condition, field('body', $.statement)),
 
-    _top_level_while: ($) => seq('while', $._parenthesized_condition, field('body', $._top_level_directive_statement)),
+    _top_level_while: ($) => seq('while', $._parenthesized_condition, field('body', $._top_level_embedded_body)),
 
     local_declaration_statement: ($) =>
       seq(
@@ -3142,6 +3145,13 @@ module.exports = grammar({
       0,
       false,
       true
+    ),
+    ...preprocIf(
+      '_in_top_level_embedded',
+      ($) =>
+        seq($.statement, conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement')))),
+      1,
+      false
     ),
     ...preprocIf('_in_statement', ($) => conditionalStatements($, $.statement), 0, false, true),
     ...preprocIf(
