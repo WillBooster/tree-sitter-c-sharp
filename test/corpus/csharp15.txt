@@ -409,11 +409,13 @@ var d = [
           (collection_expression
             (preproc_if
               (identifier)
-              (preproc_if
-                (identifier)
-                (identifier)
-                (preproc_else
-                  (identifier))))
+              (collection_element
+                (expression_element
+                  (preproc_if
+                    (identifier)
+                    (identifier)
+                    (preproc_else
+                      (identifier))))))
             (collection_element
               (expression_element
                 (identifier))))))))
@@ -424,12 +426,14 @@ var d = [
         (variable_declarator
           (identifier)
           (collection_expression
-            (preproc_if
-              (identifier)
-              (preproc_if
-                (identifier)
-                (integer_literal))
-              (preproc_else)))))))
+            (collection_element
+              (expression_element
+                (preproc_if
+                  (identifier)
+                  (preproc_if
+                    (identifier)
+                    (integer_literal))
+                  (preproc_else)))))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -456,14 +460,100 @@ var d = [
         (variable_declarator
           (identifier)
           (collection_expression
-            (preproc_if
-              (identifier)
-              (integer_literal)
-              (preproc_else
-                (integer_literal)))
+            (collection_element
+              (expression_element
+                (preproc_if
+                  (identifier)
+                  (integer_literal)
+                  (preproc_else
+                    (integer_literal)))))
             (preproc_if
               (identifier)
               (preproc_else
                 (collection_element
                   (expression_element
                     (integer_literal)))))))))))
+
+================================================================================
+Value groups in every arm of a collection group
+================================================================================
+
+var a = [
+#if A
+#if B
+    x
+#else
+    y
+#endif
+    ,
+#else
+#if B
+    x
+#else
+    y
+#endif
+    ,
+#endif
+    z];
+var b = [
+#if A
+    0,
+#else
+#if B
+    1
+#else
+    2
+#endif
+#endif
+];
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (collection_element
+                (expression_element
+                  (preproc_if
+                    (identifier)
+                    (identifier)
+                    (preproc_else
+                      (identifier)))))
+              (preproc_else
+                (collection_element
+                  (expression_element
+                    (preproc_if
+                      (identifier)
+                      (identifier)
+                      (preproc_else
+                        (identifier)))))))
+            (collection_element
+              (expression_element
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (collection_element
+                (expression_element
+                  (integer_literal)))
+              (preproc_else
+                (collection_element
+                  (expression_element
+                    (preproc_if
+                      (identifier)
+                      (integer_literal)
+                      (preproc_else
+                        (integer_literal)))))))))))))

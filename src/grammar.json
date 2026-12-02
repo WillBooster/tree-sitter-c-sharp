@@ -24174,6 +24174,15 @@
           {
             "type": "SYMBOL",
             "name": "_continued_collection_operand"
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "preproc_if_in_collection_operand"
+            },
+            "named": true,
+            "value": "preproc_if"
           }
         ]
       }

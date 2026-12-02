@@ -3472,7 +3472,15 @@ module.exports = grammar({
 
     _nonexpression_collection_element: ($) => choice($.spread_element, $.with_element),
 
-    expression_element: ($) => prec(1, choice($.expression, $._continued_collection_operand)),
+    expression_element: ($) =>
+      prec(
+        1,
+        choice(
+          $.expression,
+          $._continued_collection_operand,
+          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if'))
+        )
+      ),
 
     _continued_collection_operand: ($) =>
       choice(
