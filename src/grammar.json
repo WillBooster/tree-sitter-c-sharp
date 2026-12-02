@@ -23897,6 +23897,22 @@
       ]
     },
     "_collection_final": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_collection_value"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_base_list_trivia"
+          }
+        }
+      ]
+    },
+    "_collection_value": {
       "type": "CHOICE",
       "members": [
         {
@@ -23983,13 +23999,22 @@
         {
           "type": "REPEAT",
           "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "preproc_if_after_collection_value"
-            },
-            "named": true,
-            "value": "preproc_if"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_base_list_trivia"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "preproc_if_after_collection_value"
+                },
+                "named": true,
+                "value": "preproc_if"
+              }
+            ]
           }
         }
       ]
@@ -27097,7 +27122,7 @@
     },
     "preproc_if_in_indexer_modifiers": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -27293,7 +27318,7 @@
     },
     "preproc_else_in_indexer_modifiers": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -27404,7 +27429,7 @@
     },
     "preproc_elif_in_indexer_modifiers": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -27562,7 +27587,7 @@
     },
     "preproc_else_in_indexer_modifiers_with_content": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -27644,7 +27669,7 @@
     },
     "preproc_elif_in_indexer_modifiers_with_content": {
       "type": "PREC",
-      "value": -1,
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -38246,6 +38271,13 @@
                         "type": "SEQ",
                         "members": [
                           {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
+                          {
                             "type": "STRING",
                             "value": ","
                           },
@@ -38391,6 +38423,13 @@
                         "type": "SEQ",
                         "members": [
                           {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
+                          {
                             "type": "STRING",
                             "value": ","
                           },
@@ -38474,6 +38513,13 @@
                       {
                         "type": "SEQ",
                         "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
                           {
                             "type": "STRING",
                             "value": ","
@@ -38576,6 +38622,13 @@
                 "type": "SEQ",
                 "members": [
                   {
+                    "type": "REPEAT",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_base_list_trivia"
+                    }
+                  },
+                  {
                     "type": "STRING",
                     "value": ","
                   },
@@ -38645,6 +38698,13 @@
                       {
                         "type": "SEQ",
                         "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
                           {
                             "type": "STRING",
                             "value": ","
@@ -39342,6 +39402,13 @@
                         "type": "SEQ",
                         "members": [
                           {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
+                          {
                             "type": "STRING",
                             "value": ","
                           },
@@ -39483,6 +39550,13 @@
                         "type": "SEQ",
                         "members": [
                           {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
+                          {
                             "type": "STRING",
                             "value": ","
                           },
@@ -39562,6 +39636,13 @@
                       {
                         "type": "SEQ",
                         "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
                           {
                             "type": "STRING",
                             "value": ","
@@ -39660,6 +39741,13 @@
                 "type": "SEQ",
                 "members": [
                   {
+                    "type": "REPEAT",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_base_list_trivia"
+                    }
+                  },
+                  {
                     "type": "STRING",
                     "value": ","
                   },
@@ -39725,6 +39813,13 @@
                       {
                         "type": "SEQ",
                         "members": [
+                          {
+                            "type": "REPEAT",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_base_list_trivia"
+                            }
+                          },
                           {
                             "type": "STRING",
                             "value": ","
@@ -45431,19 +45526,9 @@
       "preproc_if_in_separated_collection"
     ],
     [
-      "_collection_final",
-      "preproc_if_after_collection_separator"
-    ],
-    [
       "_lambda_expression_init",
       "_typed_lambda_expression_init",
       "preproc_else_after_collection_separator"
-    ],
-    [
-      "_collection_final",
-      "preproc_if_in_collection",
-      "preproc_if_after_collection_separator",
-      "preproc_if_in_separated_collection"
     ],
     [
       "preproc_if_in_collection",
@@ -45459,6 +45544,133 @@
       "preproc_elif_in_collection",
       "preproc_elif_after_collection_separator_with_content",
       "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_selected_collection_separator",
+      "_collection_value"
+    ],
+    [
+      "_collection_value",
+      "_collection_prefix"
+    ],
+    [
+      "_collection_value",
+      "preproc_if_in_collection",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "preproc_if_after_collection_separator"
+    ],
+    [
+      "_collection_value",
+      "preproc_else_in_separated_collection",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_collection_prefix",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_class_declaration_initializer",
+      "_struct_declaration_initializer",
+      "_enum_declaration_initializer",
+      "_interface_declaration_initializer",
+      "_delegate_declaration_initializer",
+      "_record_declaration_initializer",
+      "union_declaration",
+      "operator_declaration",
+      "conversion_operator_declaration",
+      "field_declaration",
+      "_constructor_declaration_initializer",
+      "_method_signature",
+      "event_declaration",
+      "event_field_declaration",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_else_in_indexer_modifiers_with_content"
+    ],
+    [
+      "_collection_value",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "preproc_if_in_collection"
+    ],
+    [
+      "_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection"
+    ],
+    [
+      "_collection_value",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "preproc_if_in_collection",
+      "preproc_if_after_collection_separator",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_class_declaration_initializer",
+      "_struct_declaration_initializer",
+      "_enum_declaration_initializer",
+      "_interface_declaration_initializer",
+      "_delegate_declaration_initializer",
+      "_record_declaration_initializer",
+      "union_declaration",
+      "operator_declaration",
+      "conversion_operator_declaration",
+      "field_declaration",
+      "_constructor_declaration_initializer",
+      "_method_signature",
+      "event_declaration",
+      "event_field_declaration",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_elif_in_indexer_modifiers_with_content"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_elif_in_indexer_modifiers_with_content"
+    ],
+    [
+      "_collection_value",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "operator_declaration",
+      "_method_signature",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_elif_in_indexer_modifiers_with_content"
+    ],
+    [
+      "operator_declaration",
+      "_method_signature",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature"
     ],
     [
       "_collection_access_receiver",
@@ -45969,18 +46181,6 @@
       "preproc_if_in_indexer_signature"
     ],
     [
-      "_collection_final",
-      "preproc_else_in_separated_collection"
-    ],
-    [
-      "_collection_final",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_final",
-      "preproc_if_in_collection"
-    ],
-    [
       "conditional_indexer_declaration",
       "_indexer_signature",
       "preproc_if_in_indexer_modifiers",
@@ -45991,21 +46191,7 @@
       "preproc_else_in_separated_collection"
     ],
     [
-      "_collection_final",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_collection_final",
-      "preproc_else_in_separated_collection",
-      "_preproc_else_before_collection_element"
-    ],
-    [
       "_collection_prefix",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_final",
-      "preproc_if_in_collection",
       "preproc_if_in_separated_collection"
     ],
     [
