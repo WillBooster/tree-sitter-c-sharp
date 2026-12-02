@@ -24,6 +24,12 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
             (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?' || next == '*'))
             return QUESTION_MISMATCHED;
         if ((next == '(' || next == '<') && valid_symbols[RECORD_CONSTRUCTOR]) {
+            if (next == '<') {
+                RankTypeRead read = {0};
+                advance(lexer);
+                if (rank_read_as_arguments(lexer, '>', &read) && question_skip_separators(lexer) == '.')
+                    return QUESTION_MISMATCHED;
+            }
             lexer->result_symbol = RECORD_CONSTRUCTOR;
             return QUESTION_MATCHED;
         }
