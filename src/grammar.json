@@ -23947,42 +23947,6 @@
         {
           "type": "SYMBOL",
           "name": "_selected_collection_value"
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "_selected_collection_separator"
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "collection_element"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "preproc_if_in_collection_operand"
-                  },
-                  "named": true,
-                  "value": "preproc_if"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "preproc_if_in_selected_collection_element"
-                  },
-                  "named": true,
-                  "value": "preproc_if"
-                }
-              ]
-            }
-          ]
         }
       ]
     },
@@ -23992,6 +23956,10 @@
         {
           "type": "CHOICE",
           "members": [
+            {
+              "type": "SYMBOL",
+              "name": "collection_element"
+            },
             {
               "type": "ALIAS",
               "content": {
@@ -24009,6 +23977,42 @@
               },
               "named": true,
               "value": "preproc_if"
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_selected_collection_separator"
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "collection_element"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_if_in_collection_operand"
+                      },
+                      "named": true,
+                      "value": "preproc_if"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_if_in_selected_collection_element"
+                      },
+                      "named": true,
+                      "value": "preproc_if"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -46103,57 +46107,15 @@
       "preproc_else_in_attribute_list_with_content"
     ],
     [
-      "_accessor_list_item",
-      "accessor_declaration"
-    ],
-    [
-      "_indexer_signature",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "_indexer_signature",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_empty_base"
-    ],
-    [
       "extension_body",
       "conditional_indexer_declaration",
       "_indexer_signature"
-    ],
-    [
-      "_attribute_list",
-      "accessor_declaration",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "_accessor_list_item",
-      "accessor_declaration",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "accessor_declaration",
-      "preproc_else_in_attribute_list_with_content"
     ],
     [
       "_accessor_list_item",
       "accessor_declaration",
       "preproc_else_in_empty_base",
       "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "accessor_declaration",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "_attribute_list",
-      "accessor_declaration"
-    ],
-    [
-      "_attribute_list",
-      "preproc_elif_in_attribute_list_with_content"
     ],
     [
       "conditional_indexer_declaration",
@@ -46161,18 +46123,6 @@
       "preproc_if_in_indexer_signature",
       "preproc_if_in_method_signature",
       "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_else_in_empty_base",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "_attribute_list",
-      "_accessor_list_item",
-      "accessor_declaration",
       "preproc_if_in_attribute_list"
     ],
     [
@@ -46189,11 +46139,6 @@
       "_accessor_list_item",
       "accessor_declaration",
       "preproc_else_in_accessors_with_content"
-    ],
-    [
-      "_attribute_list",
-      "_accessor_list_item",
-      "accessor_declaration"
     ],
     [
       "_accessor_list_item",
@@ -46372,11 +46317,6 @@
       "preproc_if_in_separated_collection"
     ],
     [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "preproc_else_after_collection_separator"
-    ],
-    [
       "preproc_if_in_collection",
       "preproc_if_after_collection_separator",
       "preproc_if_in_separated_collection"
@@ -46397,32 +46337,8 @@
     ],
     [
       "_collection_value",
-      "_collection_prefix"
-    ],
-    [
-      "_collection_value",
       "preproc_if_in_collection",
       "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_collection",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "preproc_if_after_collection_separator"
-    ],
-    [
-      "_collection_value",
-      "preproc_else_in_separated_collection",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "_preproc_else_before_collection_element"
     ],
     [
       "_class_declaration_initializer",
@@ -46450,26 +46366,6 @@
     ],
     [
       "_collection_value",
-      "preproc_if_in_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_collection"
-    ],
-    [
-      "_collection_value",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "preproc_if_in_collection",
-      "preproc_if_after_collection_separator",
       "preproc_if_in_separated_collection"
     ],
     [
@@ -46498,10 +46394,6 @@
       "preproc_elif_in_indexer_modifiers_with_content"
     ],
     [
-      "_collection_value",
-      "preproc_else_in_separated_collection"
-    ],
-    [
       "operator_declaration",
       "_method_signature",
       "conditional_indexer_declaration",
@@ -46522,36 +46414,10 @@
       "_selected_collection_separator"
     ],
     [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_selected_collection_element"
-    ],
-    [
       "_lambda_expression_init",
       "_typed_lambda_expression_init",
       "_collection_prefix",
       "preproc_else_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_else_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_else_after_collection_separator_with_content"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_collection",
-      "preproc_if_in_selected_collection_element",
-      "preproc_if_in_separated_collection"
     ],
     [
       "collection_element",
@@ -46563,24 +46429,8 @@
       "preproc_if_in_separated_collection"
     ],
     [
-      "_collection_value",
-      "preproc_else_in_collection",
-      "preproc_else_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
       "preproc_else_in_collection",
       "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "preproc_else_in_collection",
-      "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_selected_collection_element_with_content"
     ],
     [
       "_lambda_expression_init",
@@ -46590,28 +46440,7 @@
     ],
     [
       "_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_elif_after_collection_separator_with_content"
-    ],
-    [
-      "_collection_value",
       "preproc_else_in_collection"
-    ],
-    [
-      "_collection_value",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_separated_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_selected_collection_element_with_content",
-      "preproc_elif_in_separated_collection"
     ],
     [
       "preproc_elif_in_collection",
@@ -46622,36 +46451,8 @@
       "preproc_else_in_selected_collection_element"
     ],
     [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_else_in_collection",
-      "preproc_else_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_else_in_collection",
-      "preproc_else_after_collection_separator_with_content",
-      "preproc_else_in_separated_collection"
-    ],
-    [
       "preproc_elif_in_collection",
       "preproc_elif_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_elif_in_collection"
-    ],
-    [
-      "_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_selected_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_elif_in_collection",
-      "preproc_elif_after_collection_separator_with_content",
-      "preproc_elif_in_separated_collection"
     ],
     [
       "_lambda_expression_init",
@@ -46674,8 +46475,264 @@
       "preproc_else_in_attribute_list_with_content"
     ],
     [
-      "_collection_access_receiver",
-      "_collection_conditional_receiver"
+      "_collection_value",
+      "_selected_collection_value"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_in_collection",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_after_collection_separator"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_selected_collection_element"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "preproc_if_in_empty_base",
+      "preproc_if_after_collection_value"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_separated_collection",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_after_collection_separator_with_content"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_selected_collection_element_with_content"
+    ],
+    [
+      "_selected_collection_value",
+      "preproc_if_in_selected_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_in_collection"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "preproc_else_in_empty_base",
+      "preproc_else_after_collection_value_with_content"
+    ],
+    [
+      "_selected_collection_value",
+      "preproc_else_in_selected_collection_element_with_content"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_selected_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_collection",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_collection"
+    ],
+    [
+      "_selected_collection_value",
+      "preproc_else_in_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_in_collection",
+      "preproc_if_after_collection_separator",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection",
+      "preproc_if_in_selected_collection_element",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_after_collection_separator_with_content"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_selected_collection_element_with_content"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_expression",
+      "preproc_if_after_collection_value",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_expression",
+      "preproc_if_after_collection_value",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_separator_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_collection",
+      "preproc_else_in_selected_collection_element_with_content"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_selected_collection_element"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "preproc_else_in_empty_base",
+      "preproc_else_in_expression_with_content",
+      "preproc_else_after_collection_value_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_expression",
+      "preproc_if_after_collection_value",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_in_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_separator_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_selected_collection_element_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_collection",
+      "preproc_else_in_selected_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_selected_collection_element"
     ],
     [
       "_continued_collection_operand",
@@ -47127,29 +47184,6 @@
     ],
     [
       "preproc_if_in_empty_base",
-      "preproc_if"
-    ],
-    [
-      "preproc_else_in_empty_base",
-      "preproc_else"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_empty_base"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_else_in_empty_base"
-    ],
-    [
-      "preproc_elif_in_empty_base",
-      "preproc_elif"
-    ],
-    [
-      "preproc_if_in_empty_base",
       "preproc_if_in_extension"
     ],
     [
@@ -47207,11 +47241,6 @@
       "_preproc_elif_before_collection_element"
     ],
     [
-      "preproc_else_in_separated_collection",
-      "preproc_else_in_collection_operand",
-      "_preproc_else_before_collection_element"
-    ],
-    [
       "collection_element",
       "preproc_elif_in_separated_collection"
     ],
@@ -47222,11 +47251,6 @@
     [
       "preproc_elif_in_collection",
       "preproc_elif_in_separated_collection"
-    ],
-    [
-      "preproc_if_in_collection",
-      "preproc_if_in_separated_collection",
-      "preproc_if_in_collection_operand"
     ],
     [
       "preproc_else_in_collection",
