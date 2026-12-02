@@ -452,3 +452,31 @@ test('reports non-Boolean literals in conditional method bodies', () => {
     parser.delete();
   }
 });
+
+test('keeps a ternary operand after an error-only directive arm', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  int M(bool active) {
+    int result = active ? 0 :
+#if UNSUPPORTED
+#error Unsupported configuration
+#elif DEBUG
+      1
+#else
+      2
+#endif
+      ;
+    return result;
+  }
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const ternary = tree.rootNode.descendantsOfType('conditional_expression')[0];
+    const operand = ternary?.childForFieldName('alternative');
+    expect(operand?.type).toBe('preproc_if');
+    expect(operand?.descendantsOfType('integer_literal').map((node) => node.text)).toEqual(['1', '2']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

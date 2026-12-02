@@ -11,7 +11,8 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | 'preproc_error' | '_preproc_branch_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_conditional_trivia' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
+/** @typedef {'ordinary' | 'required' | 'shared' | 'checked-endpoints'} ConditionalDirectiveMode */
+/** @typedef {'_preproc_expression' | 'preproc_error' | '_preproc_branch_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_conditional_expression_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_conditional_trivia' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -306,6 +307,7 @@ module.exports = grammar({
         sym(`preproc_${directive}_in_${context}`),
       ])
     ),
+    [sym('preproc_if_in_trivia'), sym('preproc_if_in_expression_trivia')],
     [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_local_function_body')],
     [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_method_body')],
     [sym('preproc_else_in_method_constraints'), sym('preproc_else_in_local_function_body')],
@@ -2159,7 +2161,9 @@ module.exports = grammar({
     select_clause: ($) => seq('select', $.expression),
 
     conditional_expression: ($) =>
-      conditionalExpression($, seq(repeat($._conditional_trivia), field('alternative', $.expression))),
+      conditionalExpression($, seq(repeat($._conditional_expression_trivia), field('alternative', $.expression))),
+
+    _conditional_expression_trivia: () => alias(sym('preproc_if_in_expression_trivia'), sym('preproc_if')),
 
     conditional_access_expression: ($) =>
       choice(
@@ -2955,6 +2959,7 @@ module.exports = grammar({
         alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
       ),
     ...preprocIf('_in_expression', ($) => $.expression, -2, false, false, 'shared'),
+    ...preprocIf('_in_expression_trivia', ($) => $._conditional_expression_trivia, 0, true, false, 'checked-endpoints'),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
       '_in_object_initializer',
@@ -3394,7 +3399,7 @@ function branchError($) {
  *
  * @param {boolean} required
  *
- * @param {'ordinary' | 'required' | 'shared'} lineMode
+ * @param {ConditionalDirectiveMode} lineMode
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
 function preprocIf(suffix, content, precedence = 0, rep = true, required = false, lineMode = 'ordinary') {
@@ -3419,7 +3424,7 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
 
   /**
    * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
-   * @param {'ordinary' | 'required' | 'shared'} mode
+   * @param {ConditionalDirectiveMode} mode
    */
   function ifDirective($, mode) {
     return conditionalDirectiveFrom(
@@ -3465,21 +3470,23 @@ function conditionalAlternative(alternative, branchEnd) {
   return branchEnd ? choice(field('alternative', alternative), branchEnd) : field('alternative', optional(alternative));
 }
 
-/** @param {'ordinary' | 'required' | 'shared'} lineMode */
+/** @param {ConditionalDirectiveMode} lineMode */
 function conditionalBranchEnd(lineMode) {
   return lineMode === 'required' ? sym('_preprocessor_branch_end') : undefined;
 }
 
 /**
  * @param {'if' | 'elif' | 'else' | 'endif'} command
- * @param {'ordinary' | 'required' | 'shared'} lineMode
+ * @param {ConditionalDirectiveMode} lineMode
  */
 function conditionalPreprocessor(command, lineMode) {
   const ordinary = preprocessor(command);
   if (lineMode === 'ordinary') return ordinary;
   const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
   if (lineMode === 'shared') return command === 'if' || command === 'endif' ? anchored : ordinary;
-  return command === 'if' ? choice(anchored, sym('_preprocessor_line_context_if')) : anchored;
+  if (command === 'if') return choice(anchored, sym('_preprocessor_line_context_if'));
+  if (lineMode === 'checked-endpoints' && command !== 'endif') return ordinary;
+  return anchored;
 }
 
 /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_trivia'>} $ */
