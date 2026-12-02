@@ -2928,8 +2928,14 @@ module.exports = grammar({
     _collection_final: ($) =>
       choice(
         $.collection_element,
-        seq(optional($.collection_element), alias(sym('preproc_if_in_collection'), sym('preproc_if'))),
-        alias(sym('preproc_if_in_collection_operand'), sym('preproc_if'))
+        seq($.collection_element, alias(sym('preproc_if_in_collection'), sym('preproc_if'))),
+        seq(
+          choice(
+            alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+            alias(sym('preproc_if_in_collection'), sym('preproc_if'))
+          ),
+          repeat(alias(sym('preproc_if_after_collection_value'), sym('preproc_if')))
+        )
       ),
 
     _collection_prefix: ($) =>
@@ -3306,6 +3312,12 @@ module.exports = grammar({
       '_in_collection',
       ($) => $.collection_element,
       ($) => alias($._nonexpression_collection_element, $.collection_element)
+    ),
+    ...preprocIfWithContent('_after_collection_value', ($) =>
+      choice(
+        seq(',', repeat($._collection_prefix), optional(sym('_collection_final'))),
+        alias(sym('preproc_if_after_collection_value'), sym('preproc_if'))
+      )
     ),
     preproc_if_in_separated_collection: ($) =>
       conditionalDirective('if', $, collectionDirectiveBranches($, true), preprocessor('endif')),
