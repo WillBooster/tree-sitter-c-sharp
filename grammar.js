@@ -524,6 +524,10 @@ module.exports = grammar({
     global: () => ['const'],
     typeParameter: ($) => [
       $.predefined_type,
+      '__arglist',
+      '__makeref',
+      '__reftype',
+      '__refvalue',
       'abstract',
       'as',
       'base',
@@ -3141,7 +3145,7 @@ module.exports = grammar({
     _preproc_expression: ($) =>
       choice(
         $.identifier,
-        alias(choice('as', 'const', 'is'), $.identifier),
+        alias(choice('__arglist', 'as', 'const', 'is'), $.identifier),
         $.boolean_literal,
         $.integer_literal,
         $.character_literal,

@@ -32824,6 +32824,10 @@
             "members": [
               {
                 "type": "STRING",
+                "value": "__arglist"
+              },
+              {
+                "type": "STRING",
                 "value": "as"
               },
               {
@@ -35907,6 +35911,22 @@
       {
         "type": "SYMBOL",
         "name": "predefined_type"
+      },
+      {
+        "type": "STRING",
+        "value": "__arglist"
+      },
+      {
+        "type": "STRING",
+        "value": "__makeref"
+      },
+      {
+        "type": "STRING",
+        "value": "__reftype"
+      },
+      {
+        "type": "STRING",
+        "value": "__refvalue"
       },
       {
         "type": "STRING",
