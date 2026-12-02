@@ -66,6 +66,7 @@ enum TokenType {
     CASE_GUARD_WHEN,
     AWAIT_IDENTIFIER,
     RECORD_KEYWORD,
+    RECORD_CONSTRUCTOR,
     CREATION_TYPE_START,
 };
 
@@ -460,7 +461,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
 static bool scan_conditional_consequence(Scanner *scanner, TSLexer *lexer);
 
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols) {
-    if (!valid_symbols[RECORD_KEYWORD] || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
+    if ((!valid_symbols[RECORD_KEYWORD] && !valid_symbols[RECORD_CONSTRUCTOR]) || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
         valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY]) return QUESTION_NOT_STARTED;
     while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
     if (lexer->lookahead != 'r') return QUESTION_NOT_STARTED;
@@ -468,11 +469,17 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
     if (!buf_equals(word, length, "record") || lexer->lookahead == '\\') return QUESTION_MISMATCHED;
     lexer->mark_end(lexer);
-    if (valid_symbols[CREATION_TYPE_START] && skip_await_trivia(lexer)) {
+    if ((valid_symbols[CREATION_TYPE_START] || valid_symbols[RECORD_CONSTRUCTOR]) && skip_await_trivia(lexer)) {
         int32_t next = lexer->lookahead;
-        if (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?')
+        if (valid_symbols[CREATION_TYPE_START] &&
+            (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?'))
             return QUESTION_MISMATCHED;
+        if (next == '(' && valid_symbols[RECORD_CONSTRUCTOR]) {
+            lexer->result_symbol = RECORD_CONSTRUCTOR;
+            return QUESTION_MATCHED;
+        }
     }
+    if (!valid_symbols[RECORD_KEYWORD]) return QUESTION_MISMATCHED;
     lexer->result_symbol = RECORD_KEYWORD;
     return QUESTION_MATCHED;
 }

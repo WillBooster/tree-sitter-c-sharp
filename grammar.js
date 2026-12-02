@@ -386,6 +386,7 @@ module.exports = grammar({
     sym('_case_guard_when'),
     sym('_await_identifier'),
     sym('_record_keyword'),
+    sym('_record_constructor'),
     sym('_creation_type_start'),
   ],
 
@@ -755,6 +756,7 @@ module.exports = grammar({
       choice(
         seq('class', optional(nullableQuestion())),
         'struct',
+        'default',
         'notnull',
         'unmanaged',
         seq('allows', 'ref', 'struct'),
@@ -903,7 +905,7 @@ module.exports = grammar({
           repeat($.modifier),
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
-        field('name', choice($.identifier, alias(sym('_record_keyword'), $.identifier))),
+        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('parameters', $.parameter_list),
         optional($.constructor_initializer)
       ),
@@ -985,10 +987,12 @@ module.exports = grammar({
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
         choice(
-          seq(field('accessors', $.accessor_list), optional(seq('=', field('value', $.expression), statementEnd()))),
+          seq(field('accessors', $.accessor_list), optional($._property_default)),
           seq(field('value', $.arrow_expression_clause), statementEnd())
         )
       ),
+
+    _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
 
     explicit_interface_specifier: ($) => prec(PREC.DOT, seq($._name, '.')),
 
@@ -1014,7 +1018,7 @@ module.exports = grammar({
         repeat($._attribute_list),
         optional($._parameter_type_with_modifiers),
         field('name', $.identifier),
-        optional(seq('=', $.expression))
+        optional($._variable_initializer)
       ),
 
     _parameter_array: ($) =>
@@ -1068,9 +1072,11 @@ module.exports = grammar({
       seq(field('type', $.type), commaSep1(alias($.using_variable_declarator, $.variable_declarator))),
 
     variable_declarator: ($) =>
-      seq(field('name', $.identifier), optional($.bracketed_argument_list), optional(seq('=', $.expression))),
+      seq(field('name', $.identifier), optional($.bracketed_argument_list), optional($._variable_initializer)),
 
-    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $.expression))),
+    using_variable_declarator: ($) => seq(field('name', $.identifier), optional($._variable_initializer)),
+
+    _variable_initializer: ($) => seq('=', $.expression),
 
     bracketed_argument_list: ($) => bracketedArgumentList($, '['),
 
@@ -1436,8 +1442,7 @@ module.exports = grammar({
 
     continue_statement: () => seq('continue', statementEnd()),
 
-    do_statement: ($) =>
-      seq('do', field('body', $.statement), 'while', '(', field('condition', $.expression), ')', statementEnd()),
+    do_statement: ($) => seq('do', field('body', $.statement), 'while', $._parenthesized_condition, statementEnd()),
 
     empty_statement: () => statementEnd(),
 
@@ -1450,13 +1455,16 @@ module.exports = grammar({
     _for_statement_conditions: ($) =>
       seq(
         '(',
-        field('initializer', optional(choice($.variable_declaration, commaSep1($.expression)))),
+        field('initializer', optional($._for_initializer)),
         statementEnd(),
         field('condition', optional($.expression)),
         statementEnd(),
-        field('update', optional(commaSep1($.expression))),
-        ')'
+        $._for_update
       ),
+
+    _for_initializer: ($) => choice($.variable_declaration, commaSep1($.expression)),
+
+    _for_update: ($) => seq(field('update', optional(commaSep1($.expression))), ')'),
 
     return_statement: ($) => seq('return', optional($.expression), statementEnd()),
 
@@ -1541,7 +1549,9 @@ module.exports = grammar({
         )
       ),
 
-    _if_statement_head: ($) => seq('if', '(', field('condition', $.expression), ')', field('consequence', $.statement)),
+    _if_statement_head: ($) => seq('if', $._parenthesized_condition, field('consequence', $.statement)),
+
+    _parenthesized_condition: ($) => seq('(', field('condition', $.expression), ')'),
 
     // An `else` directly before a conditional directive takes the statement after the directive as its body, which a
     // tree cannot attach across the directive boundary.
@@ -1552,7 +1562,7 @@ module.exports = grammar({
         optional(field('alternative', alias($._dangling_else_if_statement, $.if_statement)))
       ),
 
-    while_statement: ($) => seq('while', '(', field('condition', $.expression), ')', field('body', $.statement)),
+    while_statement: ($) => seq('while', $._parenthesized_condition, field('body', $.statement)),
 
     local_declaration_statement: ($) =>
       seq(
@@ -2391,7 +2401,9 @@ module.exports = grammar({
 
     _definite_cast_qualified_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
-    checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
+    checked_expression: ($) => seq(choice('checked', 'unchecked'), $._parenthesized_operand),
+
+    _parenthesized_operand: ($) => seq('(', $.expression, ')'),
 
     invocation_expression: ($) =>
       choice(invocationExpression($, $._postfix_receiver), $._generic_invocation_expression),
@@ -2428,7 +2440,9 @@ module.exports = grammar({
         completedOperandCloser('}')
       ),
 
-    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
+    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), $._switch_expression_arm_tail),
+
+    _switch_expression_arm_tail: ($) => seq('=>', $.expression),
 
     _case_when_clause: ($) => seq(alias(sym('_case_guard_when'), 'when'), $.expression),
 
@@ -2451,13 +2465,13 @@ module.exports = grammar({
         seq(
           alias(sym('interpolation_verbatim_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), '"'),
-          repeat($._interpolated_verbatim_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), '"')
         ),
         seq(
           alias(sym('interpolation_raw_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), sym('interpolation_quote')),
-          repeat($._interpolated_raw_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), sym('interpolation_quote'))
         )
       ),
@@ -2465,13 +2479,7 @@ module.exports = grammar({
     _interpolated_string_content: ($) =>
       choice(alias(sym('interpolation_string_content'), sym('string_content')), $.escape_sequence, $.interpolation),
 
-    _interpolated_verbatim_string_content: ($) =>
-      choice(
-        alias(sym('interpolation_string_content'), sym('string_content')),
-        alias($._multiline_interpolation, $.interpolation)
-      ),
-
-    _interpolated_raw_string_content: ($) =>
+    _unescaped_interpolated_string_content: ($) =>
       choice(
         alias(sym('interpolation_string_content'), sym('string_content')),
         alias($._multiline_interpolation, $.interpolation)
@@ -2688,17 +2696,17 @@ module.exports = grammar({
     with_expression: ($) => withExpression($, $.expression),
     _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), completedOperandCloser('}')),
 
-    with_initializer: ($) => seq($.identifier, '=', $.expression),
+    with_initializer: ($) => seq($.identifier, $._variable_initializer),
 
     sizeof_expression: ($) => seq('sizeof', '(', field('type', $.type), ')'),
 
     typeof_expression: ($) => seq('typeof', '(', field('type', $.type), ')'),
 
-    makeref_expression: ($) => seq('__makeref', '(', $.expression, ')'),
+    makeref_expression: ($) => seq('__makeref', $._parenthesized_operand),
 
     ref_expression: ($) => seq('ref', $.expression),
 
-    reftype_expression: ($) => seq('__reftype', '(', $.expression, ')'),
+    reftype_expression: ($) => seq('__reftype', $._parenthesized_operand),
 
     refvalue_expression: ($) => seq('__refvalue', '(', field('value', $.expression), ',', field('type', $.type), ')'),
 
@@ -2980,15 +2988,8 @@ module.exports = grammar({
         '"',
         repeat(
           choice(
-            $.string_literal_content,
-            sym('_file_directive_literal_context'),
-            alias(token.immediate(prec(-1, '\\')), $.string_literal_content),
-            alias(
-              token.immediate(
-                choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'\\?0]/)
-              ),
-              $.escape_sequence
-            )
+            alias(token.immediate(prec(1, /[^"\r\n\u0085\u2028\u2029]+/)), $.string_literal_content),
+            sym('_file_directive_literal_context')
           )
         ),
         token.immediate('"')
