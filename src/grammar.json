@@ -23910,6 +23910,10 @@
       "type": "CHOICE",
       "members": [
         {
+          "type": "SYMBOL",
+          "name": "_base_list_trivia"
+        },
+        {
           "type": "SEQ",
           "members": [
             {
@@ -43415,6 +43419,35 @@
       "preproc_if_in_empty_base",
       "preproc_if_in_accessors",
       "preproc_if_in_attribute_list"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_expression",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_expression",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_else_in_expression"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_else_in_expression"
     ],
     [
       "_collection_access_receiver",

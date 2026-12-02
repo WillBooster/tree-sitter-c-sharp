@@ -129,6 +129,28 @@ module.exports = grammar({
       sym('preproc_if_in_accessors'),
       sym('preproc_if_in_attribute_list'),
     ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, $._collection_prefix],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_else_in_expression'),
+    ],
+    [$._collection_prefix, sym('preproc_else_in_expression')],
     [$._collection_access_receiver, $._collection_conditional_receiver],
     [$._continued_collection_operand, $._collection_access_receiver],
     [$._collection_operand, $._collection_access_receiver],
@@ -2912,6 +2934,7 @@ module.exports = grammar({
 
     _collection_prefix: ($) =>
       choice(
+        $._base_list_trivia,
         seq($._collection_final, ','),
         seq(optional($.collection_element), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
       ),
