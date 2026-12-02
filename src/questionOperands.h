@@ -897,7 +897,7 @@ static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_
         if (!rank_read_identifier(lexer, &logical) || !logical.keyword ||
             (strcmp(logical.word, "and") && strcmp(logical.word, "or"))) return false;
         int32_t operand = question_skip_separators(lexer);
-        if (question_pattern_only_start(operand)) return true;
+        if (operand == '@' || question_pattern_only_start(operand)) return true;
         QuestionIdentifier word;
         if (!rank_read_identifier(lexer, &word)) return false;
         return !word.keyword || (strcmp(word.word, "is") && strcmp(word.word, "as") &&
