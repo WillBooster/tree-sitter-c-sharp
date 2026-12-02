@@ -507,3 +507,30 @@ test('keeps an ordinary shared expression terminator after a branch diagnostic',
     parser.delete();
   }
 });
+
+test('keeps a signed return operand after branch-local directive trivia', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  int M(bool active) {
+    return active ? 0 :
+#if A
+#if TRACE
+#warning Debug build
+#endif
+      -1
+#else
+      2
+#endif
+      ;
+  }
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const ternary = tree.rootNode.descendantsOfType('conditional_expression')[0];
+    const alternative = ternary?.childForFieldName('alternative');
+    expect(alternative?.descendantsOfType('prefix_unary_expression')[0]?.text).toBe('-1');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

@@ -2965,7 +2965,8 @@ module.exports = grammar({
       false,
       false,
       'shared',
-      ($) => choice($.expression, seq(branchError($), optional($.expression)))
+      ($) =>
+        seq(repeat($._conditional_expression_trivia), choice($.expression, seq(branchError($), optional($.expression))))
     ),
     ...preprocIf('_in_expression_trivia', ($) => $._conditional_expression_trivia, 0, true, false, 'checked-endpoints'),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
