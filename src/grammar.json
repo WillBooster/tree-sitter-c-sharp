@@ -3331,6 +3331,13 @@
           "value": "=>"
         },
         {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_conditional_trivia"
+          }
+        },
+        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -30319,30 +30326,56 @@
                 "type": "SEQ",
                 "members": [
                   {
+                    "type": "REPEAT",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_conditional_trivia"
+                    }
+                  },
+                  {
                     "type": "CHOICE",
                     "members": [
                       {
                         "type": "SEQ",
                         "members": [
                           {
-                            "type": "SYMBOL",
-                            "name": "expression"
-                          },
-                          {
                             "type": "CHOICE",
                             "members": [
                               {
-                                "type": "STRING",
-                                "value": ";"
+                                "type": "SEQ",
+                                "members": [
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "expression"
+                                  },
+                                  {
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "STRING",
+                                        "value": ";"
+                                      },
+                                      {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "SYMBOL",
+                                          "name": "_statement_end"
+                                        },
+                                        "named": false,
+                                        "value": ";"
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
                                 "type": "ALIAS",
                                 "content": {
                                   "type": "SYMBOL",
-                                  "name": "_statement_end"
+                                  "name": "preproc_if_in_arrow_tail"
                                 },
-                                "named": false,
-                                "value": ";"
+                                "named": true,
+                                "value": "preproc_if"
                               }
                             ]
                           },
@@ -30374,24 +30407,43 @@
                                 "type": "SEQ",
                                 "members": [
                                   {
-                                    "type": "SYMBOL",
-                                    "name": "expression"
-                                  },
-                                  {
                                     "type": "CHOICE",
                                     "members": [
                                       {
-                                        "type": "STRING",
-                                        "value": ";"
+                                        "type": "SEQ",
+                                        "members": [
+                                          {
+                                            "type": "SYMBOL",
+                                            "name": "expression"
+                                          },
+                                          {
+                                            "type": "CHOICE",
+                                            "members": [
+                                              {
+                                                "type": "STRING",
+                                                "value": ";"
+                                              },
+                                              {
+                                                "type": "ALIAS",
+                                                "content": {
+                                                  "type": "SYMBOL",
+                                                  "name": "_statement_end"
+                                                },
+                                                "named": false,
+                                                "value": ";"
+                                              }
+                                            ]
+                                          }
+                                        ]
                                       },
                                       {
                                         "type": "ALIAS",
                                         "content": {
                                           "type": "SYMBOL",
-                                          "name": "_statement_end"
+                                          "name": "preproc_if_in_arrow_tail"
                                         },
-                                        "named": false,
-                                        "value": ";"
+                                        "named": true,
+                                        "value": "preproc_if"
                                       }
                                     ]
                                   },
@@ -30483,30 +30535,56 @@
             "type": "SEQ",
             "members": [
               {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_conditional_trivia"
+                }
+              },
+              {
                 "type": "CHOICE",
                 "members": [
                   {
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "SYMBOL",
-                        "name": "expression"
-                      },
-                      {
                         "type": "CHOICE",
                         "members": [
                           {
-                            "type": "STRING",
-                            "value": ";"
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "expression"
+                              },
+                              {
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "STRING",
+                                    "value": ";"
+                                  },
+                                  {
+                                    "type": "ALIAS",
+                                    "content": {
+                                      "type": "SYMBOL",
+                                      "name": "_statement_end"
+                                    },
+                                    "named": false,
+                                    "value": ";"
+                                  }
+                                ]
+                              }
+                            ]
                           },
                           {
                             "type": "ALIAS",
                             "content": {
                               "type": "SYMBOL",
-                              "name": "_statement_end"
+                              "name": "preproc_if_in_arrow_tail"
                             },
-                            "named": false,
-                            "value": ";"
+                            "named": true,
+                            "value": "preproc_if"
                           }
                         ]
                       },
@@ -30538,24 +30616,43 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "expression"
-                              },
-                              {
                                 "type": "CHOICE",
                                 "members": [
                                   {
-                                    "type": "STRING",
-                                    "value": ";"
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "expression"
+                                      },
+                                      {
+                                        "type": "CHOICE",
+                                        "members": [
+                                          {
+                                            "type": "STRING",
+                                            "value": ";"
+                                          },
+                                          {
+                                            "type": "ALIAS",
+                                            "content": {
+                                              "type": "SYMBOL",
+                                              "name": "_statement_end"
+                                            },
+                                            "named": false,
+                                            "value": ";"
+                                          }
+                                        ]
+                                      }
+                                    ]
                                   },
                                   {
                                     "type": "ALIAS",
                                     "content": {
                                       "type": "SYMBOL",
-                                      "name": "_statement_end"
+                                      "name": "preproc_if_in_arrow_tail"
                                     },
-                                    "named": false,
-                                    "value": ";"
+                                    "named": true,
+                                    "value": "preproc_if"
                                   }
                                 ]
                               },
@@ -30617,30 +30714,56 @@
             "type": "SEQ",
             "members": [
               {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_conditional_trivia"
+                }
+              },
+              {
                 "type": "CHOICE",
                 "members": [
                   {
                     "type": "SEQ",
                     "members": [
                       {
-                        "type": "SYMBOL",
-                        "name": "expression"
-                      },
-                      {
                         "type": "CHOICE",
                         "members": [
                           {
-                            "type": "STRING",
-                            "value": ";"
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "expression"
+                              },
+                              {
+                                "type": "CHOICE",
+                                "members": [
+                                  {
+                                    "type": "STRING",
+                                    "value": ";"
+                                  },
+                                  {
+                                    "type": "ALIAS",
+                                    "content": {
+                                      "type": "SYMBOL",
+                                      "name": "_statement_end"
+                                    },
+                                    "named": false,
+                                    "value": ";"
+                                  }
+                                ]
+                              }
+                            ]
                           },
                           {
                             "type": "ALIAS",
                             "content": {
                               "type": "SYMBOL",
-                              "name": "_statement_end"
+                              "name": "preproc_if_in_arrow_tail"
                             },
-                            "named": false,
-                            "value": ";"
+                            "named": true,
+                            "value": "preproc_if"
                           }
                         ]
                       },
@@ -30672,24 +30795,43 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "expression"
-                              },
-                              {
                                 "type": "CHOICE",
                                 "members": [
                                   {
-                                    "type": "STRING",
-                                    "value": ";"
+                                    "type": "SEQ",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "expression"
+                                      },
+                                      {
+                                        "type": "CHOICE",
+                                        "members": [
+                                          {
+                                            "type": "STRING",
+                                            "value": ";"
+                                          },
+                                          {
+                                            "type": "ALIAS",
+                                            "content": {
+                                              "type": "SYMBOL",
+                                              "name": "_statement_end"
+                                            },
+                                            "named": false,
+                                            "value": ";"
+                                          }
+                                        ]
+                                      }
+                                    ]
                                   },
                                   {
                                     "type": "ALIAS",
                                     "content": {
                                       "type": "SYMBOL",
-                                      "name": "_statement_end"
+                                      "name": "preproc_if_in_arrow_tail"
                                     },
-                                    "named": false,
-                                    "value": ";"
+                                    "named": true,
+                                    "value": "preproc_if"
                                   }
                                 ]
                               },
@@ -38488,6 +38630,10 @@
       "preproc_if_in_return_tail"
     ],
     [
+      "preproc_if_in_trivia",
+      "preproc_if_in_arrow_tail"
+    ],
+    [
       "preproc_elif_in_trivia",
       "preproc_elif_in_constructor_body"
     ],
@@ -38504,6 +38650,10 @@
       "preproc_elif_in_return_tail"
     ],
     [
+      "preproc_elif_in_trivia",
+      "preproc_elif_in_arrow_tail"
+    ],
+    [
       "preproc_else_in_trivia",
       "preproc_else_in_constructor_body"
     ],
@@ -38518,6 +38668,10 @@
     [
       "preproc_else_in_trivia",
       "preproc_else_in_return_tail"
+    ],
+    [
+      "preproc_else_in_trivia",
+      "preproc_else_in_arrow_tail"
     ],
     [
       "preproc_if_in_trivia",

@@ -302,7 +302,7 @@ module.exports = grammar({
       ])
     ),
     ...['if', 'elif', 'else'].flatMap((directive) =>
-      ['constructor_body', 'non_generic_method_body', 'accessor_body', 'return_tail'].map((context) => [
+      ['constructor_body', 'non_generic_method_body', 'accessor_body', 'return_tail', 'arrow_tail'].map((context) => [
         sym(`preproc_${directive}_in_trivia`),
         sym(`preproc_${directive}_in_${context}`),
       ])
@@ -966,7 +966,8 @@ module.exports = grammar({
         )
       ),
 
-    _conditional_arrow_expression_clause: () => seq('=>', alias(sym('preproc_if_in_arrow_tail'), sym('preproc_if'))),
+    _conditional_arrow_expression_clause: ($) =>
+      seq('=>', repeat($._conditional_trivia), alias(sym('preproc_if_in_arrow_tail'), sym('preproc_if'))),
 
     _generic_function_body: ($) => constrainedFunctionBody($, 'preproc_if_in_local_function_body'),
 
@@ -2933,7 +2934,15 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), {
       beforeError: repeatedMethodConstraints,
     }),
-    ...preprocIfOnLine('_in_arrow_tail', ($) => seq($.expression, statementEnd(), repeat($.declaration))),
+    ...preprocIfOnLine(
+      '_in_arrow_tail',
+      ($) =>
+        seq(
+          choice(seq($.expression, statementEnd()), alias(sym('preproc_if_in_arrow_tail'), sym('preproc_if'))),
+          repeat($.declaration)
+        ),
+      { prefix: repeatedConditionalTrivia }
+    ),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
       prefix: repeatedConditionalTrivia,
     }),

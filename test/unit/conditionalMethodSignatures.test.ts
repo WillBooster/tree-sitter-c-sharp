@@ -561,3 +561,33 @@ test('keeps following members in their shared-arrow branches', () => {
     parser.delete();
   }
 });
+
+test('keeps nested expression bodies after directive-only arrow groups', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  int M() =>
+#if TRACE
+#warning Trace build
+#endif
+#if A
+#if B
+    1;
+#else
+    2;
+#endif
+#else
+    3;
+#endif
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const method = tree.rootNode.descendantsOfType('method_declaration')[0];
+    const body = method?.childForFieldName('body');
+    const conditions = body?.descendantsOfType('preproc_if').map((node) => node.childForFieldName('condition')?.text);
+    expect(conditions).toEqual(['TRACE', 'A', 'B']);
+    expect(body?.descendantsOfType(';')).toHaveLength(3);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
