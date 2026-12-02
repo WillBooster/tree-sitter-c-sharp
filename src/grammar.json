@@ -3984,6 +3984,15 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_record_constructor"
+          },
+          "named": true,
+          "value": "identifier"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_record_interface_generic"
           },
           "named": true,

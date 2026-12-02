@@ -1165,6 +1165,7 @@ module.exports = grammar({
 
     _record_interface_name: ($) =>
       choice(
+        alias(sym('_record_constructor'), $.identifier),
         alias($._record_interface_generic, $.generic_name),
         alias($._record_interface_qualified, $.qualified_name)
       ),
