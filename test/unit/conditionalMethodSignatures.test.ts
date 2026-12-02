@@ -425,3 +425,30 @@ class C {
     parser.delete();
   }
 });
+
+test('reports non-Boolean literals in conditional method bodies', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const [condition, shouldError] of [
+      ["'x'", true],
+      ['A == 1', true],
+      ['!(A || false)', false],
+    ] as const) {
+      const tree = parser.parse(`class C {
+  void M()
+#if ${condition}
+  {}
+#else
+  {}
+#endif
+}`)!;
+      try {
+        expect(tree.rootNode.hasError, condition).toBe(shouldError);
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

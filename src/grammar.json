@@ -35549,14 +35549,6 @@
           "name": "boolean_literal"
         },
         {
-          "type": "SYMBOL",
-          "name": "integer_literal"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "character_literal"
-        },
-        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",

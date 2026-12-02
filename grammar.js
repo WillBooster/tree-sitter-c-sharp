@@ -2992,8 +2992,6 @@ module.exports = grammar({
       choice(
         $.identifier,
         $.boolean_literal,
-        $.integer_literal,
-        $.character_literal,
         alias($.preproc_unary_expression, sym('unary_expression')),
         alias($.preproc_binary_expression, $.binary_expression),
         alias($.preproc_parenthesized_expression, $.parenthesized_expression)
