@@ -31729,6 +31729,15 @@
                                   "name": "identifier"
                                 },
                                 {
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "STRING",
+                                    "value": "const"
+                                  },
+                                  "named": true,
+                                  "value": "identifier"
+                                },
+                                {
                                   "type": "SYMBOL",
                                   "name": "integer_literal"
                                 }
@@ -31749,6 +31758,15 @@
                                       {
                                         "type": "SYMBOL",
                                         "name": "identifier"
+                                      },
+                                      {
+                                        "type": "ALIAS",
+                                        "content": {
+                                          "type": "STRING",
+                                          "value": "const"
+                                        },
+                                        "named": true,
+                                        "value": "identifier"
                                       },
                                       {
                                         "type": "SYMBOL",

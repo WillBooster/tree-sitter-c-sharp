@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 
 import { directiveIdentifierRanges } from './directiveIdentifierRanges.mjs';
 
@@ -110,12 +109,9 @@ function extractSyntaxWords(parserSource) {
       .filter((match) => (Number(match[2]) & 2) === 0)
       .map((match) => match[1])
   );
-  const grammar = JSON.parse(readFileSync(join(dirname(process.argv[2]), 'grammar.json'), 'utf8'));
+  const reservedWords = parserSource.match(/static const TSSymbol ts_reserved_words\[[^;]+?\n\};/);
   const words = new Set(
-    Object.values(grammar.reserved)
-      .flat()
-      .filter((rule) => rule.type === 'STRING')
-      .map((rule) => rule.value)
+    [...(reservedWords?.[0] ?? '').matchAll(/\banon_sym_([a-z][a-z_]*),/g)].map((match) => match[1])
   );
   for (const match of nameOffsetsMatch[1].matchAll(/\[(\w+)\]\s*=\s*(\d+),/g)) {
     if (!unnamedSymbols.has(match[1])) continue;

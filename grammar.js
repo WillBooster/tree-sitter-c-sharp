@@ -3013,7 +3013,11 @@ module.exports = grammar({
         sym('_pragma_boundary'),
         optional(
           choice(
-            seq('warning', choice('disable', 'restore'), commaSep(choice($.identifier, $.integer_literal))),
+            seq(
+              'warning',
+              choice('disable', 'restore'),
+              commaSep(choice($.identifier, alias('const', $.identifier), $.integer_literal))
+            ),
             seq('checksum', alias($._preproc_filename, $.string_literal), $.string_literal, $.string_literal),
             alias(sym('_pragma_text'), $.preproc_arg)
           )
