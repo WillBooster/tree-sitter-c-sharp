@@ -374,7 +374,9 @@ test('keeps branch terminators after a shared method arrow', () => {
   const parser = new Parser().setLanguage(language);
   const tree = parser.parse(`class C {
   static string Configuration() =>
-#if DEBUG
+#if UNSUPPORTED
+#error Unsupported configuration
+#elif DEBUG
     "debug";
 #elif TRACE
     Format() + " traced";
@@ -387,6 +389,7 @@ test('keeps branch terminators after a shared method arrow', () => {
     const method = tree.rootNode.descendantsOfType('method_declaration')[0];
     const body = method?.childForFieldName('body');
     expect(body?.type).toBe('arrow_expression_clause');
+    expect(body?.descendantsOfType('preproc_error')[0]?.text.trim()).toBe('#error Unsupported configuration');
     expect(body?.descendantsOfType(';')).toHaveLength(3);
     expect(body?.descendantsOfType('preproc_else')[0]?.text).toContain('"release";');
   } finally {

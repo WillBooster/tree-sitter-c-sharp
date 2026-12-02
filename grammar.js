@@ -2923,7 +2923,7 @@ module.exports = grammar({
     ...preprocIfOnLine('_in_local_function_body', ($) => seq($._generic_function_body, repeat($.statement)), {
       beforeError: repeatedMethodConstraints,
     }),
-    ...preprocIf('_in_arrow_tail', ($) => seq($.expression, statementEnd()), 0, false, true, 'required'),
+    ...preprocIfOnLine('_in_arrow_tail', ($) => seq($.expression, statementEnd())),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
       prefix: repeatedConditionalTrivia,
     }),
