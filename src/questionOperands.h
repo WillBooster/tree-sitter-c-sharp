@@ -812,7 +812,7 @@ static int32_t question_walk_cached_suffix(TSLexer *lexer, QuestionWalk *walk, b
         *nullable = cache->nullable;
         return cache->tail;
     }
-    int32_t tail = question_walk_suffix_end(lexer, nullable, NULL, assignment ? walk->input : NULL);
+    int32_t tail = question_walk_suffix_end(lexer, nullable, NULL, walk->input);
     lexer->get_position(lexer, &end);
     *cache = (QuestionRankSuffix){start.bytes, end.bytes, walk->input->cursor, tail, *nullable};
     return tail;
