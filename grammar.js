@@ -8,7 +8,7 @@
 
 // @ts-check
 
-const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
+const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
 /** @typedef {'_nonempty_attribute_list' | '_attribute_list' | '_ordinary_declaration' | '_preproc_expression' | '_top_level_item_no_statement' | 'extern_alias_directive' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
@@ -59,6 +59,7 @@ module.exports = grammar({
     [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement')],
     [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement'), sym('preproc_elif_in_initializer')],
     [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement')],
+    [$.type_parameter, $.identifier],
     [$.explicit_interface_specifier, $._record_interface_qualified],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_else_in_empty_base')],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_empty_base')],
@@ -519,7 +520,73 @@ module.exports = grammar({
 
   word: ($) => $._identifier_token,
 
-  reserved: { global: () => ['const'] },
+  reserved: {
+    global: () => ['const'],
+    typeParameter: ($) => [
+      $.predefined_type,
+      'abstract',
+      'as',
+      'base',
+      'break',
+      'case',
+      'catch',
+      'checked',
+      'class',
+      'const',
+      'continue',
+      'default',
+      'delegate',
+      'do',
+      'else',
+      'enum',
+      'event',
+      'explicit',
+      'extern',
+      'false',
+      'finally',
+      'fixed',
+      'for',
+      'foreach',
+      'goto',
+      'if',
+      'implicit',
+      'in',
+      'interface',
+      'internal',
+      'is',
+      'lock',
+      'namespace',
+      'new',
+      'null',
+      'operator',
+      'out',
+      'override',
+      'params',
+      'private',
+      'protected',
+      'public',
+      'readonly',
+      'ref',
+      'return',
+      'sealed',
+      'sizeof',
+      'stackalloc',
+      'static',
+      'struct',
+      'switch',
+      'this',
+      'throw',
+      'true',
+      'try',
+      'typeof',
+      'unchecked',
+      'unsafe',
+      'using',
+      'virtual',
+      'volatile',
+      'while',
+    ],
+  },
 
   rules: {
     compilation_unit: ($) => seq(optional($.shebang_directive), repeat($._top_level_item)),
@@ -749,7 +816,13 @@ module.exports = grammar({
       seq(
         repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         optional(choice('in', 'out')),
-        field('name', $.identifier)
+        field(
+          'name',
+          alias(
+            choice(reserved('typeParameter', $._identifier_token), $._reserved_identifier, sym('_await_identifier')),
+            $.identifier
+          )
+        )
       ),
 
     _enum_base_clause: ($) => choice(alias($._enum_base_list, $.base_list), $._conditional_enum_base_clause),
@@ -3067,7 +3140,7 @@ module.exports = grammar({
     _preproc_expression: ($) =>
       choice(
         $.identifier,
-        alias('const', $.identifier),
+        alias(choice('as', 'const', 'is'), $.identifier),
         $.boolean_literal,
         $.integer_literal,
         $.character_literal,
