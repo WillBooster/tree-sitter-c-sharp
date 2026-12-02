@@ -624,3 +624,28 @@ test('keeps conditional expressions under the arrow fields of non-method bodies'
     parser.delete();
   }
 });
+
+test('keeps a ternary operand after a directive-only else arm', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`class C {
+  int M(bool active) {
+    int result = active ? 0 :
+#if TRACE
+#pragma warning disable CS0162
+#else
+#pragma warning restore CS0162
+#endif
+      2;
+    return result;
+  }
+}`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const ternary = tree.rootNode.descendantsOfType('conditional_expression')[0];
+    expect(ternary?.childForFieldName('alternative')?.text).toBe('2');
+    expect(ternary?.descendantsOfType('preproc_pragma')).toHaveLength(2);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

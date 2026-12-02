@@ -32883,8 +32883,8 @@
           {
             "type": "ALIAS",
             "content": {
-              "type": "PATTERN",
-              "value": "#[ \t]*else"
+              "type": "SYMBOL",
+              "name": "_preprocessor_line_else"
             },
             "named": false,
             "value": "#else"

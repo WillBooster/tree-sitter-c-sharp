@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'ordinary' | 'required' | 'shared' | 'checked-endpoints'} ConditionalDirectiveMode */
+/** @typedef {'ordinary' | 'required' | 'shared' | 'expression-trivia'} ConditionalDirectiveMode */
 /** @typedef {'_preproc_expression' | 'preproc_error' | '_preproc_branch_error' | '_return_tail' | '_method_constraint' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_conditional_expression_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_generic_function_body' | '_generic_method_body' | '_function_body' | '_constructor_body' | '_conditional_trivia' | '_constructor_initializer' | '_accessor_function_body' | 'accessor_declaration' | '_enum_base_clause' | '_enum_base_type' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_spread_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'statement' | 'switch_expression_arm'} PreprocContentRule */
 
 const PREC = {
@@ -3019,7 +3019,7 @@ module.exports = grammar({
     }),
     preproc_else_in_checked_empty_expression: ($) => seq(conditionalPreprocessor('else', 'required'), $.expression),
     ...preprocIf('_in_expression_trivia', ($) => $._conditional_expression_trivia, 0, true, false, {
-      lineMode: 'checked-endpoints',
+      lineMode: 'expression-trivia',
     }),
     ...conditionalListDirective('_in_initializer', ($) => $.expression),
     ...conditionalListDirective(
@@ -3558,7 +3558,7 @@ function conditionalPreprocessor(command, lineMode) {
   const anchored = alias(sym('_preprocessor_line_' + command), '#' + command);
   if (lineMode === 'shared') return command === 'if' || command === 'endif' ? anchored : ordinary;
   if (command === 'if') return choice(anchored, sym('_preprocessor_line_context_if'));
-  if (lineMode === 'checked-endpoints' && command !== 'endif') return ordinary;
+  if (lineMode === 'expression-trivia' && command === 'elif') return ordinary;
   return anchored;
 }
 
