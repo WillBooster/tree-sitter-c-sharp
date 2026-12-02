@@ -591,3 +591,36 @@ test('keeps nested expression bodies after directive-only arrow groups', () => {
     parser.delete();
   }
 });
+
+test('keeps conditional expressions under the arrow fields of non-method bodies', () => {
+  const parser = new Parser().setLanguage(language);
+  const numeric = `=>
+#if FEATURE
+  1;
+#else
+  2;
+#endif
+`;
+  const constructor = numeric.replace('1;', 'Set(1);').replace('2;', 'Set(2);');
+  try {
+    for (const [type, field, source] of [
+      ['constructor_declaration', 'body', `class C { static void Set(int n) {} C() ${constructor} }`],
+      ['local_function_statement', 'body', `class C { int M() { int L() ${numeric} return L(); } }`],
+      ['accessor_declaration', 'body', `class C { int P { get ${numeric} } }`],
+      ['property_declaration', 'value', `class C { int P ${numeric} }`],
+    ] as const) {
+      const tree = parser.parse(source)!;
+      try {
+        expect(tree.rootNode.hasError, type).toBe(false);
+        const member = tree.rootNode.descendantsOfType(type)[0];
+        const arrow = member?.childForFieldName(field);
+        expect(arrow?.type, type).toBe('arrow_expression_clause');
+        expect(arrow?.descendantsOfType(';'), type).toHaveLength(2);
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});

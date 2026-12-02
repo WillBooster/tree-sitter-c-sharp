@@ -307,6 +307,8 @@ module.exports = grammar({
         sym(`preproc_${directive}_in_${context}`),
       ])
     ),
+    [sym('preproc_elif_in_trivia'), sym('preproc_elif_in_accessor_arrow_tail')],
+    [sym('preproc_else_in_trivia'), sym('preproc_else_in_accessor_arrow_tail')],
     [sym('preproc_if_in_trivia'), sym('preproc_if_in_expression_trivia')],
     [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_local_function_body')],
     [sym('preproc_if_in_method_constraints'), sym('preproc_if_in_method_body')],
@@ -921,7 +923,10 @@ module.exports = grammar({
 
     _constructor_body: ($) =>
       choice(
-        seq(repeat($._conditional_trivia), directiveFunctionBody($, 'preproc_if_in_constructor_body')),
+        seq(
+          repeat($._conditional_trivia),
+          directiveFunctionBody('preproc_if_in_constructor_body', $._member_function_body)
+        ),
         seq($._constructor_initializer, $._non_generic_function_body)
       ),
 
@@ -958,18 +963,25 @@ module.exports = grammar({
     method_declaration: ($) => seq($._method_header, $._generic_method_body),
 
     _generic_method_body: ($) =>
+      seq(repeatedMethodConstraints($), directiveFunctionBody('preproc_if_in_method_body', $._member_function_body)),
+
+    _member_function_body: ($) => functionBodyWithArrow($, $._conditional_arrow_expression_clause),
+
+    _conditional_arrow_expression_clause: ($) => conditionalArrow($, 'preproc_if_in_arrow_tail'),
+
+    _conditional_accessor_arrow_expression_clause: ($) => conditionalArrow($, 'preproc_if_in_accessor_arrow_tail'),
+
+    _conditional_local_arrow_expression_clause: () =>
+      seq('=>', alias(sym('preproc_if_in_local_arrow_tail'), sym('preproc_if'))),
+
+    _generic_function_body: ($) =>
       seq(
         repeatedMethodConstraints($),
-        choice(
-          directiveFunctionBody($, 'preproc_if_in_method_body'),
-          field('body', alias($._conditional_arrow_expression_clause, $.arrow_expression_clause))
+        directiveFunctionBody(
+          'preproc_if_in_local_function_body',
+          functionBodyWithArrow($, $._conditional_local_arrow_expression_clause)
         )
       ),
-
-    _conditional_arrow_expression_clause: ($) =>
-      seq('=>', repeat($._conditional_trivia), alias(sym('preproc_if_in_arrow_tail'), sym('preproc_if'))),
-
-    _generic_function_body: ($) => constrainedFunctionBody($, 'preproc_if_in_local_function_body'),
 
     _method_constraint: ($) =>
       choice($.type_parameter_constraints_clause, alias(sym('preproc_if_in_method_constraints'), sym('preproc_if'))),
@@ -1025,7 +1037,7 @@ module.exports = grammar({
         optional($.explicit_interface_specifier),
         'this',
         field('parameters', $.bracketed_parameter_list),
-        choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), statementEnd()))
+        choice(field('accessors', $.accessor_list), $._arrow_member_value)
       ),
 
     bracketed_parameter_list: ($) => seq('[', sep(choice($.parameter, $._parameter_array), ','), ']'),
@@ -1037,10 +1049,13 @@ module.exports = grammar({
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
-        choice(
-          seq(field('accessors', $.accessor_list), optional($._property_default)),
-          seq(field('value', $.arrow_expression_clause), statementEnd())
-        )
+        choice(seq(field('accessors', $.accessor_list), optional($._property_default)), $._arrow_member_value)
+      ),
+
+    _arrow_member_value: ($) =>
+      choice(
+        seq(field('value', $.arrow_expression_clause), statementEnd()),
+        field('value', alias($._conditional_arrow_expression_clause, $.arrow_expression_clause))
       ),
 
     _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
@@ -1100,10 +1115,17 @@ module.exports = grammar({
 
     _function_body: ($) => seq(repeat($._conditional_trivia), $._non_generic_function_body),
 
-    _non_generic_function_body: ($) => directiveFunctionBody($, 'preproc_if_in_non_generic_method_body'),
+    _non_generic_function_body: ($) =>
+      directiveFunctionBody('preproc_if_in_non_generic_method_body', $._member_function_body),
 
     _accessor_function_body: ($) =>
-      seq(repeat($._conditional_trivia), directiveFunctionBody($, 'preproc_if_in_accessor_body')),
+      seq(
+        repeat($._conditional_trivia),
+        directiveFunctionBody(
+          'preproc_if_in_accessor_body',
+          functionBodyWithArrow($, $._conditional_accessor_arrow_expression_clause)
+        )
+      ),
 
     _plain_function_body: ($) =>
       choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), statementEnd()), statementEnd()),
@@ -2943,6 +2965,14 @@ module.exports = grammar({
         ),
       { prefix: repeatedConditionalTrivia }
     ),
+    ...preprocIfOnLine(
+      '_in_accessor_arrow_tail',
+      ($) => seq($.expression, statementEnd(), repeat($.accessor_declaration)),
+      { prefix: repeatedConditionalTrivia }
+    ),
+    ...preprocIf('_in_local_arrow_tail', ($) => seq($.expression, statementEnd()), 0, false, true, {
+      lineMode: 'required',
+    }),
     ...preprocIfOnLine('_in_return_tail', ($) => seq($._return_tail, repeat($.statement)), {
       prefix: repeatedConditionalTrivia,
     }),
@@ -3543,19 +3573,27 @@ function repeatedMethodConstraints($) {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_method_constraint' | '_plain_function_body'>} $
  * @param {string} directive
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} body
  */
-function constrainedFunctionBody($, directive) {
-  return seq(repeatedMethodConstraints($), directiveFunctionBody($, directive));
+function directiveFunctionBody(directive, body) {
+  return choice(body, field('body', alias(sym(directive), sym('preproc_if'))));
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_plain_function_body'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_plain_function_body' | 'arrow_expression_clause'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} arrow
+ */
+function functionBodyWithArrow($, arrow) {
+  return choice($._plain_function_body, field('body', alias(arrow, $.arrow_expression_clause)));
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_trivia'>} $
  * @param {string} directive
  */
-function directiveFunctionBody($, directive) {
-  return choice($._plain_function_body, field('body', alias(sym(directive), sym('preproc_if'))));
+function conditionalArrow($, directive) {
+  return seq('=>', repeat($._conditional_trivia), alias(sym(directive), sym('preproc_if')));
 }
 
 /**
