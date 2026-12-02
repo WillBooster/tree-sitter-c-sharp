@@ -341,16 +341,15 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
 
 static void question_walk_as_type(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
-    RankTypeRead read = {.expression_ranks = true};
+    TSLexerPosition rank_end = {0};
+    RankTypeRead read = {.expression_ranks = true, .unsized_rank_end = walk->is_later_alternative ? &rank_end : NULL};
     bool type = rank_read_as_type(lexer, &read) && !read.conditional;
-    bool later_arithmetic = walk->is_later_alternative && !read.sized_rank &&
-        (lexer->lookahead == '+' || lexer->lookahead == '-');
-    bool follows = later_arithmetic || read.coalesce || read.colon || read.binary || read.division || (read.has_word
+    bool follows = read.coalesce || read.colon || read.binary || read.division || (read.has_word
         ? read.word.keyword && (!strcmp(read.word.word, "is") || !strcmp(read.word.word, "as"))
         : lexer->lookahead == ':' || question_type_operator_follower(lexer, walk->input, (QuestionFollowing){.token = lexer->lookahead}));
     TSLexerPosition end;
     lexer->get_position(lexer, &end);
-    walk->as_type_end = type && follows ? end.bytes : 0;
+    walk->as_type_end = type && follows ? end.bytes : rank_end.bytes;
     question_input_restore(walk->input, start);
 }
 
