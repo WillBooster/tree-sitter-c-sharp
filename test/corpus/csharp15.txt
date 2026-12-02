@@ -313,7 +313,7 @@ var w = [
 #endif
     ..ys];
 
---------------------------------------------------------------------------------
+---
 
 (compilation_unit
   (global_statement
@@ -354,3 +354,116 @@ var w = [
             (collection_element
               (spread_element
                 (identifier)))))))))
+
+================================================================================
+Collection arms with selected values, empty alternatives and conditional updates
+================================================================================
+
+var a = [
+#if A
+#if B
+    x
+#else
+    y
+#endif
+    ,
+#endif
+    z];
+var b = [
+#if A
+#if B
+    1
+#endif
+#else
+#endif
+];
+var c = [
+#if A
+    a
+#else
+    b
+#endif
+    ?.x!++];
+var d = [
+#if A
+    1
+#else
+    2
+#endif
+#if B
+    ,
+#else
+    , 3
+#endif
+];
+
+---
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (preproc_if
+                (identifier)
+                (identifier)
+                (preproc_else
+                  (identifier))))
+            (collection_element
+              (expression_element
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (preproc_if
+                (identifier)
+                (integer_literal))
+              (preproc_else)))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (collection_element
+              (expression_element
+                (postfix_unary_expression
+                  (postfix_unary_expression
+                    (conditional_access_expression
+                      (preproc_if
+                        (identifier)
+                        (identifier)
+                        (preproc_else
+                          (identifier)))
+                      (member_binding_expression
+                        (identifier))))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (integer_literal)
+              (preproc_else
+                (integer_literal)))
+            (preproc_if
+              (identifier)
+              (preproc_else
+                (collection_element
+                  (expression_element
+                    (integer_literal)))))))))))

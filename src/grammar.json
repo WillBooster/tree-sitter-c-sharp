@@ -23919,52 +23919,6 @@
         }
       ]
     },
-    "_separated_collection_item": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "collection_element"
-                },
-                {
-                  "type": "REPEAT",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_base_list_trivia"
-                  }
-                },
-                {
-                  "type": "STRING",
-                  "value": ","
-                }
-              ]
-            },
-            {
-              "type": "ALIAS",
-              "content": {
-                "type": "SYMBOL",
-                "name": "preproc_if_in_separated_collection"
-              },
-              "named": true,
-              "value": "preproc_if"
-            }
-          ]
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_base_list_trivia"
-          }
-        }
-      ]
-    },
     "_collection_value": {
       "type": "CHOICE",
       "members": [
@@ -24092,6 +24046,15 @@
           "type": "SYMBOL",
           "name": "_base_list_trivia"
         },
+        {
+          "type": "SYMBOL",
+          "name": "_collection_separated_prefix"
+        }
+      ]
+    },
+    "_collection_separated_prefix": {
+      "type": "CHOICE",
+      "members": [
         {
           "type": "SEQ",
           "members": [
@@ -24277,6 +24240,15 @@
           "content": {
             "type": "SYMBOL",
             "name": "_collection_conditional_suppression"
+          },
+          "named": true,
+          "value": "postfix_unary_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_conditional_update"
           },
           "named": true,
           "value": "postfix_unary_expression"
@@ -24586,6 +24558,51 @@
             },
             "named": false,
             "value": "!"
+          }
+        ]
+      }
+    },
+    "_collection_conditional_update": {
+      "type": "PREC",
+      "value": 18,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_collection_directive_access"
+                },
+                "named": true,
+                "value": "conditional_access_expression"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_collection_conditional_suppression"
+                },
+                "named": true,
+                "value": "postfix_unary_expression"
+              }
+            ]
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "++"
+              },
+              {
+                "type": "STRING",
+                "value": "--"
+              }
+            ]
           }
         ]
       }
@@ -38562,8 +38579,16 @@
                             }
                           },
                           {
-                            "type": "SYMBOL",
-                            "name": "_collection_final"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_collection_final"
+                              },
+                              {
+                                "type": "BLANK"
+                              }
+                            ]
                           }
                         ]
                       },
@@ -38714,8 +38739,16 @@
                             }
                           },
                           {
-                            "type": "SYMBOL",
-                            "name": "_collection_final"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_collection_final"
+                              },
+                              {
+                                "type": "BLANK"
+                              }
+                            ]
                           }
                         ]
                       },
@@ -38805,8 +38838,16 @@
                             }
                           },
                           {
-                            "type": "SYMBOL",
-                            "name": "_collection_final"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_collection_final"
+                              },
+                              {
+                                "type": "BLANK"
+                              }
+                            ]
                           }
                         ]
                       },
@@ -38913,8 +38954,16 @@
                     }
                   },
                   {
-                    "type": "SYMBOL",
-                    "name": "_collection_final"
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_collection_final"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
                   }
                 ]
               },
@@ -38990,8 +39039,16 @@
                             }
                           },
                           {
-                            "type": "SYMBOL",
-                            "name": "_collection_final"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_collection_final"
+                              },
+                              {
+                                "type": "BLANK"
+                              }
+                            ]
                           }
                         ]
                       },
@@ -40978,10 +41035,14 @@
                               ]
                             },
                             {
-                              "type": "REPEAT1",
+                              "type": "SYMBOL",
+                              "name": "_collection_separated_prefix"
+                            },
+                            {
+                              "type": "REPEAT",
                               "content": {
                                 "type": "SYMBOL",
-                                "name": "_separated_collection_item"
+                                "name": "_collection_prefix"
                               }
                             }
                           ]
@@ -41351,10 +41412,14 @@
                               ]
                             },
                             {
-                              "type": "REPEAT1",
+                              "type": "SYMBOL",
+                              "name": "_collection_separated_prefix"
+                            },
+                            {
+                              "type": "REPEAT",
                               "content": {
                                 "type": "SYMBOL",
-                                "name": "_separated_collection_item"
+                                "name": "_collection_prefix"
                               }
                             }
                           ]
@@ -41697,10 +41762,14 @@
                       ]
                     },
                     {
-                      "type": "REPEAT1",
+                      "type": "SYMBOL",
+                      "name": "_collection_separated_prefix"
+                    },
+                    {
+                      "type": "REPEAT",
                       "content": {
                         "type": "SYMBOL",
-                        "name": "_separated_collection_item"
+                        "name": "_collection_prefix"
                       }
                     }
                   ]
@@ -41811,137 +41880,153 @@
       }
     },
     "preproc_else_in_collection_operand": {
-      "type": "PREC",
-      "value": 0,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "PATTERN",
-              "value": "#[ \t]*else"
-            },
-            "named": false,
-            "value": "#else"
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "PATTERN",
+            "value": "#[ \t]*else"
           },
-          {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "REPEAT",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_collection_prefix"
-                }
-              },
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "expression"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "_collection_operand"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "preproc_elif_in_collection_operand": {
-      "type": "PREC",
-      "value": 0,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "PATTERN",
-              "value": "#[ \t]*elif"
-            },
-            "named": false,
-            "value": "#elif"
-          },
-          {
-            "type": "FIELD",
-            "name": "condition",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_preproc_expression"
-            }
-          },
-          {
-            "type": "SYMBOL",
-            "name": "_directive_newline"
-          },
-          {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "REPEAT",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_collection_prefix"
-                }
-              },
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "expression"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "_collection_operand"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "FIELD",
-            "name": "alternative",
-            "content": {
-              "type": "CHOICE",
+          "named": false,
+          "value": "#else"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
               "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_collection_prefix"
+                  }
+                },
                 {
                   "type": "CHOICE",
                   "members": [
                     {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "preproc_else_in_collection_operand"
-                      },
-                      "named": true,
-                      "value": "preproc_else"
+                      "type": "SYMBOL",
+                      "name": "expression"
                     },
                     {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "preproc_elif_in_collection_operand"
-                      },
-                      "named": true,
-                      "value": "preproc_elif"
+                      "type": "SYMBOL",
+                      "name": "_collection_operand"
                     }
                   ]
-                },
-                {
-                  "type": "BLANK"
                 }
               ]
+            },
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_base_list_trivia"
+              }
             }
+          ]
+        }
+      ]
+    },
+    "preproc_elif_in_collection_operand": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "PATTERN",
+            "value": "#[ \t]*elif"
+          },
+          "named": false,
+          "value": "#elif"
+        },
+        {
+          "type": "FIELD",
+          "name": "condition",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preproc_expression"
           }
-        ]
-      }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_directive_newline"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_collection_prefix"
+                  }
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "expression"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_collection_operand"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_base_list_trivia"
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "alternative",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_else_in_collection_operand"
+                    },
+                    "named": true,
+                    "value": "preproc_else"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "preproc_elif_in_collection_operand"
+                    },
+                    "named": true,
+                    "value": "preproc_elif"
+                  }
+                ]
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        }
+      ]
     },
     "_preproc_elif_before_collection_element": {
       "type": "SEQ",
@@ -46332,7 +46417,289 @@
       "_collection_prefix"
     ],
     [
-      "_separated_collection_item"
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_value_with_content"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_value_with_content"
+    ],
+    [
+      "preproc_elif_after_collection_value",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "preproc_elif_after_collection_value_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_value",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "preproc_else_after_collection_value"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_value_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "preproc_else_after_collection_value",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_value"
+    ],
+    [
+      "preproc_if_after_collection_value",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "preproc_else_after_collection_value_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_value",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_value_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_value"
+    ],
+    [
+      "preproc_if_in_collection",
+      "preproc_if_after_collection_value",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "preproc_if_in_collection",
+      "preproc_if_after_collection_value"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_after_collection_separator"
+    ],
+    [
+      "preproc_elif_after_collection_separator_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_elif_after_collection_separator_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "preproc_if_after_collection_separator",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_selected_collection_element_with_content",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_selected_collection_value",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_after_collection_separator"
+    ],
+    [
+      "preproc_else_after_collection_separator_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_else_after_collection_separator_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_collection",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_if_after_collection_separator",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_collection",
+      "preproc_else_in_selected_collection_element_with_content",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection",
+      "preproc_if_in_selected_collection_element",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_elif_in_separated_collection",
+      "_preproc_elif_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_in_separated_collection",
+      "_preproc_elif_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_elif_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_collection",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_separated_collection",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_else_in_separated_collection",
+      "_preproc_else_before_collection_element"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "preproc_else_in_collection",
+      "preproc_else_in_separated_collection"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "_collection_value",
+      "_selected_collection_value",
+      "_collection_prefix",
+      "preproc_if_in_collection",
+      "preproc_if_in_separated_collection"
+    ],
+    [
+      "preproc_elif_in_collection",
+      "preproc_elif_in_collection_operand"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_elif_in_collection_operand"
+    ],
+    [
+      "preproc_else_in_collection",
+      "preproc_else_in_collection_operand"
+    ],
+    [
+      "preproc_elif_in_collection_operand",
+      "_preproc_elif_before_collection_element"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_else_in_collection_operand"
+    ],
+    [
+      "_collection_prefix",
+      "preproc_else_in_expression",
+      "preproc_else_in_separated_collection",
+      "preproc_else_in_collection_operand"
+    ],
+    [
+      "_lambda_expression_init",
+      "_typed_lambda_expression_init",
+      "_collection_prefix",
+      "preproc_else_in_expression",
+      "preproc_else_in_separated_collection",
+      "preproc_else_in_collection_operand"
     ],
     [
       "_collection_prefix",
@@ -46349,18 +46716,6 @@
       "preproc_else_in_expression_with_content",
       "preproc_else_after_collection_separator_with_content",
       "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "_collection_prefix",
-      "preproc_else_in_expression",
-      "preproc_else_in_separated_collection"
-    ],
-    [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "_collection_prefix",
-      "preproc_else_in_expression",
-      "preproc_else_in_separated_collection"
     ],
     [
       "_collection_prefix",
@@ -46411,143 +46766,6 @@
       "preproc_if_in_expression",
       "preproc_if_in_separated_collection",
       "preproc_if_in_attribute_list"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_selected_collection_element_with_content",
-      "preproc_elif_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_selected_collection_value",
-      "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_selected_collection_value",
-      "preproc_if_in_selected_collection_element"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_else_in_collection",
-      "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_collection",
-      "preproc_if_in_selected_collection_element",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_else_in_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_separated_collection_item",
-      "_selected_collection_value"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_collection_prefix",
-      "preproc_if_in_collection",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "preproc_elif_in_collection",
-      "preproc_elif_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "preproc_else_in_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_separated_collection_item",
-      "preproc_else_in_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "preproc_if_in_collection",
-      "preproc_if_in_separated_collection"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_prefix"
-    ],
-    [
-      "_separated_collection_item",
-      "_collection_value",
-      "_selected_collection_value",
-      "preproc_if_in_collection",
-      "preproc_if_in_separated_collection"
     ],
     [
       "_lambda_expression_init",
@@ -46681,14 +46899,6 @@
       "preproc_if_in_separated_collection"
     ],
     [
-      "_selected_collection_value",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_selected_collection_value",
-      "preproc_if_in_separated_collection"
-    ],
-    [
       "preproc_if_in_collection",
       "preproc_if_after_collection_separator",
       "preproc_if_in_separated_collection"
@@ -46731,14 +46941,6 @@
       "_indexer_signature",
       "property_declaration",
       "preproc_else_in_indexer_modifiers_with_content"
-    ],
-    [
-      "_collection_value",
-      "_preproc_else_before_collection_element"
-    ],
-    [
-      "_collection_value",
-      "preproc_if_in_separated_collection"
     ],
     [
       "_class_declaration_initializer",
@@ -46786,12 +46988,6 @@
       "_selected_collection_separator"
     ],
     [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "_collection_prefix",
-      "preproc_else_in_selected_collection_element"
-    ],
-    [
       "collection_element",
       "preproc_if_in_collection"
     ],
@@ -46803,12 +46999,6 @@
     [
       "preproc_else_in_collection",
       "preproc_else_in_selected_collection_element_with_content"
-    ],
-    [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "_collection_prefix",
-      "preproc_elif_in_selected_collection_element"
     ],
     [
       "_collection_value",
@@ -46903,12 +47093,6 @@
       "_collection_value",
       "_selected_collection_value",
       "preproc_if_in_collection"
-    ],
-    [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "preproc_else_in_empty_base",
-      "preproc_else_after_collection_value_with_content"
     ],
     [
       "_selected_collection_value",
@@ -48535,6 +48719,7 @@
     }
   ],
   "inline": [
+    "_collection_separated_prefix",
     "_base_list",
     "_base_list_head",
     "_base_list_separator",
