@@ -756,13 +756,25 @@ static bool question_nullable_rank_pattern(TSLexer *lexer, QuestionInput *input)
     return pattern;
 }
 
+static bool question_rank_tail_proof(TSLexer *lexer, QuestionWalk *walk, QuestionRankSuffix *cache, bool nullable, bool ranked_pattern) {
+    const QuestionFrame *frame = walk->case_boundary ? question_walk_prefix_frame(walk) : NULL;
+    bool complete = frame && !frame->pending && (frame->guard.role & GUARD_SUFFIX_COMPLETE);
+    unsigned mode = (nullable ? 1u : 0u) | (ranked_pattern ? 2u : 0u) | (complete ? 4u : 0u);
+    if (!cache->tail_proofs[mode]) {
+        bool proved = ranked_pattern ? question_nullable_rank_pattern(lexer, walk->input) :
+            question_walk_proven_pattern_tail(lexer, walk, nullable);
+        cache->tail_proofs[mode] = proved ? 2 : 1;
+    }
+    return cache->tail_proofs[mode] == 2;
+}
+
 static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     bool nullable = false;
     bool type = question_walk_cached_suffix(lexer, walk, &nullable, false) >= 0;
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
-    bool pattern = (type || (nullable && lexer->lookahead == '?')) && (nullable && !walk->case_boundary ? question_nullable_rank_pattern(lexer, walk->input) :
-        question_walk_proven_pattern_tail(lexer, walk, nullable));
+    bool pattern = (type || (nullable && lexer->lookahead == '?')) &&
+        question_rank_tail_proof(lexer, walk, &walk->pattern_suffix, nullable, nullable && !walk->case_boundary);
     question_input_restore(walk->input, pattern && !walk->recording ? tail : start);
     return pattern;
 }
@@ -885,8 +897,11 @@ static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_
         if (!rank_read_identifier(lexer, &logical) || !logical.keyword ||
             (strcmp(logical.word, "and") && strcmp(logical.word, "or"))) return false;
         int32_t operand = question_skip_separators(lexer);
-        return is_id_start(operand) || operand == '@' || operand == '\\' ||
-            question_pattern_only_start(operand) || operand == '(' || operand == '[' || operand == '<' || operand == '>';
+        if (question_pattern_only_start(operand)) return true;
+        QuestionIdentifier word;
+        if (!rank_read_identifier(lexer, &word)) return false;
+        return !word.keyword || (strcmp(word.word, "is") && strcmp(word.word, "as") &&
+            strcmp(word.word, "switch") && strcmp(word.word, "with"));
     }
     if (lexer->lookahead == '(') {
         advance(lexer);

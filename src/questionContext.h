@@ -162,6 +162,7 @@ typedef struct {
     unsigned end_cursor;
     int32_t tail;
     bool nullable;
+    uint8_t tail_proofs[8];
 } QuestionRankSuffix;
 
 typedef struct {
@@ -289,7 +290,6 @@ static QuestionWalkStep question_walk_step(Scanner *scanner, TSLexer *lexer, Que
 static bool question_walk_operator_context(TSLexer *lexer, QuestionWalk *walk, int32_t c, bool first);
 static bool question_walk_binding_operator(TSLexer *lexer, QuestionWalk *walk, int32_t c);
 static unsigned question_walk_finish(Scanner *scanner, TSLexer *lexer, QuestionWalk *walk);
-static bool question_walk_proves_binding_ternary(const QuestionWalk *walk);
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk);
 static unsigned question_walk_type_test_role(TSLexer *lexer, QuestionWalk *walk);
 static void question_save_confirmation(Scanner *scanner, const Scanner *confirmed);
@@ -338,11 +338,11 @@ static bool question_assignment_postfix(TSLexer *, QuestionInput *);
 static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk);
 static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk);
 static bool question_walk_proven_pattern_tail(TSLexer *, QuestionWalk *, bool);
+static bool question_rank_tail_proof(TSLexer *, QuestionWalk *, QuestionRankSuffix *, bool, bool);
 static bool question_is_type_designation(TSLexer *, QuestionInput *);
 static QuestionCheckpoint question_guard_type_start(QuestionInput *);
 static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *walk);
 static int32_t question_walk_cached_suffix(TSLexer *, QuestionWalk *, bool *, bool);
-static bool question_walk_pattern_suffix(TSLexer *lexer, bool *nullable, uint32_t *questions);
 static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_boundary, QuestionInput *input);
 static bool question_allocation_nullable(const QuestionWalk *, int32_t);
 static bool question_type_keyword_follower(TSLexer *, QuestionInput *);
@@ -601,11 +601,7 @@ static unsigned question_walk_finish(Scanner *scanner, TSLexer *lexer, QuestionW
     return role;
 }
 
-static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
-    if (!walk->binding || walk->nullable_only || !walk->context_known) return false;
-    if (walk->assignment.possible || walk->lambda_boundary || walk->case_colon_possible || walk->case_boundary) return false;
-    return walk->proved_ternary && !walk->mandatory && !walk->optional;
-}
+
 
 // code-gauge-allow functionCognitiveComplexity -- Competing nullable, access and ternary proofs share this decision point.
 static unsigned question_walk_role(TSLexer *lexer, QuestionWalk *walk) {

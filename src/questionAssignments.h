@@ -96,6 +96,12 @@ static void question_walk_assignment_context(QuestionWalk *walk, bool comparison
     else if (walk->recording) walk->definite_ternary = walk->ordinary;
 }
 
+static bool question_walk_proves_binding_ternary(const QuestionWalk *walk) {
+    if (!walk->binding || walk->nullable_only || !walk->context_known) return false;
+    if (walk->assignment.possible || walk->lambda_boundary || walk->case_colon_possible || walk->case_boundary) return false;
+    return walk->proved_ternary && !walk->mandatory && !walk->optional;
+}
+
 static bool question_assignment_postfix_role(QuestionWalk *walk, unsigned *role) {
     const QuestionAssignment *assignment = &walk->assignment;
     if (!assignment->postfix || walk->known_ternary || walk->known_nullable ||
@@ -134,12 +140,12 @@ static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
     if (tail < -1) return false;
     if (!walk->assignment.arm_complete) {
         if (nullable && (tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
-        return question_walk_proven_pattern_tail(lexer, walk, nullable);
+        return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
     }
     if (walk->assignment.cast_type && (question_operator(tail) || tail == '*' || tail == '=')) return true;
     if (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input))
         return walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
-    return question_walk_proven_pattern_tail(lexer, walk, nullable);
+    return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
 }
 
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
