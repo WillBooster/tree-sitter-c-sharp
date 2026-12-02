@@ -70,7 +70,6 @@ module.exports = grammar({
     [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement')],
     [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement'), sym('preproc_elif_in_initializer')],
     [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement')],
-    [$.type_parameter, $.identifier],
     [$.explicit_interface_specifier, $._record_interface_qualified],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_else_in_empty_base')],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_empty_base')],
@@ -237,8 +236,6 @@ module.exports = grammar({
     [$._object_initializer_element, sym('preproc_if_in_initializer')],
     [sym('preproc_else_in_initializer'), sym('preproc_else_in_object_initializer')],
     [sym('preproc_if_in_initializer'), sym('preproc_if_in_object_initializer')],
-    [sym('preproc_elif_in_statement'), sym('preproc_elif_in_initializer')],
-    [sym('preproc_else_in_statement'), sym('preproc_else_in_initializer')],
     [sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
     [sym('preproc_if_in_top_level'), sym('preproc_if_in_initializer')],
     [

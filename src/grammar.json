@@ -35526,10 +35526,6 @@
       "preproc_elif_in_statement"
     ],
     [
-      "type_parameter",
-      "identifier"
-    ],
-    [
       "explicit_interface_specifier",
       "_record_interface_qualified"
     ],
@@ -36082,14 +36078,6 @@
     [
       "preproc_if_in_initializer",
       "preproc_if_in_object_initializer"
-    ],
-    [
-      "preproc_elif_in_statement",
-      "preproc_elif_in_initializer"
-    ],
-    [
-      "preproc_else_in_statement",
-      "preproc_else_in_initializer"
     ],
     [
       "preproc_if_in_statement",
