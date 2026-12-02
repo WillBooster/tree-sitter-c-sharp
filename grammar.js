@@ -1692,8 +1692,13 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
-        field('type', $.type),
-        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
+        choice(
+          seq(field('type', $.type), field('name', $.identifier)),
+          seq(
+            field('type', alias(choice('async', 'file', 'required'), $.identifier)),
+            field('name', alias(sym('_record_constructor'), $.identifier))
+          )
+        ),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list)
       ),
