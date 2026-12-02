@@ -10,7 +10,7 @@ static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid
 
 // code-gauge-allow functionCognitiveComplexity -- Constructor and creation lookahead share one marked keyword token.
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols) {
-    if ((!valid_symbols[RECORD_KEYWORD] && !valid_symbols[RECORD_CONSTRUCTOR]) || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
+    if (!valid_symbols[RECORD_KEYWORD] || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
         valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY]) return QUESTION_NOT_STARTED;
     while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
     if (lexer->lookahead != 'r') return QUESTION_NOT_STARTED;
@@ -24,12 +24,6 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
             (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?' || next == '*'))
             return QUESTION_MISMATCHED;
         if ((next == '(' || next == '<') && valid_symbols[RECORD_CONSTRUCTOR]) {
-            if (next == '<') {
-                RankTypeRead read = {0};
-                advance(lexer);
-                if (rank_read_as_arguments(lexer, '>', &read) && question_skip_separators(lexer) == '.')
-                    return QUESTION_MISMATCHED;
-            }
             lexer->result_symbol = RECORD_CONSTRUCTOR;
             return QUESTION_MATCHED;
         }
