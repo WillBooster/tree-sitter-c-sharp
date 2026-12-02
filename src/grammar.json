@@ -7905,13 +7905,25 @@
           "name": "accessor_declaration"
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "preproc_if_in_accessors"
-          },
-          "named": true,
-          "value": "preproc_if"
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_base_list_trivia"
+              }
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "preproc_if_in_accessors"
+              },
+              "named": true,
+              "value": "preproc_if"
+            }
+          ]
         }
       ]
     },
@@ -24029,45 +24041,8 @@
             "type": "FIELD",
             "name": "left",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "preproc_if_in_collection_operand"
-                  },
-                  "named": true,
-                  "value": "preproc_if"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_collection_directive_member"
-                  },
-                  "named": true,
-                  "value": "member_access_expression"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_collection_directive_call"
-                  },
-                  "named": true,
-                  "value": "invocation_expression"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_collection_directive_index"
-                  },
-                  "named": true,
-                  "value": "element_access_expression"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_collection_access_receiver"
             }
           },
           {
@@ -24220,8 +24195,45 @@
       }
     },
     "_collection_access_receiver": {
-      "type": "SYMBOL",
-      "name": "_collection_operand"
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "preproc_if_in_collection_operand"
+          },
+          "named": true,
+          "value": "preproc_if"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_directive_member"
+          },
+          "named": true,
+          "value": "member_access_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_directive_call"
+          },
+          "named": true,
+          "value": "invocation_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_collection_directive_index"
+          },
+          "named": true,
+          "value": "element_access_expression"
+        }
+      ]
     },
     "_collection_directive_access": {
       "type": "SEQ",
@@ -41634,6 +41646,14 @@
     [
       "_collection_access_receiver",
       "_collection_conditional_receiver"
+    ],
+    [
+      "_continued_collection_operand",
+      "_collection_access_receiver"
+    ],
+    [
+      "_collection_operand",
+      "_collection_access_receiver"
     ],
     [
       "_stackalloc_array_type",

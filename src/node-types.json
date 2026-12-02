@@ -2221,20 +2221,8 @@
             "named": true
           },
           {
-            "type": "as_expression",
-            "named": true
-          },
-          {
-            "type": "assignment_expression",
-            "named": true
-          },
-          {
             "type": "base",
             "named": false
-          },
-          {
-            "type": "binary_expression",
-            "named": true
           },
           {
             "type": "checked_expression",
@@ -2242,14 +2230,6 @@
           },
           {
             "type": "collection_expression",
-            "named": true
-          },
-          {
-            "type": "conditional_access_expression",
-            "named": true
-          },
-          {
-            "type": "conditional_expression",
             "named": true
           },
           {
@@ -2293,10 +2273,6 @@
             "named": true
           },
           {
-            "type": "is_pattern_expression",
-            "named": true
-          },
-          {
             "type": "literal",
             "named": true
           },
@@ -2329,10 +2305,6 @@
             "named": true
           },
           {
-            "type": "range_expression",
-            "named": true
-          },
-          {
             "type": "reftype_expression",
             "named": true
           },
@@ -2349,10 +2321,6 @@
             "named": true
           },
           {
-            "type": "switch_expression",
-            "named": true
-          },
-          {
             "type": "this",
             "named": false
           },
@@ -2366,10 +2334,6 @@
           },
           {
             "type": "unsafe_expression",
-            "named": true
-          },
-          {
-            "type": "with_expression",
             "named": true
           }
         ]

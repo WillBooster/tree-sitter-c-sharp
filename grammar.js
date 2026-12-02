@@ -54,6 +54,8 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$._collection_access_receiver, $._collection_conditional_receiver],
+    [$._continued_collection_operand, $._collection_access_receiver],
+    [$._collection_operand, $._collection_access_receiver],
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
@@ -1056,7 +1058,10 @@ module.exports = grammar({
     accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
 
     _accessor_list_item: ($) =>
-      choice($.accessor_declaration, alias(sym('preproc_if_in_accessors'), sym('preproc_if'))),
+      choice(
+        $.accessor_declaration,
+        seq(repeat($._base_list_trivia), alias(sym('preproc_if_in_accessors'), sym('preproc_if')))
+      ),
 
     accessor_declaration: ($) =>
       seq(
@@ -2773,20 +2778,17 @@ module.exports = grammar({
 
     _collection_operand: ($) =>
       choice(alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')), $._continued_collection_operand),
-    _collection_directive_assignment: ($) =>
-      assignmentExpression(
-        $,
-        choice(
-          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
-          alias($._collection_directive_member, $.member_access_expression),
-          alias($._collection_directive_call, $.invocation_expression),
-          alias($._collection_directive_index, $.element_access_expression)
-        )
-      ),
+    _collection_directive_assignment: ($) => assignmentExpression($, $._collection_access_receiver),
     _collection_directive_switch: ($) => switchExpression($, $._collection_operand),
     _collection_directive_with: ($) => withExpression($, $._collection_operand),
     _collection_directive_postfix: ($) => postfixExpression($._collection_operand, choice('++', '--', bangOperator())),
-    _collection_access_receiver: ($) => $._collection_operand,
+    _collection_access_receiver: ($) =>
+      choice(
+        alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+        alias($._collection_directive_member, $.member_access_expression),
+        alias($._collection_directive_call, $.invocation_expression),
+        alias($._collection_directive_index, $.element_access_expression)
+      ),
     _collection_directive_access: ($) =>
       seq(
         field('condition', $._collection_access_receiver),
