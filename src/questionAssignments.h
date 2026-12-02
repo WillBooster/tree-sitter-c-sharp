@@ -169,6 +169,7 @@ static void question_assignment_question(QuestionAssignment *assignment, Questio
         return;
     }
     if (!assignment->possible) {
+        if (!bracket && !following.member) assignment->ternaries++;
         assignment->target_bracket |= bracket;
         assignment->target_member |= following.member;
         assignment->rhs_access |= assignment->target_bracket && following.member;
