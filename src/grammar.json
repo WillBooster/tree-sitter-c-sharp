@@ -34368,14 +34368,6 @@
       "preproc_if_in_object_initializer"
     ],
     [
-      "preproc_elif_in_top_level",
-      "preproc_elif_in_initializer"
-    ],
-    [
-      "preproc_else_in_top_level",
-      "preproc_else_in_initializer"
-    ],
-    [
       "preproc_if_in_top_level",
       "preproc_if_in_initializer"
     ],
@@ -34816,17 +34808,6 @@
     [
       "modifier",
       "_lambda_expression_init",
-      "_typed_lambda_expression_init"
-    ],
-    [
-      "modifier",
-      "_lambda_expression_init",
-      "_reserved_identifier"
-    ],
-    [
-      "modifier",
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
       "_reserved_identifier"
     ],
     [

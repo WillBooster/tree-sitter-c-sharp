@@ -218,8 +218,6 @@ module.exports = grammar({
     [$._object_initializer_element, sym('preproc_if_in_initializer')],
     [sym('preproc_else_in_initializer'), sym('preproc_else_in_object_initializer')],
     [sym('preproc_if_in_initializer'), sym('preproc_if_in_object_initializer')],
-    [sym('preproc_elif_in_top_level'), sym('preproc_elif_in_initializer')],
-    [sym('preproc_else_in_top_level'), sym('preproc_else_in_initializer')],
     [sym('preproc_if_in_top_level'), sym('preproc_if_in_initializer')],
     [
       $._pattern_primary_expression,
@@ -332,9 +330,7 @@ module.exports = grammar({
     [$.modifier, $._lambda_expression_init, $.anonymous_method_expression],
     [$.modifier, $._lambda_expression_init, $._typed_lambda_expression_init, $.anonymous_method_expression],
     [$.modifier, $._lambda_expression_init],
-    [$.modifier, $._lambda_expression_init, $._typed_lambda_expression_init],
     [$.modifier, $._lambda_expression_init, $._reserved_identifier],
-    [$.modifier, $._lambda_expression_init, $._typed_lambda_expression_init, $._reserved_identifier],
     [$.modifier, $._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
     [
       $.modifier,
