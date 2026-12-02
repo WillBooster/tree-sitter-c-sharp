@@ -324,7 +324,7 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
     if (question_walk_future_lambda(lexer, walk, identifier, word_start)) return QUESTION_WALK_CONTINUE;
     if (!question_walk_is_name(lexer, walk, identifier)) return QUESTION_WALK_UNKNOWN;
     bool keyword_as = identifier->keyword && !strcmp(identifier->word, "as") && !walk->depth;
-    if (keyword_as && (walk->case_boundary || walk->assignment.arm_complete || walk->is_later_alternative)) question_walk_as_type(lexer, walk);
+    if (keyword_as && (walk->case_boundary || walk->assignment.arm_complete || walk->is_later_alternative || (walk->is_seen && walk->assignment.postfix))) question_walk_as_type(lexer, walk);
     bool own_as_type = keyword_as && walk->binding && walk->recording && !walk->root_colons;
     if (own_as_type) return question_walk_as_prefix(lexer, walk);
     if (walk->as_operand && !walk->depth && !(identifier->keyword && !strcmp(identifier->word, "as"))) {
@@ -342,7 +342,7 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
 static void question_walk_as_type(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     TSLexerPosition rank_end = {0};
-    RankTypeRead read = {.expression_ranks = true, .unsized_rank_end = walk->is_later_alternative ? &rank_end : NULL};
+    RankTypeRead read = {.expression_ranks = true, .unsized_rank_end = (walk->is_later_alternative || (walk->is_seen && walk->assignment.postfix)) ? &rank_end : NULL};
     bool type = rank_read_as_type(lexer, &read) && !read.conditional;
     bool follows = read.coalesce || read.colon || read.binary || read.division || (read.has_word
         ? read.word.keyword && (!strcmp(read.word.word, "is") || !strcmp(read.word.word, "as"))
