@@ -724,7 +724,7 @@ static QuestionWalkStep question_walk_question(TSLexer *lexer, QuestionWalk *wal
     bool later_nullable = false;
     if (walk->role_active && walk->depth) walk->cache_shaped = false;
     if (walk->role_active && !walk->depth) later_nullable = question_walk_root_question(lexer, walk);
-    if (walk->is_as_phase && !later_nullable) walk->is_eligible = false;
+    if (walk->is_as_phase && !walk->depth && !later_nullable) walk->is_eligible = false;
     walk->found_next_question = true;
     walk->recording = false;
     return walk->role_active ? QUESTION_WALK_CONTINUE : QUESTION_WALK_STOP;
