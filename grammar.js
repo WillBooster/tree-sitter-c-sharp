@@ -621,10 +621,22 @@ module.exports = grammar({
 
     global_statement: ($) => prec(1, $._top_level_statement),
 
-    _top_level_statement: ($) => choice($._ordinary_statement, alias($._top_level_if_with_directive, $.if_statement)),
+    _top_level_statement: ($) => choice($._ordinary_statement, prec.dynamic(1, $._top_level_directive_statement)),
+
+    _top_level_directive_statement: ($) =>
+      choice(
+        alias($._top_level_if_with_directive, $.if_statement),
+        alias($._top_level_fixed, $.fixed_statement),
+        alias($._top_level_for, $.for_statement),
+        alias($._top_level_lock, $.lock_statement),
+        alias($._top_level_using, $.using_statement),
+        alias($._top_level_foreach, $.foreach_statement),
+        alias($._top_level_labeled, $.labeled_statement),
+        alias($._top_level_while, $.while_statement)
+      ),
 
     _top_level_if_with_directive: ($) => {
-      const nested = alias($._top_level_if_with_directive, $.if_statement);
+      const nested = $._top_level_directive_statement;
       const directive = seq(
         sym('_if_alternative_directive'),
         alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
@@ -1678,9 +1690,15 @@ module.exports = grammar({
 
     expression_statement: ($) => seq($._expression_statement_expression, statementEnd()),
 
-    fixed_statement: ($) => seq('fixed', '(', $.variable_declaration, ')', $.statement),
+    fixed_statement: ($) => seq($._fixed_statement_head, $.statement),
+
+    _fixed_statement_head: ($) => seq('fixed', '(', $.variable_declaration, ')'),
+
+    _top_level_fixed: ($) => seq($._fixed_statement_head, $._top_level_directive_statement),
 
     for_statement: ($) => seq('for', $._for_statement_conditions, field('body', $.statement)),
+
+    _top_level_for: ($) => seq('for', $._for_statement_conditions, field('body', $._top_level_directive_statement)),
 
     _for_statement_conditions: ($) =>
       seq(
@@ -1698,7 +1716,11 @@ module.exports = grammar({
 
     return_statement: ($) => seq('return', optional($.expression), statementEnd()),
 
-    lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
+    lock_statement: ($) => seq($._lock_statement_head, $.statement),
+
+    _lock_statement_head: ($) => seq('lock', '(', $.expression, ')'),
+
+    _top_level_lock: ($) => seq($._lock_statement_head, $._top_level_directive_statement),
 
     yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), statementEnd()),
 
@@ -1740,17 +1762,22 @@ module.exports = grammar({
 
     unsafe_statement: ($) => seq('unsafe', $.block),
 
-    using_statement: ($) =>
+    using_statement: ($) => seq($._using_statement_head, field('body', $.statement)),
+
+    _using_statement_head: ($) =>
       seq(
         optional('await'),
         'using',
         '(',
         choice(alias($.using_variable_declaration, $.variable_declaration), $.expression),
-        ')',
-        field('body', $.statement)
+        ')'
       ),
 
+    _top_level_using: ($) => seq($._using_statement_head, field('body', $._top_level_directive_statement)),
+
     foreach_statement: ($) => seq($._foreach_statement_initializer, field('body', $.statement)),
+
+    _top_level_foreach: ($) => seq($._foreach_statement_initializer, field('body', $._top_level_directive_statement)),
 
     _foreach_statement_initializer: ($) =>
       seq(
@@ -1768,7 +1795,11 @@ module.exports = grammar({
 
     goto_statement: ($) => seq('goto', optional(choice('case', 'default')), optional($.expression), statementEnd()),
 
-    labeled_statement: ($) => seq($.identifier, ':', $.statement),
+    labeled_statement: ($) => seq($._labeled_statement_head, $.statement),
+
+    _labeled_statement_head: ($) => seq($.identifier, ':'),
+
+    _top_level_labeled: ($) => seq($._labeled_statement_head, $._top_level_directive_statement),
 
     if_statement: ($) =>
       prec.right(
@@ -1793,6 +1824,8 @@ module.exports = grammar({
       ),
 
     while_statement: ($) => seq('while', $._parenthesized_condition, field('body', $.statement)),
+
+    _top_level_while: ($) => seq('while', $._parenthesized_condition, field('body', $._top_level_directive_statement)),
 
     local_declaration_statement: ($) =>
       seq(
