@@ -6686,6 +6686,10 @@
           "named": true
         },
         {
+          "type": "attribute_list",
+          "named": true
+        },
+        {
           "type": "base_list",
           "named": true
         },
@@ -6723,6 +6727,10 @@
         },
         {
           "type": "modifier",
+          "named": true
+        },
+        {
+          "type": "preproc_if_in_attribute_list",
           "named": true
         },
         {

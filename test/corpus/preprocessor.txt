@@ -1235,14 +1235,19 @@ Nested conditional modifiers before a shared method header
 
 class C {
 #if API
+    [System.Obsolete]
     public
 #if THREAD_SAFE
     static
+#if TRACE
+#endif
 #endif
 #else
     private
 #endif
-    int Count() => 1;
+#if TRACE
+#endif
+    async void Count() {}
 }
 
 ---
@@ -1254,14 +1259,23 @@ class C {
       (method_declaration
         (preproc_if
           condition: (identifier)
+          (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
           (modifier)
           (preproc_if
             condition: (identifier)
-            (modifier))
+            (modifier)
+            (preproc_if
+              condition: (identifier)))
           alternative: (preproc_else
             (modifier)))
+        (preproc_if
+          condition: (identifier))
+        (modifier)
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
-        body: (arrow_expression_clause
-          (integer_literal))))))
+        body: (block)))))

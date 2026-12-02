@@ -2873,8 +2873,18 @@ module.exports = grammar({
 
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
-    ...preprocIfWithContent('_in_method_modifiers', () =>
-      choice(repeat1(sym('modifier')), seq(repeat(sym('modifier')), conditionalMethodModifiers()))
+    ...preprocIf(
+      '_in_method_modifiers',
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          repeat($._attribute_list),
+          repeat(sym('modifier')),
+          optional(conditionalMethodModifiers())
+        ),
+      -1,
+      false,
+      true
     ),
     ...preprocIf(
       '_in_method_signature',
@@ -3270,9 +3280,8 @@ function preprocessor(command) {
 }
 
 function conditionalMethodModifiers() {
-  return repeat1(
-    prec.right(seq(alias(sym('preproc_if_in_method_modifiers'), sym('preproc_if')), repeat(sym('modifier'))))
-  );
+  const group = alias(sym('preproc_if_in_method_modifiers'), sym('preproc_if'));
+  return seq(group, repeat(choice(sym('modifier'), group)));
 }
 
 /**
