@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_collection_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | 'extern_alias_directive'} PreprocContentRule */
+/** @typedef {'_collection_prefix' | '_separated_collection_item' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | 'extern_alias_directive'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -112,27 +112,190 @@ module.exports = grammar({
       sym('preproc_if_in_attribute_list'),
     ],
     [$._lambda_expression_init, $._typed_lambda_expression_init, $._collection_prefix],
+    [$._separated_collection_item],
+    [
+      $._collection_prefix,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
     [
       $._lambda_expression_init,
       $._typed_lambda_expression_init,
       $._collection_prefix,
-      sym('preproc_if_in_empty_base'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_in_attribute_list'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
     ],
-    [
-      $._collection_prefix,
-      sym('preproc_if_in_empty_base'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_in_attribute_list'),
-    ],
+    [$._collection_prefix, sym('preproc_else_in_expression'), sym('preproc_else_in_separated_collection')],
     [
       $._lambda_expression_init,
       $._typed_lambda_expression_init,
       $._collection_prefix,
       sym('preproc_else_in_expression'),
+      sym('preproc_else_in_separated_collection'),
     ],
-    [$._collection_prefix, sym('preproc_else_in_expression')],
+    [
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_in_separated_collection'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_selected_collection_element_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._selected_collection_value,
+      sym('preproc_else_in_selected_collection_element_with_content'),
+    ],
+    [$._separated_collection_item, $._collection_value, $._selected_collection_value, $._collection_prefix],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._separated_collection_item, $._selected_collection_value, sym('preproc_if_in_selected_collection_element')],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_in_selected_collection_element_with_content'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      $._preproc_else_before_collection_element,
+    ],
+    [$._separated_collection_item, $._selected_collection_value],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [$._separated_collection_item, $._collection_value, $._selected_collection_value],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._separated_collection_item, sym('preproc_if_in_separated_collection')],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_else_in_collection'),
+    ],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      $._preproc_else_before_collection_element,
+    ],
+    [$._separated_collection_item, sym('preproc_else_in_collection')],
+    [$._separated_collection_item, sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [$._separated_collection_item, $._collection_prefix],
+    [
+      $._separated_collection_item,
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_in_separated_collection')],
     [$._attribute_list, sym('preproc_if_in_indexer_modifiers')],
     [$._attribute_list, sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_attribute_list')],
     [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_attribute_list')],
@@ -354,13 +517,6 @@ module.exports = grammar({
       sym('preproc_if_in_collection'),
       sym('preproc_if_in_separated_collection'),
     ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
-      sym('preproc_if_in_collection'),
-      sym('preproc_if_in_separated_collection'),
-    ],
     [$._collection_value, $._selected_collection_value, sym('preproc_if_after_collection_separator')],
     [
       $._collection_value,
@@ -373,12 +529,6 @@ module.exports = grammar({
       $._typed_lambda_expression_init,
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_after_collection_value'),
-    ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      sym('preproc_else_in_separated_collection'),
-      $._preproc_else_before_collection_element,
     ],
     [
       $._collection_value,
@@ -408,36 +558,15 @@ module.exports = grammar({
       $._collection_prefix,
       sym('preproc_else_in_selected_collection_element'),
     ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      sym('preproc_else_in_collection'),
-      sym('preproc_else_in_separated_collection'),
-    ],
     [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_else_in_collection')],
     [$._collection_value, $._selected_collection_value, sym('preproc_else_in_collection')],
     [$._selected_collection_value, sym('preproc_else_in_collection')],
     [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_if_in_collection')],
-    [$._collection_value, $._selected_collection_value, sym('preproc_if_in_separated_collection')],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
-      sym('preproc_if_in_separated_collection'),
-    ],
     [
       $._collection_value,
       $._selected_collection_value,
       sym('preproc_if_in_collection'),
       sym('preproc_if_after_collection_separator'),
-      sym('preproc_if_in_separated_collection'),
-    ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
-      sym('preproc_if_in_collection'),
-      sym('preproc_if_in_selected_collection_element'),
       sym('preproc_if_in_separated_collection'),
     ],
     [$._collection_value, $._selected_collection_value, sym('preproc_elif_after_collection_separator_with_content')],
@@ -446,22 +575,6 @@ module.exports = grammar({
       $._selected_collection_value,
       $._collection_prefix,
       sym('preproc_elif_in_selected_collection_element_with_content'),
-    ],
-    [
-      $._lambda_expression_init,
-      $._typed_lambda_expression_init,
-      $._collection_prefix,
-      sym('preproc_if_in_empty_base'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_after_collection_value'),
-      sym('preproc_if_in_attribute_list'),
-    ],
-    [
-      $._collection_prefix,
-      sym('preproc_if_in_empty_base'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_after_collection_value'),
-      sym('preproc_if_in_attribute_list'),
     ],
     [
       $._collection_value,
@@ -474,60 +587,21 @@ module.exports = grammar({
       $._collection_value,
       $._selected_collection_value,
       $._collection_prefix,
-      sym('preproc_else_in_collection'),
-      sym('preproc_else_in_selected_collection_element_with_content'),
-    ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
       sym('preproc_elif_in_selected_collection_element'),
     ],
     [
-      $._lambda_expression_init,
-      $._typed_lambda_expression_init,
-      sym('preproc_else_in_empty_base'),
-      sym('preproc_else_in_expression_with_content'),
-      sym('preproc_else_after_collection_value_with_content'),
-      sym('preproc_else_in_attribute_list_with_content'),
-    ],
-    [
-      $._lambda_expression_init,
-      $._typed_lambda_expression_init,
-      sym('preproc_if_in_empty_base'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_after_collection_value'),
-      sym('preproc_if_in_attribute_list'),
-    ],
-    [
       $._collection_value,
       $._selected_collection_value,
-      sym('preproc_elif_in_collection'),
-      sym('preproc_elif_in_separated_collection'),
-    ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
       sym('preproc_elif_in_collection'),
       sym('preproc_elif_in_separated_collection'),
     ],
     [$._collection_value, $._selected_collection_value, sym('preproc_elif_in_collection')],
     [$._collection_value, $._selected_collection_value, $._preproc_else_before_collection_element],
-    [$._collection_value, $._selected_collection_value, sym('preproc_else_in_separated_collection')],
     [
       $._collection_value,
       $._selected_collection_value,
       sym('preproc_elif_in_collection'),
       sym('preproc_elif_after_collection_separator_with_content'),
-      sym('preproc_elif_in_separated_collection'),
-    ],
-    [
-      $._collection_value,
-      $._selected_collection_value,
-      $._collection_prefix,
-      sym('preproc_elif_in_collection'),
-      sym('preproc_elif_in_selected_collection_element_with_content'),
       sym('preproc_elif_in_separated_collection'),
     ],
     [
@@ -693,10 +767,7 @@ module.exports = grammar({
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
     ],
-    [sym('_collection_prefix'), sym('preproc_else_in_separated_collection')],
-    [sym('_collection_prefix'), sym('preproc_if_in_separated_collection')],
     [sym('conditional_indexer_declaration'), sym('_indexer_signature')],
-    [sym('preproc_if_in_separated_collection')],
     [sym('preproc_elif_in_separated_collection'), sym('_preproc_elif_before_collection_element')],
     [sym('collection_element'), sym('preproc_elif_in_separated_collection')],
     [sym('preproc_else_in_separated_collection'), sym('_preproc_else_before_collection_element')],
@@ -3303,6 +3374,15 @@ module.exports = grammar({
 
     _collection_final: ($) => seq($._collection_value, repeat($._base_list_trivia)),
 
+    _separated_collection_item: ($) =>
+      seq(
+        choice(
+          seq($.collection_element, repeat($._base_list_trivia), ','),
+          alias(sym('preproc_if_in_separated_collection'), sym('preproc_if'))
+        ),
+        repeat($._base_list_trivia)
+      ),
+
     _collection_value: ($) =>
       choice(
         $.collection_element,
@@ -4610,14 +4690,10 @@ function conditionalListItem(element, directive) {
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
  */
 function collectionSeparatedBranch($) {
-  return choice(
-    ',',
-    seq(
-      optional(','),
-      repeat1(
-        choice(seq($.collection_element, ','), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
-      )
-    )
+  const separator = seq(',', repeat($._base_list_trivia));
+  return seq(
+    repeat($._base_list_trivia),
+    choice(separator, seq(optional(separator), repeat1($._separated_collection_item)))
   );
 }
 

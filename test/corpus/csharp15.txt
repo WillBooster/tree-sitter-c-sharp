@@ -289,3 +289,68 @@ with(3), "three"
                           (string_literal
                             (string_literal_content))))))
                   (identifier))))))))))
+
+================================================================================
+Empty nested groups keep the separator supplied by a collection arm
+================================================================================
+
+var v = [
+#if A
+    x,
+#if B
+    // disabled
+#endif
+#endif
+    y];
+var w = [
+#if A
+#region r
+#endregion
+    x
+#if B
+#endif
+    ,
+#endif
+    ..ys];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (collection_element
+                (expression_element
+                  (identifier)))
+              (preproc_if
+                (identifier)
+                (comment)))
+            (collection_element
+              (expression_element
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (preproc_if
+              (identifier)
+              (preproc_region
+                (preproc_arg))
+              (preproc_endregion)
+              (collection_element
+                (expression_element
+                  (identifier)))
+              (preproc_if
+                (identifier)))
+            (collection_element
+              (spread_element
+                (identifier)))))))))
