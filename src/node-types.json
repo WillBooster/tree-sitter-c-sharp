@@ -6372,15 +6372,7 @@
             "named": true
           },
           {
-            "type": "character_literal",
-            "named": true
-          },
-          {
             "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
             "named": true
           },
           {
@@ -6713,15 +6705,7 @@
             "named": true
           },
           {
-            "type": "character_literal",
-            "named": true
-          },
-          {
             "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
             "named": true
           },
           {
@@ -6859,15 +6843,7 @@
             "named": true
           },
           {
-            "type": "character_literal",
-            "named": true
-          },
-          {
             "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
             "named": true
           },
           {
@@ -8206,15 +8182,7 @@
             "named": true
           },
           {
-            "type": "character_literal",
-            "named": true
-          },
-          {
             "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
             "named": true
           },
           {
