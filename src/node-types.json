@@ -674,7 +674,15 @@
           "named": true
         },
         {
+          "type": "attribute_list",
+          "named": true
+        },
+        {
           "type": "preproc_if",
+          "named": true
+        },
+        {
+          "type": "preproc_if_in_attribute_list",
           "named": true
         }
       ]

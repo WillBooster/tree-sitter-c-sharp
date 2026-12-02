@@ -7967,21 +7967,30 @@
       ]
     },
     "_accessor_list_item": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_base_list_trivia"
-          }
+          "type": "SYMBOL",
+          "name": "accessor_declaration"
         },
         {
-          "type": "CHOICE",
+          "type": "SEQ",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "accessor_declaration"
+              "type": "REPEAT",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_nonempty_attribute_list"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "_base_list_trivia"
+                  }
+                ]
+              }
             },
             {
               "type": "ALIAS",
@@ -43331,6 +43340,32 @@
       "_indexer_signature",
       "preproc_else_in_empty_base",
       "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "_attribute_list",
+      "_accessor_list_item",
+      "accessor_declaration",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_accessor_list_item",
+      "accessor_declaration",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "_accessor_list_item",
+      "accessor_declaration",
+      "preproc_if_in_accessors"
+    ],
+    [
+      "_accessor_list_item",
+      "accessor_declaration",
+      "preproc_else_in_accessors_with_content"
+    ],
+    [
+      "_attribute_list",
+      "_accessor_list_item",
+      "accessor_declaration"
     ],
     [
       "_collection_access_receiver",

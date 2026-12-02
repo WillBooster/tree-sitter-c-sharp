@@ -111,6 +111,11 @@ module.exports = grammar({
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_attribute_list_with_content'),
     ],
+    [$._attribute_list, $._accessor_list_item, $.accessor_declaration, sym('preproc_if_in_attribute_list')],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_else_in_attribute_list_with_content')],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_if_in_accessors')],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_else_in_accessors_with_content')],
+    [$._attribute_list, $._accessor_list_item, $.accessor_declaration],
     [$._collection_access_receiver, $._collection_conditional_receiver],
     [$._continued_collection_operand, $._collection_access_receiver],
     [$._collection_operand, $._collection_access_receiver],
@@ -1197,9 +1202,12 @@ module.exports = grammar({
     accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
 
     _accessor_list_item: ($) =>
-      seq(
-        repeat($._base_list_trivia),
-        choice($.accessor_declaration, alias(sym('preproc_if_in_accessors'), sym('preproc_if')))
+      choice(
+        $.accessor_declaration,
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          alias(sym('preproc_if_in_accessors'), sym('preproc_if'))
+        )
       ),
 
     accessor_declaration: ($) =>
