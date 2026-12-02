@@ -3770,14 +3770,6 @@
           "named": true
         },
         {
-          "type": "file_scoped_namespace_declaration",
-          "named": true
-        },
-        {
-          "type": "global_attribute",
-          "named": true
-        },
-        {
           "type": "namespace_declaration",
           "named": true
         },
