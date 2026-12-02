@@ -116,6 +116,19 @@ module.exports = grammar({
     [$._accessor_list_item, $.accessor_declaration, sym('preproc_if_in_accessors')],
     [$._accessor_list_item, $.accessor_declaration, sym('preproc_else_in_accessors_with_content')],
     [$._attribute_list, $._accessor_list_item, $.accessor_declaration],
+    [
+      $._accessor_list_item,
+      $.accessor_declaration,
+      sym('preproc_if_in_accessors'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._accessor_list_item,
+      $.accessor_declaration,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_accessors'),
+      sym('preproc_if_in_attribute_list'),
+    ],
     [$._collection_access_receiver, $._collection_conditional_receiver],
     [$._continued_collection_operand, $._collection_access_receiver],
     [$._collection_operand, $._collection_access_receiver],
@@ -3218,7 +3231,7 @@ module.exports = grammar({
     ...preprocIfWithContent(
       '_in_accessors',
       ($) => seq(repeat1(sym('_accessor_list_item')), repeat($._base_list_trivia)),
-      ($) => $._attribute_list,
+      ($) => choice($._nonempty_attribute_list, $._base_list_trivia),
       -1
     ),
     ...preprocIf('_in_top_level', ($) => conditionalStatements($), 0, false, true),
