@@ -138,11 +138,11 @@ static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
     bool nullable = true;
     int32_t tail = question_walk_cached_suffix(lexer, walk, &nullable, true);
     if (tail < -1) return false;
+    if (walk->assignment.cast_type && (question_operator(tail) || tail == '*' || tail == '=')) return true;
     if (!walk->assignment.arm_complete) {
         if (nullable && (tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
         return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
     }
-    if (walk->assignment.cast_type && (question_operator(tail) || tail == '*' || tail == '=')) return true;
     if (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input))
         return walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
     return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
