@@ -5994,6 +5994,13 @@
           }
         },
         {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_base_list_trivia"
+          }
+        },
+        {
           "type": "STRING",
           "value": "}"
         }
@@ -22168,15 +22175,6 @@
                   },
                   "named": true,
                   "value": "element_access_expression"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_collection_directive_access"
-                  },
-                  "named": true,
-                  "value": "conditional_access_expression"
                 }
               ]
             }
@@ -22330,6 +22328,10 @@
         ]
       }
     },
+    "_collection_access_receiver": {
+      "type": "SYMBOL",
+      "name": "_collection_operand"
+    },
     "_collection_directive_access": {
       "type": "SEQ",
       "members": [
@@ -22338,7 +22340,7 @@
           "name": "condition",
           "content": {
             "type": "SYMBOL",
-            "name": "_collection_operand"
+            "name": "_collection_access_receiver"
           }
         },
         {
@@ -22377,8 +22379,17 @@
           "type": "FIELD",
           "name": "consequence",
           "content": {
-            "type": "SYMBOL",
-            "name": "_conditional_access_consequence"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_conditional_access_consequence"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_conditional_assignment_consequence"
+              }
+            ]
           }
         }
       ]
@@ -22577,6 +22588,10 @@
         ]
       }
     },
+    "_collection_conditional_receiver": {
+      "type": "SYMBOL",
+      "name": "_collection_operand"
+    },
     "_collection_directive_conditional": {
       "type": "PREC_RIGHT",
       "value": 2,
@@ -22588,7 +22603,7 @@
             "name": "condition",
             "content": {
               "type": "SYMBOL",
-              "name": "_collection_operand"
+              "name": "_collection_conditional_receiver"
             }
           },
           {
@@ -31193,11 +31208,23 @@
               "type": "SEQ",
               "members": [
                 {
-                  "type": "REPEAT1",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_accessor_list_item"
-                  }
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "REPEAT1",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_accessor_list_item"
+                      }
+                    },
+                    {
+                      "type": "REPEAT",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_base_list_trivia"
+                      }
+                    }
+                  ]
                 },
                 {
                   "type": "FIELD",
@@ -31310,11 +31337,23 @@
                 "type": "CHOICE",
                 "members": [
                   {
-                    "type": "REPEAT1",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_accessor_list_item"
-                    }
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "REPEAT1",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_accessor_list_item"
+                        }
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      }
+                    ]
                   },
                   {
                     "type": "REPEAT1",
@@ -31367,11 +31406,23 @@
                 "type": "CHOICE",
                 "members": [
                   {
-                    "type": "REPEAT1",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_accessor_list_item"
-                    }
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "REPEAT1",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_accessor_list_item"
+                        }
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      }
+                    ]
                   },
                   {
                     "type": "REPEAT1",
@@ -31441,11 +31492,23 @@
             "value": "#else"
           },
           {
-            "type": "REPEAT1",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_accessor_list_item"
-            }
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT1",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_accessor_list_item"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
+              }
+            ]
           }
         ]
       }
@@ -31484,11 +31547,23 @@
                 "type": "SEQ",
                 "members": [
                   {
-                    "type": "REPEAT1",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_accessor_list_item"
-                    }
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "REPEAT1",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_accessor_list_item"
+                        }
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_base_list_trivia"
+                        }
+                      }
+                    ]
                   },
                   {
                     "type": "FIELD",
@@ -39665,6 +39740,10 @@
     }
   ],
   "conflicts": [
+    [
+      "_collection_access_receiver",
+      "_collection_conditional_receiver"
+    ],
     [
       "_stackalloc_array_type",
       "array_type"

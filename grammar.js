@@ -53,6 +53,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._collection_access_receiver, $._collection_conditional_receiver],
     [$._stackalloc_array_type, $.array_type],
     [$._stackalloc_array_type, $._array_base_type],
     [$._stackalloc_nullable_type, $.nullable_type],
@@ -1068,7 +1069,7 @@ module.exports = grammar({
         seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
       ),
 
-    accessor_list: ($) => seq('{', repeat($._accessor_list_item), '}'),
+    accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
 
     _accessor_list_item: ($) =>
       choice($.accessor_declaration, alias(sym('preproc_if_in_accessors'), sym('preproc_if'))),
@@ -2795,14 +2796,19 @@ module.exports = grammar({
           alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
           alias($._collection_directive_member, $.member_access_expression),
           alias($._collection_directive_call, $.invocation_expression),
-          alias($._collection_directive_index, $.element_access_expression),
-          alias($._collection_directive_access, $.conditional_access_expression)
+          alias($._collection_directive_index, $.element_access_expression)
         )
       ),
     _collection_directive_switch: ($) => switchExpression($, $._collection_operand),
     _collection_directive_with: ($) => withExpression($, $._collection_operand),
     _collection_directive_postfix: ($) => postfixExpression($._collection_operand, choice('++', '--', bangOperator())),
-    _collection_directive_access: ($) => conditionalAccessExpression($, $._collection_operand),
+    _collection_access_receiver: ($) => $._collection_operand,
+    _collection_directive_access: ($) =>
+      seq(
+        field('condition', $._collection_access_receiver),
+        accessQuestion(),
+        field('consequence', choice($._conditional_access_consequence, $._conditional_assignment_consequence))
+      ),
     _collection_directive_range: ($) =>
       prec.right(PREC.RANGE, seq($._collection_operand, '..', optional($.expression))),
     _collection_directive_member: ($) => memberAccessExpression($, $._collection_operand),
@@ -2813,7 +2819,8 @@ module.exports = grammar({
 
     _collection_directive_is: ($) => isPatternExpression($, $._collection_operand),
 
-    _collection_directive_conditional: ($) => conditionalExpression($, $._collection_operand),
+    _collection_conditional_receiver: ($) => $._collection_operand,
+    _collection_directive_conditional: ($) => conditionalExpression($, $._collection_conditional_receiver),
 
     _collection_directive_binary: ($) => {
       const left = $._collection_operand;
@@ -3038,7 +3045,7 @@ module.exports = grammar({
     ...preprocIf('_in_extension', ($) => $._extension_member_declaration),
     ...preprocIfWithContent(
       '_in_accessors',
-      () => repeat1(sym('_accessor_list_item')),
+      ($) => seq(repeat1(sym('_accessor_list_item')), repeat($._base_list_trivia)),
       ($) => $._attribute_list,
       -1
     ),
