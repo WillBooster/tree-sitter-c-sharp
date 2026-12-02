@@ -171,9 +171,9 @@ static void question_assignment_question(QuestionAssignment *assignment, Questio
     }
     if (!assignment->possible) {
         if (!bracket && !following.member) assignment->ternaries++;
+        assignment->rhs_access |= assignment->target_bracket && (following.member || bracket);
         assignment->target_bracket |= bracket;
         assignment->target_member |= following.member;
-        assignment->rhs_access |= assignment->target_bracket && following.member;
         return;
     }
     assignment->rhs_access |= following.member || bracket;
