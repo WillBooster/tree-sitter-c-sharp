@@ -1070,6 +1070,7 @@ static void advance_identifier(TSLexer *lexer) {
 // than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
 // ends. The look stops after a bounded number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
+// code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
 static bool spaced_index_follows(TSLexer *lexer) {
     advance(lexer);
     if (skip_ws_and_comments(lexer) || lexer->lookahead == ']' || lexer->lookahead == ',') return false;
@@ -1086,6 +1087,8 @@ static bool spaced_index_follows(TSLexer *lexer) {
             depth++;
         } else if (c == ')' || c == ']' || c == '}') {
             if (depth-- == 0) return true;
+            // Attributes before a lambda's parameters start a ternary arm (`c ? [A] () => x : y`).
+            if (depth == 0 && c == ']' && !skip_ws_and_comments(lexer) && lexer->lookahead == '(') return false;
         } else if (depth == 0 && (c == ';' || c == ',')) {
             return true;
         } else if (depth == 0 && c == ':') {
