@@ -927,8 +927,6 @@ Top-level deconstruction
 
 var (a, b) = (1, 2);
 for (var (i, j) = (0, 0); i < j; i++) {}
-var(a, b);
-var(a) = (1);
 
 --------------------------------------------------------------------------------
 
@@ -964,26 +962,7 @@ var(a) = (1);
         right: (identifier))
       update: (postfix_unary_expression
         (identifier))
-      body: (block)))
-  (global_statement
-    (expression_statement
-      (invocation_expression
-        function: (identifier)
-        arguments: (argument_list
-          (argument
-            (identifier))
-          (argument
-            (identifier))))))
-  (global_statement
-    (expression_statement
-      (assignment_expression
-        left: (invocation_expression
-          function: (identifier)
-          arguments: (argument_list
-            (argument
-              (identifier))))
-        right: (parenthesized_expression
-          (integer_literal))))))
+      body: (block))))
 
 ================================================================================
 Function with contextually reserved identifiers

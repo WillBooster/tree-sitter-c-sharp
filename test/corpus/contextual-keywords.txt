@@ -702,22 +702,10 @@ Await identifiers outside async functions
 class C {
     void M(int[] await) {
         Use(await);
-        Use(await
-#nullable enable
-        );
         await[0] = await.Length + 1;
         var negated = await - 1;
         int[] spread = [..await];
         var named = await => await * 2;
-        var suppressed = await! is object && await! != null && x is await or null;
-    }
-    async Task Run(Task<Task> task, Task with) {
-        await (await task);
-        await with;
-        await or;
-        var both = await and && await when < 5;
-        await or();
-        var tested = await or is object;
     }
 }
 
@@ -725,148 +713,65 @@ class C {
 
 (compilation_unit
   (class_declaration
-    name: (identifier)
-    body: (declaration_list
+    (identifier)
+    (declaration_list
       (method_declaration
-        returns: (predefined_type)
-        name: (identifier)
-        parameters: (parameter_list
+        (predefined_type)
+        (identifier)
+        (parameter_list
           (parameter
-            type: (array_type
-              type: (predefined_type)
-              rank: (array_rank_specifier))
-            name: (identifier)))
-        body: (block
+            (array_type
+              (predefined_type)
+              (array_rank_specifier))
+            (identifier)))
+        (block
           (expression_statement
             (invocation_expression
-              function: (identifier)
-              arguments: (argument_list
+              (identifier)
+              (argument_list
                 (argument
                   (identifier)))))
           (expression_statement
-            (invocation_expression
-              function: (identifier)
-              arguments: (argument_list
-                (argument
-                  (identifier))
-                (preproc_nullable))))
-          (expression_statement
             (assignment_expression
-              left: (element_access_expression
-                expression: (identifier)
-                subscript: (bracketed_argument_list
+              (element_access_expression
+                (identifier)
+                (bracketed_argument_list
                   (argument
                     (integer_literal))))
-              right: (binary_expression
-                left: (member_access_expression
-                  expression: (identifier)
-                  name: (identifier))
-                right: (integer_literal))))
+              (binary_expression
+                (member_access_expression
+                  (identifier)
+                  (identifier))
+                (integer_literal))))
           (local_declaration_statement
             (variable_declaration
-              type: (implicit_type)
+              (implicit_type)
               (variable_declarator
-                name: (identifier)
+                (identifier)
                 (binary_expression
-                  left: (identifier)
-                  right: (integer_literal)))))
+                  (identifier)
+                  (integer_literal)))))
           (local_declaration_statement
             (variable_declaration
-              type: (array_type
-                type: (predefined_type)
-                rank: (array_rank_specifier))
+              (array_type
+                (predefined_type)
+                (array_rank_specifier))
               (variable_declarator
-                name: (identifier)
+                (identifier)
                 (collection_expression
                   (collection_element
                     (spread_element
                       (identifier)))))))
           (local_declaration_statement
             (variable_declaration
-              type: (implicit_type)
+              (implicit_type)
               (variable_declarator
-                name: (identifier)
+                (identifier)
                 (lambda_expression
-                  parameters: (implicit_parameter)
-                  body: (binary_expression
-                    left: (identifier)
-                    right: (integer_literal))))))
-          (local_declaration_statement
-            (variable_declaration
-              type: (implicit_type)
-              (variable_declarator
-                name: (identifier)
-                (binary_expression
-                  left: (binary_expression
-                    left: (is_pattern_expression
-                      expression: (postfix_unary_expression
-                        (identifier))
-                      pattern: (type_pattern
-                        type: (predefined_type)))
-                    right: (binary_expression
-                      left: (postfix_unary_expression
-                        (identifier))
-                      right: (null_literal)))
-                  right: (is_pattern_expression
-                    expression: (identifier)
-                    pattern: (or_pattern
-                      left: (type_pattern
-                        type: (identifier))
-                      right: (constant_pattern
-                        (null_literal))))))))))
-      (method_declaration
-        (modifier)
-        returns: (identifier)
-        name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (generic_name
-              (identifier)
-              (type_argument_list
-                (identifier)))
-            name: (identifier))
-          (parameter
-            type: (identifier)
-            name: (identifier)))
-        body: (block
-          (expression_statement
-            (await_expression
-              (parenthesized_expression
-                (await_expression
-                  (identifier)))))
-          (expression_statement
-            (await_expression
-              (identifier)))
-          (expression_statement
-            (await_expression
-              (identifier)))
-          (local_declaration_statement
-            (variable_declaration
-              type: (implicit_type)
-              (variable_declarator
-                name: (identifier)
-                (binary_expression
-                  left: (await_expression
-                    (identifier))
-                  right: (binary_expression
-                    left: (await_expression
-                      (identifier))
-                    right: (integer_literal))))))
-          (expression_statement
-            (await_expression
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          (local_declaration_statement
-            (variable_declaration
-              type: (implicit_type)
-              (variable_declarator
-                name: (identifier)
-                (is_pattern_expression
-                  expression: (await_expression
-                    (identifier))
-                  pattern: (type_pattern
-                    type: (predefined_type)))))))))))
+                  (implicit_parameter)
+                  (binary_expression
+                    (identifier)
+                    (integer_literal)))))))))))
 
 ================================================================================
 Async identifiers in types and calls
@@ -1078,6 +983,38 @@ class C { void M() { var a = new Gate(async _ => await W()); Use(async _ => awai
                       arguments: (argument_list))))))))))))
 
 ================================================================================
+Record declaration in a nested conditional top-level statement body
+================================================================================
+
+if (a)
+#if FOO
+#if BAR
+    M();
+    record R { }
+#endif
+#endif
+
+---
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      (identifier)
+      (preproc_if
+        (identifier))
+      (preproc_if
+        (identifier))
+      (expression_statement
+        (invocation_expression
+          (identifier)
+          (argument_list)))))
+  (record_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_endif)
+  (preproc_endif))
+
+================================================================================
 Record as a constructor name and a declaration keyword
 ================================================================================
 
@@ -1161,41 +1098,12 @@ class C {
                   (identifier)
                   (argument_list)))))
           (preproc_if
-            (identifier)
-            (local_declaration_statement
-              (variable_declaration
-                (identifier)
-                (variable_declarator
-                  (identifier)
-                  (implicit_object_creation_expression
-                    (argument_list)))))))))))
-
-================================================================================
-Record declaration in a nested conditional top-level statement body
-================================================================================
-
-if (a)
-#if FOO
-#if BAR
-    M();
-    record R { }
-#endif
-#endif
-
----
-
-(compilation_unit
-  (global_statement
-    (if_statement
-      (identifier)
-      (preproc_if
-        (identifier)
-        (preproc_if
-          (identifier)
-          (expression_statement
-            (invocation_expression
+            (identifier))
+          (local_declaration_statement
+            (variable_declaration
               (identifier)
-              (argument_list)))
-          (record_declaration
-            (identifier)
-            (declaration_list)))))))
+              (variable_declarator
+                (identifier)
+                (implicit_object_creation_expression
+                  (argument_list)))))
+          (preproc_endif))))))

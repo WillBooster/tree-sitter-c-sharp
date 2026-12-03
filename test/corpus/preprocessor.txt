@@ -14,31 +14,16 @@ If, elif and else directives
 
 (compilation_unit
   (preproc_if
-    condition: (identifier)
+    condition: (identifier))
+  (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (predefined_type)
         (variable_declarator
           name: (identifier)
           (string_literal
-            (string_literal_content)))))
-    alternative: (preproc_elif
-      condition: (identifier)
-      (local_declaration_statement
-        (variable_declaration
-          type: (predefined_type)
-          (variable_declarator
-            name: (identifier)
-            (string_literal
-              (string_literal_content)))))
-      alternative: (preproc_else
-        (local_declaration_statement
-          (variable_declaration
-            type: (predefined_type)
-            (variable_declarator
-              name: (identifier)
-              (string_literal
-                (string_literal_content)))))))))
+            (string_literal_content))))))
+  (preproc_inactive))
 
 ================================================================================
 If conditions
@@ -71,36 +56,43 @@ If conditions
   (preproc_if
     condition: (unary_expression
       argument: (identifier)))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (identifier)
       right: (boolean_literal)))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (unary_expression
         argument: (identifier))
       right: (boolean_literal)))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (binary_expression
         left: (identifier)
         right: (identifier))
       right: (identifier)))
+  (preproc_endif)
   (preproc_if
     condition: (parenthesized_expression
       (identifier)))
+  (preproc_endif)
   (preproc_if
     condition: (parenthesized_expression
       (binary_expression
         left: (identifier)
         right: (identifier))))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (parenthesized_expression
         (binary_expression
           left: (identifier)
           right: (identifier)))
-      right: (identifier))))
+      right: (identifier)))
+  (preproc_endif))
 
 ================================================================================
 Define and undefine directives
@@ -236,49 +228,6 @@ class A {}
     body: (declaration_list))
   (preproc_pragma
     (integer_literal)))
-
-================================================================================
-Malformed warning and checksum pragmas
-================================================================================
-
-#pragma warning suppress 1
-#pragma warning
-#pragma warning disable 1;2
-#pragma warning restore 1,
-#pragma checksum "file.cs" "{406EA660-64CF-4C82-B6F0-42D48172A799}"
-#pragma warning disable 1, CS2 // comment
-#pragma warning disable 1 /* a */ CS2
-#pragma warning restore 1 /* unclosed
-#pragma warning restore 1 /* comment */
-class A {}
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (integer_literal)
-    (identifier)
-    (comment))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (preproc_arg))
-  (preproc_pragma
-    (integer_literal)
-    (comment))
-  (class_declaration
-    name: (identifier)
-    body: (declaration_list)))
 
 ================================================================================
 Endregion directive at the end of input without a line break
@@ -449,7 +398,6 @@ void M() {
   if (a) A();
 #if X
   else if (b) B();
-  B2();
 #else
   else if (c) C();
 #endif
@@ -483,41 +431,32 @@ void M() {
               function: (identifier)
               arguments: (argument_list)))
           (preproc_if
-            condition: (identifier)
-            (if_statement
-              condition: (identifier)
-              consequence: (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list))))
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list)))
-            alternative: (preproc_else
-              (if_statement
-                condition: (identifier)
-                consequence: (expression_statement
-                  (invocation_expression
-                    function: (identifier)
-                    arguments: (argument_list))))))
-          alternative: (expression_statement
-            (invocation_expression
-              function: (identifier)
-              arguments: (argument_list))))
-        (preproc_if
-          condition: (identifier)
-          (if_statement
+            condition: (identifier))
+          alternative: (if_statement
             condition: (identifier)
             consequence: (expression_statement
               (invocation_expression
                 function: (identifier)
+                arguments: (argument_list)))
+            (preproc_inactive)
+            alternative: (expression_statement
+              (invocation_expression
+                function: (identifier)
                 arguments: (argument_list)))))
-        (block
-          (expression_statement
+        (preproc_if
+          condition: (identifier))
+        (if_statement
+          condition: (identifier)
+          consequence: (expression_statement
             (invocation_expression
               function: (identifier)
-              arguments: (argument_list))))
+              arguments: (argument_list)))
+          (preproc_endif)
+          alternative: (block
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list)))))
         (if_statement
           condition: (identifier)
           consequence: (expression_statement
@@ -525,11 +464,12 @@ void M() {
               function: (identifier)
               arguments: (argument_list))))
         (preproc_if
-          condition: (identifier)
-          (expression_statement
-            (invocation_expression
-              function: (identifier)
-              arguments: (argument_list))))))))
+          condition: (identifier))
+        (expression_statement
+          (invocation_expression
+            function: (identifier)
+            arguments: (argument_list)))
+        (preproc_endif)))))
 
 ================================================================================
 Initializer and collection elements inside conditional directives
@@ -576,8 +516,9 @@ int[] d = [
             (initializer_expression
               (integer_literal)
               (preproc_if
-                condition: (identifier)
-                (integer_literal))
+                condition: (identifier))
+              (integer_literal)
+              (preproc_endif)
               (integer_literal)))))))
   (global_statement
     (local_declaration_statement
@@ -593,8 +534,9 @@ int[] d = [
             initializer: (initializer_expression
               (integer_literal)
               (preproc_if
-                condition: (identifier)
-                (integer_literal))))))))
+                condition: (identifier))
+              (integer_literal)
+              (preproc_endif)))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -615,18 +557,14 @@ int[] d = [
                       type: (predefined_type))))
                 right: (integer_literal))
               (preproc_if
-                condition: (identifier)
-                (assignment_expression
-                  left: (element_binding_expression
-                    (argument
-                      (typeof_expression
-                        type: (predefined_type))))
-                  right: (integer_literal))
-                alternative: (preproc_else
-                  (initializer_expression
+                condition: (identifier))
+              (assignment_expression
+                left: (element_binding_expression
+                  (argument
                     (typeof_expression
-                      type: (predefined_type))
-                    (integer_literal))))))))))
+                      type: (predefined_type))))
+                right: (integer_literal))
+              (preproc_inactive)))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -640,10 +578,11 @@ int[] d = [
               (expression_element
                 (integer_literal)))
             (preproc_if
-              condition: (identifier)
-              (collection_element
-                (spread_element
-                  (identifier))))))))))
+              condition: (identifier))
+            (collection_element
+              (spread_element
+                (identifier)))
+            (preproc_endif)))))))
 
 ================================================================================
 Arguments inside conditional directives
@@ -672,9 +611,10 @@ var o = new J(
           (argument
             (identifier))
           (preproc_if
-            condition: (identifier)
-            (argument
-              (identifier)))
+            condition: (identifier))
+          (argument
+            (identifier))
+          (preproc_endif)
           (argument
             (identifier))))))
   (global_statement
@@ -689,9 +629,10 @@ var o = new J(
               (argument
                 (identifier))
               (preproc_if
-                condition: (identifier)
-                (argument
-                  (identifier))))))))))
+                condition: (identifier))
+              (argument
+                (identifier))
+              (preproc_endif))))))))
 
 ================================================================================
 Switch expression arms inside conditional directives
@@ -721,11 +662,12 @@ var r = x switch {
                 (integer_literal))
               (integer_literal))
             (preproc_if
-              condition: (identifier)
-              (switch_expression_arm
-                (constant_pattern
-                  (integer_literal))
-                (integer_literal)))
+              condition: (identifier))
+            (switch_expression_arm
+              (constant_pattern
+                (integer_literal))
+              (integer_literal))
+            (preproc_endif)
             (switch_expression_arm
               (discard)
               (integer_literal))))))))
@@ -766,25 +708,26 @@ M(
             (initializer_expression
               (integer_literal)
               (preproc_if
-                condition: (identifier)
-                (integer_literal)
-                (preproc_if
-                  condition: (identifier)
-                  (integer_literal))
-                (integer_literal))
+                condition: (identifier))
+              (integer_literal)
+              (preproc_if
+                condition: (identifier))
+              (integer_literal)
+              (preproc_endif)
+              (integer_literal)
+              (preproc_endif)
               (integer_literal)))))))
   (global_statement
     (expression_statement
       (invocation_expression
         function: (identifier)
         arguments: (argument_list
+          (preproc_if
+            condition: (identifier))
           (argument
             (binary_expression
-              left: (preproc_if
-                condition: (identifier)
-                (identifier)
-                alternative: (preproc_else
-                  (identifier)))
+              left: (identifier)
+              (preproc_inactive)
               right: (identifier))))))))
 
 ================================================================================
@@ -812,19 +755,12 @@ M(a,
           (argument
             (identifier))
           (preproc_if
-            condition: (identifier)
-            (argument
-              (declaration_expression
-                type: (implicit_type)
-                name: (identifier)))
-            alternative: (preproc_elif
-              condition: (identifier)
-              (argument
-                name: (identifier)
-                (identifier))
-              alternative: (preproc_else
-                (argument
-                  (identifier))))))))))
+            condition: (identifier))
+          (argument
+            (declaration_expression
+              type: (implicit_type)
+              name: (identifier)))
+          (preproc_inactive))))))
 
 ================================================================================
 Single elements in alternative list branches
@@ -875,28 +811,23 @@ M(
         function: (identifier)
         arguments: (argument_list
           (preproc_if
-            condition: (identifier)
-            (argument
-              (identifier))
-            (argument
-              (identifier))
-            alternative: (preproc_else
-              (argument
-                (identifier))))))))
+            condition: (identifier))
+          (argument
+            (identifier))
+          (argument
+            (identifier))
+          (preproc_inactive)))))
   (global_statement
     (expression_statement
       (invocation_expression
         function: (identifier)
         arguments: (argument_list
           (preproc_if
-            condition: (identifier)
-            (argument
-              name: (identifier)
-              (identifier))
-            alternative: (preproc_else
-              (argument
-                name: (identifier)
-                (identifier))))))))
+            condition: (identifier))
+          (argument
+            name: (identifier)
+            (identifier))
+          (preproc_inactive)))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -907,41 +838,33 @@ M(
           name: (identifier)
           (collection_expression
             (preproc_if
-              condition: (identifier)
-              (collection_element
-                (spread_element
-                  (identifier)))
-              alternative: (preproc_else
-                (collection_element
-                  (spread_element
-                    (identifier))))))))))
+              condition: (identifier))
+            (collection_element
+              (spread_element
+                (identifier)))
+            (preproc_inactive))))))
   (global_statement
     (expression_statement
       (invocation_expression
         function: (identifier)
         arguments: (argument_list
           (preproc_if
-            condition: (identifier)
-            (argument
-              (identifier))
-            alternative: (preproc_else
-              (argument
-                (identifier))))))))
+            condition: (identifier))
+          (argument
+            (identifier))
+          (preproc_inactive)))))
   (global_statement
     (expression_statement
       (invocation_expression
         function: (identifier)
         arguments: (argument_list
           (preproc_if
-            condition: (identifier)
-            (argument
-              (declaration_expression
-                type: (implicit_type)
-                name: (identifier)))
-            alternative: (preproc_elif
-              condition: (identifier)
-              (argument
-                (identifier)))))))))
+            condition: (identifier))
+          (argument
+            (declaration_expression
+              type: (implicit_type)
+              name: (identifier)))
+          (preproc_inactive))))))
 
 ================================================================================
 Switch sections inside conditional directives
@@ -979,47 +902,36 @@ switch (x) {
       value: (identifier)
       body: (switch_body
         (preproc_if
-          condition: (identifier)
-          (switch_section
-            (constant_pattern
-              (integer_literal))
-            (break_statement)))
+          condition: (identifier))
         (switch_section
           (constant_pattern
             (integer_literal))
+          (break_statement))
+        (preproc_endif)
+        (switch_section
+          (constant_pattern
+            (integer_literal)))
+        (preproc_if
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (preproc_endif)
           (preproc_if
-            condition: (identifier)
-            (switch_section
-              (constant_pattern
-                (integer_literal))))
-          (preproc_if
-            condition: (identifier)
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          (break_statement)
-          (preproc_if
-            condition: (identifier)
-            (switch_section
-              (constant_pattern
-                (integer_literal))
-              (break_statement))
-            alternative: (preproc_elif
-              condition: (identifier)
-              (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list)))
-              (switch_section
-                (constant_pattern
-                  (integer_literal))
-                (break_statement))
-              alternative: (preproc_else
-                (expression_statement
-                  (invocation_expression
-                    function: (identifier)
-                    arguments: (argument_list)))))))))))
+            condition: (identifier))
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list)))
+          (preproc_endif)
+          (break_statement))
+        (preproc_if
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (break_statement))
+        (preproc_inactive)))))
 
 ================================================================================
 Nested conditional directives around switch sections
@@ -1046,19 +958,21 @@ switch (x) {
         (switch_section
           (constant_pattern
             (integer_literal))
-          (break_statement)
-          (preproc_if
-            condition: (identifier)
-            (preproc_if
-              condition: (identifier)
-              (switch_section
-                (constant_pattern
-                  (integer_literal))
-                (break_statement)))
-            (switch_section
-              (constant_pattern
-                (integer_literal))
-              (break_statement))))
+          (break_statement))
+        (preproc_if
+          condition: (identifier))
+        (preproc_if
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (break_statement))
+        (preproc_endif)
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (break_statement))
+        (preproc_endif)
         (switch_section
           (break_statement))))))
 
@@ -1117,73 +1031,55 @@ case 2: break;
       value: (identifier)
       body: (switch_body
         (preproc_if
-          condition: (identifier)
-          (switch_section
-            (constant_pattern
-              (integer_literal)))
-          alternative: (preproc_else
-            (switch_section
-              (constant_pattern
-                (integer_literal)))))
-        (break_statement))))
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (preproc_inactive)
+          (break_statement)))))
   (global_statement
     (switch_statement
       value: (identifier)
       body: (switch_body
         (preproc_if
-          condition: (identifier)
-          (switch_section
-            (constant_pattern
-              (integer_literal)))
-          alternative: (preproc_else
-            (switch_section
-              (constant_pattern
-                (integer_literal)))))
-        (preproc_if
-          condition: (identifier)
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (preproc_inactive)
+          (preproc_if
+            condition: (identifier))
           (expression_statement
             (invocation_expression
               function: (identifier)
-              arguments: (argument_list))))
-        (break_statement))))
+              arguments: (argument_list)))
+          (preproc_endif)
+          (break_statement)))))
   (global_statement
     (switch_statement
       value: (identifier)
       body: (switch_body
         (preproc_if
-          condition: (identifier)
-          (switch_section
-            (constant_pattern
-              (integer_literal))
-            (break_statement))
-          alternative: (preproc_else
-            (preproc_if
-              condition: (identifier)
-              (switch_section
-                (constant_pattern
-                  (integer_literal))
-                (break_statement))))))))
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (break_statement))
+        (preproc_inactive))))
   (global_statement
     (switch_statement
       value: (identifier)
       body: (switch_body
         (preproc_if
-          condition: (identifier)
-          (preproc_if
-            condition: (identifier)
-            (switch_section
-              (constant_pattern
-                (integer_literal)))
-            alternative: (preproc_else
-              (switch_section
-                (constant_pattern
-                  (integer_literal)))))
-          (break_statement)
-          alternative: (preproc_else
-            (switch_section
-              (constant_pattern
-                (integer_literal))
-              (break_statement))))))))
+          condition: (identifier))
+        (preproc_if
+          condition: (identifier))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (preproc_inactive)
+          (break_statement))
+        (preproc_inactive)))))
 
 ================================================================================
 Multiple attribute lists inside conditional directives
@@ -1212,20 +1108,15 @@ class C {
         (attribute_list
           (attribute
             name: (identifier)))
-        (preproc_if_in_attribute_list
-          condition: (identifier)
-          (attribute_list
-            (attribute
-              name: (identifier)))
-          (attribute_list
-            (attribute
-              name: (identifier)))
-          alternative: (preproc_elif
-            condition: (identifier)
-            (attribute_list
-              (attribute
-                name: (identifier)))
-            alternative: (preproc_else)))
+        (preproc_if
+          condition: (identifier))
+        (attribute_list
+          (attribute
+            name: (identifier)))
+        (attribute_list
+          (attribute
+            name: (identifier)))
+        (preproc_inactive)
         (attribute_list
           (attribute
             name: (identifier)))
@@ -1255,18 +1146,13 @@ void M() {}
   (class_declaration
     name: (identifier)
     body: (declaration_list
+      (preproc_if
+        condition: (identifier))
+      (preproc_if
+        condition: (identifier))
+      (preproc_endif)
+      (preproc_inactive)
       (method_declaration
-        (preproc_if_in_attribute_list
-          condition: (identifier)
-          (preproc_if
-            condition: (identifier))
-          alternative: (preproc_else
-            (attribute_list
-              (attribute
-                name: (identifier)))
-            (attribute_list
-              (attribute
-                name: (identifier)))))
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
@@ -1299,24 +1185,26 @@ class C {
   (class_declaration
     name: (identifier)
     body: (declaration_list
+      (preproc_if
+        condition: (identifier))
       (method_declaration
-        (preproc_if
-          condition: (identifier)
-          (attribute_list
-            (attribute
-              name: (qualified_name
-                qualifier: (identifier)
-                name: (identifier))))
-          (modifier)
-          (preproc_if
-            condition: (identifier)
-            (modifier)
-            (preproc_if
-              condition: (identifier)))
-          alternative: (preproc_else
-            (modifier)))
+        (attribute_list
+          (attribute
+            name: (qualified_name
+              qualifier: (identifier)
+              name: (identifier))))
+        (modifier)
         (preproc_if
           condition: (identifier))
+        (modifier)
+        (preproc_if
+          condition: (identifier))
+        (preproc_endif)
+        (preproc_endif)
+        (preproc_inactive)
+        (preproc_if
+          condition: (identifier))
+        (preproc_endif)
         (modifier)
         returns: (predefined_type)
         name: (identifier)
@@ -1360,23 +1248,25 @@ B();
             function: (identifier)
             arguments: (argument_list))))
       (preproc_if
-        condition: (identifier)
-        (catch_clause
-          (catch_declaration
-            type: (identifier))
-          body: (block)))
+        condition: (identifier))
+      (catch_clause
+        (catch_declaration
+          type: (identifier))
+        body: (block))
+      (preproc_endif)
       (catch_clause
         (catch_declaration
           type: (identifier)
           name: (identifier))
         (preproc_if
-          condition: (identifier)
-          (catch_filter_clause
-            (is_pattern_expression
-              expression: (identifier)
-              pattern: (negated_pattern
-                (constant_pattern
-                  (identifier))))))
+          condition: (identifier))
+        (catch_filter_clause
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (negated_pattern
+              (constant_pattern
+                (identifier)))))
+        (preproc_endif)
         body: (block))
       (finally_clause
         (block))))
@@ -1386,11 +1276,124 @@ B();
       (catch_clause
         body: (block))))
   (preproc_if
-    condition: (identifier)
+    condition: (identifier))
+  (global_statement
     (expression_statement
       (invocation_expression
         function: (identifier)
-        arguments: (argument_list)))))
+        arguments: (argument_list))))
+  (preproc_endif))
+
+================================================================================
+Generated line mappings inside type arguments
+================================================================================
+
+__builder.OpenComponent<global::Test.MyComponent<
+#nullable restore
+#line (1,17)-(1,24) "x:\dir\TestComponent.cshtml"
+string?
+
+#line default
+#line hidden
+#nullable disable
+            >>(0);
+var value = Holder<int>
+#line 5 "x.cshtml"
+    .Value;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        (member_access_expression
+          (identifier)
+          (generic_name
+            (identifier)
+            (type_argument_list
+              (qualified_name
+                (alias_qualified_name
+                  (identifier)
+                  (identifier))
+                (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (preproc_nullable)
+                    (preproc_line
+                      (integer_literal)
+                      (integer_literal)
+                      (integer_literal)
+                      (integer_literal)
+                      (string_literal
+                        (string_literal_content)))
+                    (nullable_type
+                      (predefined_type))
+                    (preproc_line)
+                    (preproc_line)
+                    (preproc_nullable)))))))
+        (argument_list
+          (argument
+            (integer_literal))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (member_access_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (preproc_line
+              (integer_literal)
+              (string_literal
+                (string_literal_content)))
+            (identifier)))))))
+
+================================================================================
+Malformed warning and checksum pragmas
+================================================================================
+
+#pragma warning suppress 1
+#pragma warning
+#pragma warning disable 1;2
+#pragma warning restore 1,
+#pragma checksum "file.cs" "{406EA660-64CF-4C82-B6F0-42D48172A799}"
+#pragma warning disable 1, CS2 // comment
+#pragma warning disable 1 /* a */ CS2
+#pragma warning restore 1 /* unclosed
+#pragma warning restore 1 /* comment */
+class A {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
+    (identifier)
+    (comment))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
+    (comment))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
 
 ================================================================================
 Modifiers inside conditional directives
@@ -1433,49 +1436,138 @@ record R(int A);
       (method_declaration
         (modifier)
         (preproc_if
-          condition: (identifier)
-          (modifier))
+          condition: (identifier))
+        (modifier)
+        (preproc_endif)
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))
+      (preproc_if
+        condition: (identifier))
       (field_declaration
-        (preproc_if
-          condition: (identifier)
-          (modifier))
+        (modifier)
+        (preproc_endif)
         (modifier)
         (variable_declaration
           type: (predefined_type)
           (variable_declarator
             name: (identifier))))
+      (preproc_if
+        condition: (identifier))
       (property_declaration
-        (preproc_if
-          condition: (identifier)
-          (modifier)
-          alternative: (preproc_else
-            (modifier)))
+        (modifier)
+        (preproc_inactive)
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration)))))
+  (preproc_if
+    condition: (identifier))
   (class_declaration
-    (preproc_if
-      condition: (identifier)
-      (modifier)
-      alternative: (preproc_else
-        (modifier)))
+    (modifier)
+    (preproc_inactive)
     (modifier)
     name: (identifier)
     body: (declaration_list))
+  (preproc_if
+    condition: (identifier))
   (record_declaration
-    (preproc_if
-      condition: (identifier)
-      (attribute_list
-        (attribute
-          name: (identifier)))
-      (modifier))
+    (attribute_list
+      (attribute
+        name: (identifier)))
+    (modifier)
+    (preproc_endif)
     name: (identifier)
     (parameter_list
       (parameter
         type: (predefined_type)
         name: (identifier)))))
+
+================================================================================
+Negated framework guards around a whole file
+================================================================================
+
+#if !NETFRAMEWORK
+public class OSPlatformConverter { public int M() => 1; }
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    (unary_expression
+      (identifier)))
+  (class_declaration
+    (modifier)
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (modifier)
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (arrow_expression_clause
+          (integer_literal)))))
+  (preproc_endif))
+
+================================================================================
+Directive lines between a conditional question mark and its member access
+================================================================================
+
+var names = assemblies?
+#pragma warning disable UAC2001
+    .Select(a => a.Name)
+#pragma warning restore UAC2001
+    .ToArray();
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (invocation_expression
+            (member_access_expression
+              (invocation_expression
+                (conditional_access_expression
+                  (identifier)
+                  (preproc_pragma
+                    (identifier))
+                  (member_binding_expression
+                    (identifier)))
+                (argument_list
+                  (argument
+                    (lambda_expression
+                      (implicit_parameter)
+                      (member_access_expression
+                        (identifier)
+                        (identifier))))))
+              (preproc_pragma
+                (identifier))
+              (identifier))
+            (argument_list)))))))
+
+================================================================================
+Literally false conditional branches
+================================================================================
+
+#if false
+class A {}
+#elif false
+class B {}
+#else
+class D {}
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_inactive)
+  (class_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_endif))

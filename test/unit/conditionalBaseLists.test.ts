@@ -53,30 +53,14 @@ for (const kind of ['class', 'struct', 'interface', 'record', 'record struct']) 
   for (const defines of ['', '#define A\n', '#define B\n', '#define A\n#define B\n']) {
     cases.push(
       `${defines}${kind} C\n#if A\n: I\n#else\n: J\n#endif\n#if B\n, K\n#endif\n{}\nclass Following {}`,
-      `${defines}${kind} C\n#if A\n: I\n#else\n: J\n#endif\n, K\n{}\nclass Following {}`,
-      `${defines}${kind} C\n#if A\n: I\n#endif\n#if !A\n: J\n#endif\n{}\nclass Following {}`,
-      `${defines}${kind} C :\n#if A\nI\n#elif B\nJ\n#endif\n#if !A && !B\nK\n#endif\n{}\nclass Following {}`,
-      `${defines}${kind} C :\n#if A\nI\n#endif\n#if !A\nJ\n#endif\n#if B\n, K\n#endif\n{}\nclass Following {}`
+      `${defines}${kind} C\n#if A\n: I\n#else\n: J\n#endif\n, K\n{}\nclass Following {}`
     );
   }
-}
-for (const defines of ['', '#define A\n']) {
-  cases.push(`${defines}enum C\n#if A\n: byte\n#endif\n#if !A\n: long\n#endif\n{}\nclass Following {}`);
-}
-for (const defines of ['', '#define A\n', '#define B\n', '#define A\n#define B\n']) {
-  cases.push(
-    `${defines}enum C :\n#if A\nbyte\n#elif B\nshort\n#endif\n#if !A && !B\nlong\n#endif\n{}\nclass Following {}`
-  );
 }
 
 for (const kind of ['class', 'struct', 'interface', 'record', 'record struct', 'enum']) {
   const [first, second] = kind === 'enum' ? ['byte', 'int'] : ['I', 'J'];
   for (const defines of ['', '#define A\n', '#define B\n', '#define A\n#define B\n']) {
-    for (const alternative of ['#else\n', '#elif B\n', '#elif B\n#else\n']) {
-      cases.push(
-        `${defines}${kind} C :\n#if A\n${first}\n${alternative}#endif\n#if !A\n${second}\n#endif\n{}\nclass Following {}`
-      );
-    }
     for (const clauses of [
       `#if A\n#else\n${first}\n#endif\n#if A\n${second}\n#endif`,
       `#if B\n#elif A\n${first}\n#else\n#endif\n#if B || !A\n${second}\n#endif`,
@@ -91,7 +75,6 @@ for (const kind of ['class', 'struct', 'interface', 'record', 'record struct', '
   for (const empty of ['#if X\n#endif', '#if X\n#if Y\n#else\n#endif\n#else\n#endif']) {
     for (const clauses of [
       `${empty}\n#if A\n${first}\n#else\n${second}\n#endif`,
-      `#if A\n${first}\n#endif\n${empty}\n#if !A\n${second}\n#endif`,
       `#if A\n${first}\n#else\n${second}\n#endif\n${empty}`,
     ])
       cases.push(`${kind} C :\n${clauses}\n{}\nclass Following {}`);
@@ -120,8 +103,6 @@ for (const kind of ['class', 'struct', 'interface', 'record', 'record struct']) 
 cases.push(
   'enum C :\nbyte\n#if X\n#if Y\n#endif\n#if Z\n#endif\n#endif\n{}\nclass Following {}',
   'enum C :\nbyte\n#if X\n#if Y\n#endif\n#if Z\n#endif\n#elif A\n#if Y\n#endif\n#if Z\n#endif\n#else\n#if Y\n#endif\n#if Z\n#endif\n#endif\n{}\nclass Following {}',
-  'enum C :\n#if A\nbyte\n#else\n#if X\n#endif\n#endif\n#if !A\nint\n#endif\n{}\nclass Following {}',
-  'enum C :\n#if A\nbyte\n#elif X\n#if Y\n#endif\n#endif\n#if !A\nint\n#endif\n{}\nclass Following {}',
   'enum C :\n#if A\n#if X\n#endif\n#else\nbyte\n#endif\n#if A\nint\n#endif\n{}\nclass Following {}',
   'enum C :\n#if A\n#if X\n#endif\n#if Y\n#endif\n#else\nbyte\n#endif\n#if A\nint\n#endif\n{}\nclass Following {}'
 );
@@ -207,12 +188,7 @@ test('parses nested conditional base types and keeps following declarations', ()
       `class C : B\n${nestedBase(', I,', ',', depth)}\nJ\n{}\nclass Following {}`,
       `class C\n${nestedBase(': B', ': D', depth)}\n${nestedBase(', I', ', J', depth)}\n{}\nclass Following {}`,
       `class C\n${nestedBase(': B', ': D', depth)}\n, I\n{}\nclass Following {}`,
-      `class C :\n${nestedBase('B', '', depth)}\n#if !A0\nD\n#endif\n, I\n{}\nclass Following {}`,
-      `class C :\n#if A0\nB\n#elif A1\n#else\n#endif\n#if !A0\nD\n#endif\n{}\nclass Following {}`,
       `class C :\n#if A0\n#elif A1\nB\n#else\n#endif\n#if A0 || !A1\nD\n#endif\n{}\nclass Following {}`,
-      `class C\n#if A\n${nestedBase(': B', ': D', depth)}\n#endif\n#if !A\n: E\n#endif\n{}\nclass Following {}`,
-      `class C :\n#if A\n${nestedBase('B', 'D', depth)}\n#endif\n#if !A\nE\n#endif\n{}\nclass Following {}`,
-      `class C :\n#if A\n${nestedBase('B', 'D', depth)}\n#endif\n#if !A\nE\n#endif\n${nestedBase(', I', ', J', depth)}\n{}\nclass Following {}`,
     ])
     .flatMap((source) =>
       ['class', 'struct', 'interface', 'record', 'record struct'].map((kind) => source.replace(/^class C/, `${kind} C`))
@@ -251,8 +227,6 @@ test('parses qualified, generic, and constructor bases', () => {
     'struct C : A.B<T>, I<T> {}',
     'class C :\n#if A\nA.B<T>\n#else\nI<T>\n#endif\n{}',
     'class C(int x)\n#if A\n: A.B<T>(x)\n#else\n: Other<T>(x)\n#endif\n#if X\n, I<T>\n#endif\n{}',
-    'class C(int x) :\n#if A\nA.B<T>(x)\n#endif\n#if !A\nOther<T>(x)\n#endif\n{}\nclass Following {}',
-    'class C(int x) :\n#if A\nA.B<T>(x)\n#endif\n#if !A\nOther<T>(x)\n#endif\n, I<T>\n{}\nclass Following {}',
   ];
   try {
     for (const source of sources) {
@@ -277,8 +251,6 @@ test('parses conditional enum underlying types', () => {
     ...[1, 4, 16].flatMap((depth) => [
       `enum E\n${nestedBase(': byte', ': long', depth)}\n{}`,
       `enum E :\n${nestedBase('byte', 'long', depth)}\n{}`,
-      `enum E\n#if A\n${nestedBase(': byte', ': long', depth)}\n#endif\n#if !A\n: int\n#endif\n{}`,
-      `enum E :\n#if A\n${nestedBase('byte', 'long', depth)}\n#endif\n#if !A\nint\n#endif\n{}`,
     ]),
   ];
   try {

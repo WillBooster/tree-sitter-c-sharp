@@ -4,6 +4,7 @@
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_member_record_modifier(TSLexer *lexer);
+static bool parenthesized_arrow_follows(TSLexer *lexer);
 
 static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     QuestionScanResult record = scan_record_keyword(lexer, valid_symbols);
@@ -30,10 +31,23 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
     return scan_record_follower(lexer, valid_symbols);
 }
 
+// code-gauge-allow functionCognitiveComplexity -- The tokens after `record` decide among its readings in one forward scan.
+// code-gauge-allow functionNcss -- The tokens after `record` decide among its readings in one forward scan.
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = RECORD_KEYWORD;
     bool constructor = valid_symbols[RECORD_CONSTRUCTOR];
-    if ((!valid_symbols[CREATION_TYPE_START] && !constructor) || !skip_await_trivia(lexer)) return QUESTION_MATCHED;
+    if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
+    // After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type
+    // named `record`.
+    if (is_id_start(lexer->lookahead)) {
+        advance_identifier(lexer);
+        if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
+        if (lexer->lookahead == '(') return parenthesized_arrow_follows(lexer) ? QUESTION_MISMATCHED : QUESTION_MATCHED;
+        if (lexer->lookahead != '=') return QUESTION_MATCHED;
+        advance(lexer);
+        return lexer->lookahead == '>' ? QUESTION_MATCHED : QUESTION_MISMATCHED;
+    }
+    if (!valid_symbols[CREATION_TYPE_START] && !constructor) return QUESTION_MATCHED;
     int32_t next = lexer->lookahead;
     if (valid_symbols[CREATION_TYPE_START] && is_ascii_in(next, "([<.{:?*")) return QUESTION_MISMATCHED;
     if (!constructor) return QUESTION_MATCHED;
@@ -55,6 +69,21 @@ static QuestionScanResult scan_member_record_modifier(TSLexer *lexer) {
         !skip_await_trivia(lexer) || lexer->lookahead == '(') return QUESTION_MISMATCHED;
     lexer->result_symbol = MEMBER_RECORD_MODIFIER;
     return QUESTION_MATCHED;
+}
+
+// Whether `=>` follows the bounded, balanced parenthesized group that the lexer is at.
+static bool parenthesized_arrow_follows(TSLexer *lexer) {
+    unsigned depth = 0;
+    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(') depth++;
+        if (c == ')' && --depth == 0) {
+            if (!skip_await_trivia(lexer) || lexer->lookahead != '=') return false;
+            advance(lexer);
+            return lexer->lookahead == '>';
+        }
+    }
+    return false;
 }
 
 #endif

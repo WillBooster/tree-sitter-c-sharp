@@ -31,10 +31,11 @@ Known gaps:
 
 ## Syntax trees
 
-Type tests use `is_pattern_expression`. The `expression` supertype covers its concrete expression nodes.
-Constant patterns can contain a direct `conditional_access_expression` child.
-Conditional access includes its complete dependent chain and, for conditional assignment, the assignment in its `consequence` field.
-Tuple-shaped patterns such as `x is (1, 2)` use `recursive_pattern` with a `positional_pattern_clause`.
+Every `is` test uses `is_pattern_expression`. A name that could also be a constant, whether simple, generic, or dotted
+(`x is T`, `x is List<int>`, `x is System.String`), is a `constant_pattern`; other types (`x is int`, `x is T?`,
+`x is T[]`, `x is global::T`) are a `type_pattern`.
+A `conditional_access_expression` holds its receiver and the member or element binding after `?`; a member access,
+invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
 ## Support Scope

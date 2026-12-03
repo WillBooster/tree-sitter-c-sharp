@@ -3823,17 +3823,15 @@ var z = expr is (E.A or E.B) v2;
           (is_pattern_expression
             expression: (identifier)
             pattern: (recursive_pattern
-              (positional_pattern_clause
-                (subpattern
-                  (or_pattern
-                    left: (constant_pattern
-                      (member_access_expression
-                        expression: (identifier)
-                        name: (identifier)))
-                    right: (constant_pattern
-                      (member_access_expression
-                        expression: (identifier)
-                        name: (identifier))))))
+              (or_pattern
+                left: (constant_pattern
+                  (member_access_expression
+                    expression: (identifier)
+                    name: (identifier)))
+                right: (constant_pattern
+                  (member_access_expression
+                    expression: (identifier)
+                    name: (identifier))))
               name: (identifier))))))))
 
 ================================================================================
@@ -4122,7 +4120,7 @@ var a = b?.Something;
           name: (identifier)
           (conditional_access_expression
             condition: (identifier)
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier))))))))
 
 ================================================================================
@@ -4142,7 +4140,7 @@ var x = dict?["a"];
           name: (identifier)
           (conditional_access_expression
             condition: (identifier)
-            consequence: (element_binding_expression
+            (element_binding_expression
               (argument
                 (string_literal
                   (string_literal_content))))))))))
@@ -4161,7 +4159,7 @@ if (a?.B != 1) { }
       condition: (binary_expression
         left: (conditional_access_expression
           condition: (identifier)
-          consequence: (member_binding_expression
+          (member_binding_expression
             name: (identifier)))
         right: (integer_literal))
       consequence: (block))))
@@ -4193,31 +4191,31 @@ class C {
             name: (identifier)))
         body: (block
           (expression_statement
-            (conditional_access_expression
-              condition: (identifier)
-              consequence: (assignment_expression
-                left: (member_binding_expression
-                  name: (identifier))
-                right: (integer_literal))))
+            (assignment_expression
+              left: (conditional_access_expression
+                condition: (identifier)
+                (member_binding_expression
+                  name: (identifier)))
+              right: (integer_literal)))
           (expression_statement
-            (conditional_access_expression
-              condition: (identifier)
-              consequence: (assignment_expression
-                left: (element_access_expression
-                  expression: (member_binding_expression
-                    name: (identifier))
-                  subscript: (bracketed_argument_list
-                    (argument
-                      (integer_literal))))
-                right: (integer_literal))))
-          (expression_statement
-            (conditional_access_expression
-              condition: (identifier)
-              consequence: (assignment_expression
-                left: (element_binding_expression
+            (assignment_expression
+              left: (element_access_expression
+                expression: (conditional_access_expression
+                  condition: (identifier)
+                  (member_binding_expression
+                    name: (identifier)))
+                subscript: (bracketed_argument_list
                   (argument
-                    (identifier)))
-                right: (identifier)))))))))
+                    (integer_literal))))
+              right: (integer_literal)))
+          (expression_statement
+            (assignment_expression
+              left: (conditional_access_expression
+                condition: (identifier)
+                (element_binding_expression
+                  (argument
+                    (identifier))))
+              right: (identifier))))))))
 
 ================================================================================
 Conditional access expression with simple member access
@@ -4231,18 +4229,18 @@ if ((p as Person[])?[0]._Age != 1) { }
   (global_statement
     (if_statement
       condition: (binary_expression
-        left: (conditional_access_expression
-          condition: (parenthesized_expression
-            (as_expression
-              left: (identifier)
-              right: (array_type
-                type: (identifier)
-                rank: (array_rank_specifier))))
-          consequence: (member_access_expression
-            expression: (element_binding_expression
+        left: (member_access_expression
+          expression: (conditional_access_expression
+            condition: (parenthesized_expression
+              (as_expression
+                left: (identifier)
+                right: (array_type
+                  type: (identifier)
+                  rank: (array_rank_specifier))))
+            (element_binding_expression
               (argument
-                (integer_literal)))
-            name: (identifier)))
+                (integer_literal))))
+          name: (identifier))
         right: (integer_literal))
       consequence: (block))))
 
@@ -5749,3 +5747,340 @@ class C {
               arguments: (argument_list
                 (argument
                   (identifier))))))))))
+
+================================================================================
+Qualified constant patterns before logical and conditional operators
+================================================================================
+
+var a = state is State.Open && ready;
+var b = mode is Mode.A ? 1 : 2;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (is_pattern_expression
+              (identifier)
+              (constant_pattern
+                (member_access_expression
+                  (identifier)
+                  (identifier))))
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (conditional_expression
+            (is_pattern_expression
+              (identifier)
+              (constant_pattern
+                (member_access_expression
+                  (identifier)
+                  (identifier))))
+            (integer_literal)
+            (integer_literal)))))))
+
+================================================================================
+Relational patterns on parenthesized names
+================================================================================
+
+var b = (c.Number) is > 0 && (n) is <= Limit;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (is_pattern_expression
+              (parenthesized_expression
+                (member_access_expression
+                  (identifier)
+                  (identifier)))
+              (relational_pattern
+                (integer_literal)))
+            (is_pattern_expression
+              (parenthesized_expression
+                (identifier))
+              (relational_pattern
+                (identifier)))))))))
+
+================================================================================
+Pointer writes through casts of address literals
+================================================================================
+
+*(int*)0 = 0;
+*(byte*)0x1000 += 1;
+*(int*)(nint)address = value;
+*(int*)checked(address + offset) = value;
+**checked((int**)(address + offset)) = value;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (cast_expression
+            (pointer_type
+              (predefined_type))
+            (integer_literal)))
+        (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (cast_expression
+            (pointer_type
+              (predefined_type))
+            (integer_literal)))
+        (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (cast_expression
+            (pointer_type
+              (predefined_type))
+            (cast_expression
+              (identifier)
+              (identifier))))
+        (identifier))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (cast_expression
+            (pointer_type
+              (predefined_type))
+            (checked_expression
+              (binary_expression
+                (identifier)
+                (identifier)))))
+        (identifier))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (prefix_unary_expression
+            (checked_expression
+              (cast_expression
+                (pointer_type
+                  (pointer_type
+                    (predefined_type)))
+                (parenthesized_expression
+                  (binary_expression
+                    (identifier)
+                    (identifier)))))))
+        (identifier)))))
+
+================================================================================
+Element access on parenthesized names
+================================================================================
+
+var next = ((entries)[0]._next).Index;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (member_access_expression
+            (parenthesized_expression
+              (member_access_expression
+                (element_access_expression
+                  (parenthesized_expression
+                    (identifier))
+                  (bracketed_argument_list
+                    (argument
+                      (integer_literal))))
+                (identifier)))
+            (identifier)))))))
+
+================================================================================
+Collection casts to generic types
+================================================================================
+
+var mask = (System.ReadOnlySpan<ushort>)[0, 0xFFFF];
+var ones = (List<int>)[1];
+var span = (System.ReadOnlySpan<int>) items;
+var list = (global::System.Collections.Generic.IList<int>)(items);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (identifier)
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
+            (collection_expression
+              (collection_element
+                (expression_element
+                  (integer_literal)))
+              (collection_element
+                (expression_element
+                  (integer_literal)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (collection_expression
+              (collection_element
+                (expression_element
+                  (integer_literal)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (identifier)
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (qualified_name
+                (qualified_name
+                  (alias_qualified_name
+                    (identifier)
+                    (identifier))
+                  (identifier))
+                (identifier))
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
+            (parenthesized_expression
+              (identifier))))))))
+
+================================================================================
+Arrays of nullable arrays
+================================================================================
+
+var buffers = new byte[]?[n];
+var jagged = new byte[]?[n][];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (array_creation_expression
+            (array_type
+              (nullable_type
+                (array_type
+                  (predefined_type)
+                  (array_rank_specifier)))
+              (array_rank_specifier
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (array_creation_expression
+            (array_type
+              (array_type
+                (nullable_type
+                  (array_type
+                    (predefined_type)
+                    (array_rank_specifier)))
+                (array_rank_specifier
+                  (identifier)))
+              (array_rank_specifier))))))))
+
+================================================================================
+Patterns of arrays of named tuples
+================================================================================
+
+switch (o) { case (string Source, string FileName)[] sources: break; }
+var b = o is (int Id, string Name)[] entries;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      (identifier)
+      (switch_body
+        (switch_section
+          (declaration_pattern
+            (array_type
+              (tuple_type
+                (tuple_element
+                  (predefined_type)
+                  (identifier))
+                (tuple_element
+                  (predefined_type)
+                  (identifier)))
+              (array_rank_specifier))
+            (identifier))
+          (break_statement)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (declaration_pattern
+              (array_type
+                (tuple_type
+                  (tuple_element
+                    (predefined_type)
+                    (identifier))
+                  (tuple_element
+                    (predefined_type)
+                    (identifier)))
+                (array_rank_specifier))
+              (identifier))))))))

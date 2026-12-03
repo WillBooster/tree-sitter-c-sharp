@@ -32,43 +32,22 @@ enum TokenType {
     FILE_DIRECTIVE_KIND,
     FILE_DIRECTIVE_LITERAL_CONTEXT,
     FILE_DIRECTIVE_NEWLINE,
-    QUESTION_UNKNOWN,
-    QUESTION_TERNARY,
-    QUESTION_MEMBER_ACCESS,
-    QUESTION_ELEMENT_ACCESS,
-    QUESTION_NULLABLE,
-    CASE_LABEL_COLON,
-    TYPE_CONTEXT_IS,
-    TYPE_CONTEXT_AS,
-    QUESTION_DEFINITE_ACCESS,
-    OBJECT_INDEX_START,
-    SLICE_PATTERN_START,
-    AMBIGUOUS_CAST_OPERAND_START,
-    AMBIGUOUS_CAST_TYPE_END,
-    DEFINITE_CAST_TYPE_END,
-    RANGE_CAST_TYPE_END,
-    COMPLETED_OPERAND_QUESTION,
-    PATTERN_BRACKET_END,
-    BANG_OPERATOR,
-    CONDITIONAL_ALTERNATIVE_START,
-    STATEMENT_END,
-    BLOCK_END,
-    AMPERSAND_OPERATOR,
-    INTERPOLATION_FORMAT_COLON,
     PRAGMA_BOUNDARY,
     PRAGMA_TEXT,
-    EXPRESSION_GENERIC_END,
-    DEFINITE_EXPRESSION_GENERIC_END,
-    IF_ALTERNATIVE_DIRECTIVE,
-    CONDITIONAL_CONSEQUENCE_START,
-    EXPRESSION_GENERIC_START,
-    STACKALLOC_CONTEXT,
-    CASE_GUARD_WHEN,
+    PREPROC_INACTIVE,
+    CONDITIONAL_ACCESS_QUESTION,
+    NULLABLE_QUESTION,
+    TERNARY_QUESTION,
+    TYPE_LIST_OPEN,
+    LESS_THAN,
+    TYPE_LIST_OR_LESS_THAN,
+    NULLABLE_OR_TERNARY_QUESTION,
     AWAIT_IDENTIFIER,
     RECORD_KEYWORD,
     RECORD_CONSTRUCTOR,
     MEMBER_RECORD_MODIFIER,
     CREATION_TYPE_START,
+    CREATION_NULLABLE_QUESTION,
 };
 
 typedef enum {
@@ -81,7 +60,6 @@ typedef struct {
     uint8_t dollar_count;
     uint8_t open_brace_count;
     uint8_t quote_count;
-    uint16_t question_depth;
     StringType string_type;
 } Interpolation;
 
@@ -91,50 +69,10 @@ static inline bool is_verbatim(Interpolation *interpolation) { return interpolat
 
 static inline bool is_raw(Interpolation *interpolation) { return interpolation->string_type & RAW; }
 
-#include "questionGuard.h"
-
-#define QUESTION_FRAME_LIMIT ((TREE_SITTER_SERIALIZATION_BUFFER_SIZE - 5) / 2)
-
-typedef struct {
-    uint8_t group;
-    uint32_t pending;
-    uint32_t query_pending;
-    uint32_t lambda_query;
-    uint32_t generic_pending;
-    uint16_t rank_modes[4];
-    bool query_result;
-    bool lambda_result;
-    bool unknown;
-    bool case_colon;
-    bool case_guard;
-    QuestionGuardCertificate guard;
-    bool force_barrier;
-} QuestionFrame;
-
-typedef struct {
-    uint16_t frame;
-    uint32_t pending;
-    bool frame_unknown;
-    bool unknown;
-    bool valid;
-} TernaryConfirmation;
-
-#include "questionSuffix.h"
-
 typedef struct {
     uint8_t quote_count;
     bool next_file_directive;
-    bool question_unknown;
-    bool question_type_uncertain;
-    uint32_t question_access_cache;
-    uint32_t logical_refusals;
-    QuestionSuffix suffix;
-    uint8_t question_rank_role;
-    uint32_t question_rank_prefix_questions;
-    TernaryConfirmation ternary_confirmation;
     Array(Interpolation) interpolation_stack;
-    uint16_t question_frame_count;
-    QuestionFrame question_frames[QUESTION_FRAME_LIMIT];
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -155,18 +93,19 @@ static bool skip_block_comment(TSLexer *lexer);
 static void skip_line_comment(TSLexer *lexer);
 
 // The parameter-list caller requires a consumed non-comment slash to remain invalid.
-static void skip_ws_and_comments(TSLexer *lexer) {
+// Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
+static bool skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
         int32_t c = lexer->lookahead;
         if (is_space_but_line_feed(c) || is_line_terminator(c)) {
             advance(lexer);
             continue;
         }
-        if (c != '/') return;
+        if (c != '/') return false;
         advance(lexer);
         if (lexer->lookahead == '/') skip_line_comment(lexer);
         else if (lexer->lookahead == '*') skip_block_comment(lexer);
-        else return;
+        else return true;
     }
 }
 
@@ -196,56 +135,9 @@ static size_t consume_identifier_into(TSLexer *lexer, char *buf, size_t max) {
     return n;
 }
 
-#define QUESTION_STATE_UNKNOWN 2
-#define QUESTION_STATE_EXTENDED 4
-#define QUESTION_STATE_ACCESS_CACHE 8
-#define QUESTION_STATE_TYPE_UNCERTAIN 16
-#define QUESTION_STATE_RANK_ROLE 32
-#define QUESTION_STATE_INTERPOLATION_DEPTH 64
-#define QUESTION_STATE_CONFIRMATION 128
-
-static void clear_question_rank(Scanner *scanner);
-
-static void question_clear_suffix(Scanner *scanner) {
-    question_suffix_clear(&scanner->suffix);
-}
-
-static void question_clear_access_cache(Scanner *scanner) {
-    scanner->question_access_cache = 0;
-    question_clear_suffix(scanner);
-}
-
-static void reset_question_context(Scanner *scanner) {
-    scanner->ternary_confirmation = (TernaryConfirmation){0};
-    scanner->logical_refusals = 0;
-    scanner->question_unknown = false;
-    scanner->question_type_uncertain = false;
-    question_clear_access_cache(scanner);
-    clear_question_rank(scanner);
-    scanner->question_frame_count = 1;
-    scanner->question_frames[0] = (QuestionFrame){0};
-}
-
-static void clear_question_rank(Scanner *scanner) {
-    scanner->question_rank_role = 0;
-    scanner->question_rank_prefix_questions = 0;
-}
-
-typedef enum {
-    QUESTION_NOT_STARTED,
-    QUESTION_MATCHED,
-    QUESTION_MISMATCHED,
-} QuestionScanResult;
-
-#include "questionContext.h"
-#include "nullableLogicalChain.h"
-#include "questionState.h"
-#include "questionProof.h"
-
 void *tree_sitter_c_sharp_external_scanner_create() {
     Scanner *scanner = ts_calloc(1, sizeof(Scanner));
     array_init(&scanner->interpolation_stack);
-    reset_question_context(scanner);
     return scanner;
 }
 
@@ -255,92 +147,45 @@ void tree_sitter_c_sharp_external_scanner_destroy(void *payload) {
     ts_free(scanner);
 }
 
-static unsigned interpolation_serialize(const Scanner *scanner, char *buffer, bool depths);
-
 unsigned tree_sitter_c_sharp_external_scanner_serialize(void *payload, char *buffer) {
     Scanner *scanner = (Scanner *)payload;
-    unsigned original_size = scanner->interpolation_stack.size * 4 + 3;
-    if (original_size > TREE_SITTER_SERIALIZATION_BUFFER_SIZE) return 0;
-    QuestionSerialization state = question_serialization_plan(scanner, TREE_SITTER_SERIALIZATION_BUFFER_SIZE - original_size);
+    if (!scanner->quote_count && !scanner->next_file_directive && !scanner->interpolation_stack.size) return 0;
+    if (scanner->interpolation_stack.size * 4 + 3 > TREE_SITTER_SERIALIZATION_BUFFER_SIZE) return 0;
     unsigned size = 0;
     buffer[size++] = (char)scanner->quote_count;
-    buffer[size++] = question_serialization_modes(scanner, state);
+    buffer[size++] = (char)scanner->next_file_directive;
     buffer[size++] = (char)scanner->interpolation_stack.size;
-    size += interpolation_serialize(scanner, buffer + size, state.depths);
-    question_serialize_modes(scanner, state, buffer, &size);
-    question_suffix_serialize(&scanner->suffix, buffer, &size);
-    rank_logical_serialize_refusals(scanner, buffer, &size);
-    return size == 3 && !buffer[0] && !buffer[1] && !buffer[2] ? 0 : size;
-}
-
-static unsigned interpolation_serialize(const Scanner *scanner, char *buffer, bool depths) {
-    unsigned size = 0;
     for (unsigned i = 0; i < scanner->interpolation_stack.size; i++) {
         Interpolation item = scanner->interpolation_stack.contents[i];
         buffer[size++] = (char)item.dollar_count;
         buffer[size++] = (char)item.open_brace_count;
         buffer[size++] = (char)item.quote_count;
         buffer[size++] = (char)item.string_type;
-        if (depths) {
-            buffer[size++] = (char)item.question_depth;
-            buffer[size++] = (char)(item.question_depth >> 8);
-        }
     }
     return size;
 }
 
-// code-gauge-allow functionCognitiveComplexity -- Mandatory literal state and optional question proofs must be validated before publishing one deserialized scanner.
-// code-gauge-allow functionNcss -- Mandatory literal state and optional question proofs must be validated before publishing one deserialized scanner.
 void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     Scanner *scanner = (Scanner *)payload;
     scanner->quote_count = 0;
     scanner->next_file_directive = false;
     array_clear(&scanner->interpolation_stack);
-    reset_question_context(scanner);
-    if (!length) return;
-    if (length < 3) goto unknown;
-    unsigned size = 0;
-    scanner->quote_count = (unsigned char)buffer[size++];
-    unsigned flags = (unsigned char)buffer[size++];
-    scanner->next_file_directive = (flags & 1) != 0;
-    unsigned count = (unsigned char)buffer[size++];
-    bool depths = flags & QUESTION_STATE_INTERPOLATION_DEPTH;
-    if (3 + count * (depths ? 6 : 4) > length) goto unknown;
+    if (length < 3) return;
+    unsigned count = (unsigned char)buffer[2];
+    if (3 + count * 4 != length) return;
+    scanner->quote_count = (unsigned char)buffer[0];
+    scanner->next_file_directive = buffer[1] != 0;
     array_reserve(&scanner->interpolation_stack, count);
     scanner->interpolation_stack.size = count;
     for (unsigned i = 0; i < count; i++) {
-        Interpolation item = {0};
-        item.dollar_count = (unsigned char)buffer[size++];
-        item.open_brace_count = (unsigned char)buffer[size++];
-        item.quote_count = (unsigned char)buffer[size++];
-        item.string_type = (unsigned char)buffer[size++];
-        item.question_depth = UINT16_MAX;
-        if (depths) {
-            item.question_depth = (unsigned char)buffer[size++];
-            item.question_depth |= (uint16_t)(unsigned char)buffer[size++] << 8;
-        }
-        scanner->interpolation_stack.contents[i] = item;
+        const char *item = buffer + 3 + i * 4;
+        scanner->interpolation_stack.contents[i] = (Interpolation){
+            .dollar_count = (unsigned char)item[0],
+            .open_brace_count = (unsigned char)item[1],
+            .quote_count = (unsigned char)item[2],
+            .string_type = (unsigned char)item[3],
+        };
     }
-    if (!question_read_modes(scanner, flags, buffer, length, &size)) goto unknown;
-    if ((flags & QUESTION_STATE_EXTENDED) && !question_deserialize(scanner, buffer, length, &size)) goto unknown;
-    if (flags & QUESTION_STATE_CONFIRMATION) {
-        if (size + 7 > length) goto unknown;
-        TernaryConfirmation value = {.valid = true};
-        value.frame = (unsigned char)buffer[size++];
-        value.frame |= (uint16_t)(unsigned char)buffer[size++] << 8;
-        for (unsigned byte = 0; byte < 4; byte++) value.pending |= (uint32_t)(unsigned char)buffer[size++] << (byte * 8);
-        unsigned modes = (unsigned char)buffer[size++];
-        if (modes > 3 || value.frame >= scanner->question_frame_count) goto unknown;
-        value.frame_unknown = modes & 1;
-        value.unknown = modes & 2;
-        scanner->ternary_confirmation = value;
-    }
-    if (!rank_logical_read_tail(scanner, buffer, length, &size)) goto unknown;
-    if (size != length) goto unknown;
-    return;
-unknown:
-    reset_question_context(scanner);
-    scanner->question_unknown = true;
 }
 
 // Distinguishes untouched lookahead (safe to fall through) from a speculative advance past '(' (must return false so
@@ -368,14 +213,13 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
     bool expecting_element = true;
 
     for (;;) {
-        skip_ws_and_comments(lexer);
+        if (skip_ws_and_comments(lexer)) BAIL;
         int32_t c = lexer->lookahead;
         if (at_eof(lexer)) BAIL;
 
         if (c == ')') {
             advance(lexer);
-            skip_ws_and_comments(lexer);
-            if (!saw_hard_modifier || lexer->lookahead != '=') BAIL;
+            if (skip_ws_and_comments(lexer) || !saw_hard_modifier || lexer->lookahead != '=') BAIL;
             advance(lexer);
             if (lexer->lookahead != '>') BAIL;
             lexer->result_symbol = LAMBDA_PAREN_OPEN;
@@ -397,8 +241,7 @@ static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
 
 static bool consume_lambda_element(TSLexer *lexer, bool *saw_hard_modifier) {
     for (;;) {
-        skip_ws_and_comments(lexer);
-        if (!is_id_start(lexer->lookahead)) return false;
+        if (skip_ws_and_comments(lexer) || !is_id_start(lexer->lookahead)) return false;
         char buf[9];
         size_t n = consume_identifier_into(lexer, buf, sizeof(buf));
         if (buf_equals(buf, n, "ref") || buf_equals(buf, n, "out") ||
@@ -441,26 +284,23 @@ static bool is_directive_horizontal(int32_t c);
 static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
+static bool scan_preproc_inactive(TSLexer *lexer);
+static bool scan_question(TSLexer *lexer, const bool *valid_symbols);
 
-#include "ifAlternativeDirective.h"
+typedef enum {
+    QUESTION_NOT_STARTED,
+    QUESTION_MATCHED,
+    QUESTION_MISMATCHED,
+} QuestionScanResult;
+
+static void advance_identifier(TSLexer *lexer);
+static int32_t advance_skipping_literal(TSLexer *lexer);
+
 #include "awaitIdentifier.h"
 #include "recordKeyword.h"
 
-static QuestionScanResult scan_conditional_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
-static QuestionScanResult scan_type_context_keyword(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
-static void mark_completed_operand_question(Scanner *scanner, TSLexer *lexer);
-static void mark_question_after_completed_operand(Scanner *scanner);
-static QuestionScanResult scan_closer(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
-static bool scan_statement_end(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
-static bool scan_interpolation_format_colon(TSLexer *lexer);
-static QuestionScanResult scan_operator_punctuation(TSLexer *lexer, const bool *valid_symbols);
-static bool advance_operator_character(TSLexer *lexer);
-static bool scan_ambiguous_cast_operand_start(TSLexer *lexer);
-static bool scan_cast_type_end(TSLexer *lexer, const bool *valid_symbols);
-static bool cast_operand_start(TSLexer *lexer, bool ambiguous, bool preferred);
-
+static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive);
-static bool scan_conditional_consequence(Scanner *scanner, TSLexer *lexer);
 
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
@@ -472,28 +312,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     bool next_file_directive = scanner->next_file_directive;
     scanner->next_file_directive = false;
     if (valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START]) {
-        scanner->ternary_confirmation.valid = false;
         return scan_recovery(scanner, lexer, next_file_directive);
     }
-
-    if (valid_symbols[CASE_GUARD_WHEN]) {
-        QuestionScanResult guard = scan_case_guard_when(scanner, lexer);
-        if (guard != QUESTION_NOT_STARTED) return guard == QUESTION_MATCHED;
-    }
-    if (valid_symbols[CONDITIONAL_CONSEQUENCE_START]) return scan_conditional_consequence(scanner, lexer);
-    scanner->ternary_confirmation.valid = false;
-
-    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
-    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
-
-    QuestionScanResult generic_start = scan_expression_generic_start(lexer, valid_symbols);
-    if (generic_start != QUESTION_NOT_STARTED) return generic_start == QUESTION_MATCHED;
-
-    QuestionScanResult generic_end = scan_expression_generic_end(lexer, valid_symbols);
-    if (generic_end != QUESTION_NOT_STARTED) return generic_end == QUESTION_MATCHED;
-
-    QuestionScanResult if_alternative = scan_if_alternative_directive(lexer, valid_symbols);
-    if (if_alternative != QUESTION_NOT_STARTED) return if_alternative == QUESTION_MATCHED;
 
     if (valid_symbols[PRAGMA_BOUNDARY]) return scan_pragma_boundary(lexer);
     if (valid_symbols[PRAGMA_TEXT]) {
@@ -501,95 +321,38 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_pragma_text(lexer);
     }
 
-    if (valid_symbols[INTERPOLATION_FORMAT_COLON] && scan_interpolation_format_colon(lexer)) return true;
-
-    if (valid_symbols[CONDITIONAL_ALTERNATIVE_START]) {
-        scanner->question_type_uncertain = false;
-        lexer->mark_end(lexer);
-        lexer->result_symbol = CONDITIONAL_ALTERNATIVE_START;
-        return true;
-    }
-
-    if (scan_statement_end(scanner, lexer, valid_symbols)) return true;
-
-    if (valid_symbols[AMBIGUOUS_CAST_OPERAND_START]) return scan_ambiguous_cast_operand_start(lexer);
-
-    QuestionScanResult punctuation = scan_operator_punctuation(lexer, valid_symbols);
-    if (punctuation != QUESTION_NOT_STARTED) return punctuation == QUESTION_MATCHED;
-
-    if (valid_symbols[SLICE_PATTERN_START]) {
-        while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '.') {
+    // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
+    // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
+    if (valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] && !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] &&
+        !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] && !valid_symbols[END_OF_INPUT] && !valid_symbols[DIRECTIVE_NEWLINE] &&
+        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] && !valid_symbols[INTERPOLATION_STRING_CONTENT]) {
+        while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
+        if (lexer->lookahead == '#') {
             advance(lexer);
-            if (lexer->lookahead != '.') return false;
+            if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
             advance(lexer);
-            lexer->mark_end(lexer);
-            lexer->result_symbol = SLICE_PATTERN_START;
-            return true;
+            return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
     }
 
-    if (valid_symbols[OBJECT_INDEX_START]) {
-        while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '[') {
-            advance(lexer);
-            lexer->mark_end(lexer);
-            lexer->result_symbol = OBJECT_INDEX_START;
-            return true;
-        }
+    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
+    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
+
+    if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION] ||
+         valid_symbols[CREATION_NULLABLE_QUESTION]) &&
+        !valid_symbols[OPT_SEMI]) {
+        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        if (lexer->lookahead == '?') return scan_question(lexer, valid_symbols);
     }
 
-    if (valid_symbols[COMPLETED_OPERAND_QUESTION]) mark_completed_operand_question(scanner, lexer);
-
-    if (valid_symbols[PATTERN_BRACKET_END] || valid_symbols[AMBIGUOUS_CAST_TYPE_END] || valid_symbols[DEFINITE_CAST_TYPE_END] ||
-        valid_symbols[RANGE_CAST_TYPE_END]) {
-        QuestionScanResult closing = scan_closer(scanner, lexer, valid_symbols);
-        if (closing != QUESTION_NOT_STARTED) return closing == QUESTION_MATCHED;
+    if ((valid_symbols[TYPE_LIST_OPEN] || valid_symbols[LESS_THAN]) && !valid_symbols[OPT_SEMI]) {
+        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        if (lexer->lookahead == '<') return scan_less_than(lexer, valid_symbols);
     }
-
-    if (valid_symbols[TYPE_CONTEXT_IS] || valid_symbols[TYPE_CONTEXT_AS]) {
-        QuestionScanResult keyword = scan_type_context_keyword(scanner, lexer, valid_symbols);
-        if (keyword != QUESTION_NOT_STARTED) return keyword == QUESTION_MATCHED;
-    }
-
-    if (valid_symbols[CASE_LABEL_COLON]) {
-        while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == ':') {
-            advance(lexer);
-            if (lexer->lookahead == ':') return false;
-            lexer->mark_end(lexer);
-            QuestionFrame *frame = &scanner->question_frames[scanner->question_frame_count - 1];
-            if (!frame->case_guard || scanner->question_unknown) {
-                frame->case_colon = false;
-                frame->case_guard = false;
-                frame->guard = (QuestionGuardCertificate){0};
-            }
-            lexer->result_symbol = CASE_LABEL_COLON;
-            return true;
-        }
-    }
-    if (valid_symbols[QUESTION_UNKNOWN] || valid_symbols[QUESTION_TERNARY] ||
-        (valid_symbols[QUESTION_MEMBER_ACCESS] || valid_symbols[QUESTION_ELEMENT_ACCESS]) ||
-        valid_symbols[QUESTION_DEFINITE_ACCESS] || valid_symbols[QUESTION_NULLABLE]) {
-        QuestionScanResult question = scan_conditional_question(scanner, lexer, valid_symbols);
-        if (question != QUESTION_NOT_STARTED) return question == QUESTION_MATCHED;
-    }
-
-    QuestionScanResult creation_context = scan_stackalloc_context(scanner, lexer, valid_symbols);
-    if (creation_context != QUESTION_NOT_STARTED) return creation_context == QUESTION_MATCHED;
 
     if (valid_symbols[LAMBDA_PAREN_OPEN]) {
         LambdaScanResult lambda = scan_lambda_paren_open(lexer);
         if (lambda != LAMBDA_SCAN_NO_PAREN) return lambda == LAMBDA_SCAN_SUCCESS;
-    }
-
-    if (valid_symbols[FILE_DIRECTIVE_KIND] && !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
-        !valid_symbols[END_OF_INPUT] && !valid_symbols[DIRECTIVE_NEWLINE] && !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[OPT_SEMI] &&
-        !valid_symbols[RAW_STRING_CONTENT] && !valid_symbols[INTERPOLATION_STRING_CONTENT]) {
-        while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
-            skip(lexer);
-        }
-        if (lexer->lookahead == '#') return scan_file_directive_prefix(lexer) && scan_file_directive_kind(lexer);
     }
 
     if (valid_symbols[FILE_DIRECTIVE_PREPROC_ARG]) {
@@ -626,9 +389,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[OPT_SEMI]) {
         lexer->result_symbol = OPT_SEMI;
         if (lexer->lookahead == ';') advance(lexer);
-        scanner->question_type_uncertain = false;
-        question_clear_access_cache(scanner);
-        clear_question_rank(scanner);
         return true;
     }
 
@@ -811,7 +571,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             }
             lexer->mark_end(lexer);
             current_interpolation->open_brace_count = brace_advanced;
-            interpolation_question_prefix(lexer, current_interpolation, 0);
             lexer->result_symbol = INTERPOLATION_OPEN_BRACE;
             return true;
         }
@@ -900,264 +659,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     return false;
 }
 
-static bool scan_conditional_consequence(Scanner *scanner, TSLexer *lexer) {
-    TernaryConfirmation value = scanner->ternary_confirmation;
-    if (!scanner->suffix.confirm || value.valid) question_clear_suffix(scanner);
-    scanner->suffix.confirm = false;
-    if (value.valid && value.frame < scanner->question_frame_count) {
-        QuestionFrame *frame = &scanner->question_frames[value.frame];
-        if (scanner->question_unknown != value.unknown) question_clear_rank_from(scanner, 0);
-        else if (frame->pending != value.pending || frame->unknown != value.frame_unknown)
-            question_clear_rank_from(scanner, value.frame + 1);
-        scanner->question_frames[value.frame].pending = value.pending;
-        scanner->question_frames[value.frame].unknown = value.frame_unknown;
-        scanner->question_unknown = value.unknown;
-    }
-    scanner->ternary_confirmation.valid = false;
-    scanner->question_type_uncertain = false;
-    lexer->mark_end(lexer);
-    lexer->result_symbol = CONDITIONAL_CONSEQUENCE_START;
-    return true;
-}
-
-static bool scan_ambiguous_cast_operand_start(TSLexer *lexer) {
-    lexer->mark_end(lexer);
-    if (!cast_operand_start(lexer, true, false)) return false;
-    lexer->result_symbol = AMBIGUOUS_CAST_OPERAND_START;
-    return true;
-}
-
-
-static bool scan_interpolation_format_colon(TSLexer *lexer) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead != ':') return false;
-    advance(lexer);
-    lexer->mark_end(lexer);
-    lexer->result_symbol = INTERPOLATION_FORMAT_COLON;
-    return true;
-}
-
-static bool scan_statement_end(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
-    if (!valid_symbols[STATEMENT_END] && !valid_symbols[BLOCK_END]) return false;
-    if (!scanner->question_type_uncertain && !scanner->question_rank_role && !scanner->question_access_cache) return false;
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    unsigned end = lexer->lookahead == ';' ? STATEMENT_END : BLOCK_END;
-    if ((lexer->lookahead != ';' && lexer->lookahead != '}') || !valid_symbols[end]) return false;
-    if (end == STATEMENT_END && valid_symbols[OPT_SEMI]) return false;
-    advance(lexer);
-    lexer->mark_end(lexer);
-    scanner->question_type_uncertain = false;
-    question_clear_access_cache(scanner);
-    clear_question_rank(scanner);
-    lexer->result_symbol = end;
-    return true;
-}
-
-static QuestionScanResult scan_operator_punctuation(TSLexer *lexer, const bool *valid_symbols) {
-    if (!valid_symbols[BANG_OPERATOR] && !valid_symbols[AMPERSAND_OPERATOR]) return QUESTION_NOT_STARTED;
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    unsigned symbol;
-    if (valid_symbols[BANG_OPERATOR] && lexer->lookahead == '!') symbol = BANG_OPERATOR;
-    else if (valid_symbols[AMPERSAND_OPERATOR] && lexer->lookahead == '&') symbol = AMPERSAND_OPERATOR;
-    else return QUESTION_NOT_STARTED;
-    if (!advance_operator_character(lexer)) return QUESTION_MISMATCHED;
-    lexer->mark_end(lexer);
-    lexer->result_symbol = symbol;
-    return QUESTION_MATCHED;
-}
-
-static bool question_known_nullable_follower(QuestionFollowing next, bool case_guard, const bool *valid_symbols);
-static unsigned question_context_flags(const bool *valid_symbols, bool owned_type_prefix, bool dimension_expression);
-
-// code-gauge-allow functionCognitiveComplexity -- Current-frame applicability, role selection and canonical question consumption must remain in lexical order.
-// code-gauge-allow functionNcss -- Current-frame applicability, role selection and canonical question consumption must remain in lexical order.
-static QuestionScanResult scan_conditional_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead != '?') return QUESTION_NOT_STARTED;
-    const Interpolation *interpolation = question_interpolation(scanner);
-    bool interpolation_root = interpolation && !interpolation->question_depth;
-    advance(lexer);
-    lexer->mark_end(lexer);
-    if (lexer->lookahead == '?') return QUESTION_MISMATCHED;
-    QuestionFollowing next = question_skip_separators(lexer) == -1 ? (QuestionFollowing){.token = '/'} : question_following(lexer);
-    const QuestionFrame *frame = &scanner->question_frames[scanner->question_frame_count - 1];
-    if (interpolation_root && next.token == '[' && !next.member && !scanner->question_unknown && !frame->unknown &&
-        scanner->question_type_uncertain && scanner->question_rank_role == RANK_TERNARY && !scanner->question_rank_prefix_questions)
-        return QUESTION_MISMATCHED;
-    scanner->question_frames[scanner->question_frame_count - 1].case_colon |= valid_symbols[CASE_LABEL_COLON];
-    bool known_ternary = false;
-    if (next.member) scanner->question_type_uncertain = false;
-    bool known_nullable = question_known_nullable_follower(next, frame->case_guard, valid_symbols);
-    bool dimension_expression = false;
-    uint8_t rank_phase = question_take_rank(scanner, &known_nullable, &dimension_expression);
-    bool owned_type_prefix = rank_phase == RANK_OWNED_NULLABLE_PREFIX;
-    if (owned_type_prefix) rank_phase = RANK_NONE;
-    if ((!scanner->question_type_uncertain && rank_phase != RANK_PATTERN_COMPLETE) || scanner->question_unknown ||
-        (frame->unknown && (frame->case_guard || rank_phase != RANK_TERNARY)) ||
-        (next.token != '[' && !(frame->case_guard && rank_phase == RANK_PATTERN_COMPLETE && !next.member)))
-        rank_phase = RANK_NONE;
-    unsigned context_flags = question_context_flags(valid_symbols, owned_type_prefix, dimension_expression);
-    bool guard_question = frame->case_guard;
-    bool preserve_unknown = guard_question
-        ? valid_symbols[QUESTION_UNKNOWN] && !valid_symbols[QUESTION_NULLABLE] && next.token != '[' && !next.member
-        : valid_symbols[CASE_LABEL_COLON];
-    unsigned role = prepare_question_context(scanner, lexer, next, &known_nullable,
-        context_flags, &rank_phase, &known_ternary);
-    if (known_ternary && preserve_unknown && (!guard_question || rank_phase != RANK_PATTERN_COMPLETE)) role = 0;
-    if (next.member) role = 1;
-    if (lexer->log) lexer->log(lexer, "question_role role=%u access=%d ternary=%d nullable=%d unknown=%d", role,
-        (valid_symbols[QUESTION_MEMBER_ACCESS] || valid_symbols[QUESTION_ELEMENT_ACCESS]), valid_symbols[QUESTION_TERNARY],
-        valid_symbols[QUESTION_NULLABLE], valid_symbols[QUESTION_UNKNOWN]);
-    QuestionScanResult result = select_question_symbol(lexer, valid_symbols, &next, role, known_nullable, known_ternary);
-    if (result == QUESTION_MATCHED && lexer->result_symbol == QUESTION_TERNARY)
-        scanner->question_type_uncertain = false;
-    return result;
-}
-
-static bool question_known_nullable_follower(QuestionFollowing next, bool case_guard, const bool *valid_symbols) {
-    if ((next.token == '{' && case_guard) || next.token == ')' || next.token == ',' || next.token == ':' || next.token == ';')
-        return true;
-    return valid_symbols[QUESTION_NULLABLE] &&
-        (next.token == '>' || next.token == '/' || ((!valid_symbols[QUESTION_TERNARY] || next.token == '?') && next.token != '[' && !next.member));
-}
-
-static unsigned question_context_flags(const bool *valid_symbols, bool owned_type_prefix, bool dimension_expression) {
-    return (owned_type_prefix ? QUESTION_TYPE_PREFIX : 0) | (dimension_expression ? QUESTION_DIMENSION_EXPRESSION : 0) |
-        (valid_symbols[QUESTION_DEFINITE_ACCESS] ? QUESTION_EXPRESSION_RECEIVER : 0) |
-        (valid_symbols[QUESTION_ELEMENT_ACCESS] ? QUESTION_ACCESS_ALTERNATIVE : 0) |
-        (valid_symbols[CASE_LABEL_COLON] ? QUESTION_CASE_COLON : 0) |
-        (valid_symbols[QUESTION_NULLABLE] ? QUESTION_NULLABLE_ALLOWED : 0) |
-        (valid_symbols[QUESTION_NULLABLE] && !valid_symbols[QUESTION_TERNARY] ? QUESTION_NULLABLE_ONLY : 0);
-}
-
-// Records that a `)` or `}` completed a pattern or another nonprimary operand before a `?`, so the question scan
-// treats the operand as complete when it picks the `?`'s role. The grammar makes the never-emitted token valid after
-// those closers, rather than an alternative to the closers, because the closers' lookahead would split every parse state
-// of the operand from those of ordinary expressions.
-static void mark_completed_operand_question(Scanner *scanner, TSLexer *lexer) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead == '?') mark_question_after_completed_operand(scanner);
-}
-
-static void mark_question_after_completed_operand(Scanner *scanner) {
-    scanner->question_rank_role = RANK_PATTERN_COMPLETE;
-    scanner->question_rank_prefix_questions = 0;
-    question_clear_access_cache(scanner);
-}
-
-static QuestionScanResult scan_closer(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    bool bracket = lexer->lookahead == ']' && valid_symbols[PATTERN_BRACKET_END];
-    bool cast = lexer->lookahead == ')' && (valid_symbols[AMBIGUOUS_CAST_TYPE_END] || valid_symbols[DEFINITE_CAST_TYPE_END] || valid_symbols[RANGE_CAST_TYPE_END]);
-    if (!bracket && !cast) return QUESTION_NOT_STARTED;
-    advance(lexer);
-    lexer->mark_end(lexer);
-    int32_t following = question_skip_separators(lexer);
-    if (following < 0) return QUESTION_MISMATCHED;
-    if (cast) return scan_cast_type_end(lexer, valid_symbols) ? QUESTION_MATCHED : QUESTION_MISMATCHED;
-    if (following != '?' || !question_read_single_question(lexer)) return QUESTION_MISMATCHED;
-    mark_question_after_completed_operand(scanner);
-    lexer->result_symbol = PATTERN_BRACKET_END;
-    return QUESTION_MATCHED;
-}
-
-static bool scan_cast_type_end(TSLexer *lexer, const bool *valid_symbols) {
-    bool normal = valid_symbols[AMBIGUOUS_CAST_TYPE_END] || valid_symbols[DEFINITE_CAST_TYPE_END];
-    bool ambiguous = !valid_symbols[DEFINITE_CAST_TYPE_END];
-    unsigned symbol = ambiguous ? AMBIGUOUS_CAST_TYPE_END : DEFINITE_CAST_TYPE_END;
-    if (question_skip_separators(lexer) == '.') {
-        advance(lexer);
-        if (lexer->lookahead == '.' && valid_symbols[RANGE_CAST_TYPE_END]) symbol = RANGE_CAST_TYPE_END;
-        else if (!normal || lexer->lookahead < '0' || lexer->lookahead > '9') return false;
-    } else if (!normal || !cast_operand_start(lexer, ambiguous, true)) return false;
-    lexer->result_symbol = symbol;
-    return true;
-}
-
-// code-gauge-allow functionCognitiveComplexity -- Operand-start exceptions use the same consumed punctuation and ordinary/range cast mode.
-// code-gauge-allow functionNcss -- Operand-start exceptions use the same consumed punctuation and ordinary/range cast mode.
-static bool cast_operand_start(TSLexer *lexer, bool ambiguous, bool preferred) {
-    int32_t next = question_skip_separators(lexer);
-    if (ambiguous && (next == '+' || next == '-' || next == '*' || next == '&' || next == '^')) return false;
-    bool prefix = false;
-    bool only_bangs = next == '!';
-    while (next == '!' || next == '~' || next == '+' || next == '-' || next == '*' || next == '&' || next == '^') {
-        prefix = true;
-        only_bangs &= next == '!';
-        if (!advance_operator_character(lexer)) return false;
-        next = question_skip_separators(lexer);
-    }
-    if (preferred && (next == '#' || (ambiguous && only_bangs && (next == '(' || next == '[')))) return false;
-    if (next < 0 || next == ')' || next == ']' || next == '}' || next == '{' || next == ',' || next == ':' || next == ';' || next == '?' ||
-        next == '=' || next == '|' || next == '<' || next == '>' || next == '/' || next == '%' || !next) return false;
-    if (next == '.') {
-        advance(lexer);
-        return (prefix && lexer->lookahead == '.') || (lexer->lookahead >= '0' && lexer->lookahead <= '9');
-    }
-    if (ambiguous && !prefix && next == '[') {
-        advance(lexer);
-        return question_skip_separators(lexer) == ']';
-    }
-    if (!is_id_start(next) && next != '\\') return true;
-    QuestionIdentifier identifier;
-    if (!question_identifier(lexer, false, &identifier)) return false;
-    if (!identifier.keyword) return true;
-    if (!strcmp(identifier.word, "is") || !strcmp(identifier.word, "as")) return false;
-    if (!preferred) return true;
-    static const char *const continuations[] = {
-        "switch", "when", "with", "and", "or", "not", "from", "join", "on", "equals", "by", "into",
-        "where", "select", "group", "orderby", "let", "ascending", "descending"
-    };
-    return !question_word_in(identifier.word, continuations, sizeof(continuations) / sizeof(continuations[0]));
-}
-
-static bool advance_operator_character(TSLexer *lexer) {
-    int32_t current = lexer->lookahead;
-    advance(lexer);
-    if (current == '!') return lexer->lookahead != '=';
-    return current != '&' || (lexer->lookahead != '&' && lexer->lookahead != '=');
-}
-
-
-// code-gauge-allow functionCognitiveComplexity -- Keyword recognition and proof-cache handoff share the consumed token and current scanner frame.
-// code-gauge-allow functionNcss -- Keep token marking, cache selection and prefix replay in their required lexical order.
-static QuestionScanResult scan_type_context_keyword(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-    unsigned symbol;
-    if (lexer->lookahead == 'i' && valid_symbols[TYPE_CONTEXT_IS]) symbol = TYPE_CONTEXT_IS;
-    else if (lexer->lookahead == 'a' && valid_symbols[TYPE_CONTEXT_AS]) symbol = TYPE_CONTEXT_AS;
-    else return QUESTION_NOT_STARTED;
-    char word[6] = {0};
-    size_t size = consume_identifier_into(lexer, word, sizeof(word));
-    if (valid_symbols[AWAIT_IDENTIFIER] && buf_equals(word, size, "await")) return scan_await_follower(lexer);
-    bool matched = symbol == TYPE_CONTEXT_IS ? buf_equals(word, size, "is") : buf_equals(word, size, "as");
-    int32_t next = lexer->lookahead;
-    if (!matched || next == '\\' || (next > 0x7F && !is_directive_horizontal(next) && !is_line_terminator(next)))
-        return QUESTION_MISMATCHED;
-    const QuestionFrame *frame = &scanner->question_frames[scanner->question_frame_count - 1];
-    scanner->question_type_uncertain = true;
-    question_clear_access_cache(scanner);
-    for (unsigned i = 0; i < scanner->question_frame_count; i++)
-        scanner->question_frames[i].guard.segment_scanned = false;
-    bool cached = symbol == TYPE_CONTEXT_IS && scanner->question_rank_role == RANK_LOGICAL_NULLABLE;
-    if (!cached) clear_question_rank(scanner);
-    lexer->mark_end(lexer);
-    if (!cached && !scanner->question_unknown && !frame->unknown) {
-        QuestionInput input = question_input_create(lexer);
-        QuestionCheckpoint start = question_input_checkpoint(&input);
-        if (symbol == TYPE_CONTEXT_IS)
-            scanner->question_rank_role = rank_stream_input(&input.lexer, scanner, &scanner->question_rank_prefix_questions, &input);
-        else if (frame->case_guard)
-            scanner->question_rank_role = question_guard_as_role(&input, &scanner->question_rank_prefix_questions, frame->pending);
-        question_input_restore(&input, start);
-        question_prepare_type_prefix(scanner, &input);
-        array_delete(&input.characters);
-    }
-    if (!scanner->question_rank_role) scanner->question_rank_prefix_questions = 0;
-    lexer->result_symbol = symbol;
-    return QUESTION_MATCHED;
-}
-
 static bool is_directive_horizontal(int32_t c) {
     return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
         (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
@@ -1227,8 +728,6 @@ static bool scan_interpolation_recovery(Scanner *scanner, TSLexer *lexer) {
 }
 
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive) {
-    scanner->question_unknown = true; scanner->question_access_cache = 0;
-    clear_question_rank(scanner);
     bool line_start = next_file_directive;
     while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
         if (is_line_terminator(lexer->lookahead)) line_start = true;
@@ -1237,6 +736,467 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     if (scanner->interpolation_stack.size && (lexer->lookahead == '"' || lexer->lookahead == '}')) {
         return scan_interpolation_recovery(scanner, lexer);
     }
-    if (!scan_file_directive_prefix(lexer)) return false;
+    if (lexer->lookahead != '#') return false;
+    advance(lexer);
+    if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
+    advance(lexer);
     return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
+}
+
+#include "preprocInactive.h"
+
+static bool is_word(const char *word, size_t length, const char *const *words, size_t count) {
+    for (size_t i = 0; i < count; i++) {
+        if (buf_equals(word, length, words[i])) return true;
+    }
+    return false;
+}
+
+// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
+// parameters may hold any argument tokens.
+static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
+    for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
+        if (skip_ws_and_comments(lexer) && brackets == 0) return false;
+        int32_t c = lexer->lookahead;
+        if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
+        c = advance_skipping_literal(lexer);
+        brackets += (c == '[') - (c == ']');
+        if (brackets == 0) angles += (c == '<') - (c == '>');
+        if (brackets == 0 && c == '>' && angles == 0) return true;
+    }
+    return false;
+}
+
+// Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
+static bool local_function_body_follows(TSLexer *lexer) {
+    if (skip_ws_and_comments(lexer)) return false;
+    if (lexer->lookahead == '{') return true;
+    if (lexer->lookahead == '=') {
+        advance(lexer);
+        return lexer->lookahead == '>';
+    }
+    char word[6];
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    return buf_equals(word, length, "where");
+}
+
+// Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
+static void skip_verbatim_string(TSLexer *lexer) {
+    while (!at_eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        advance(lexer);
+        if (c == '"' && lexer->lookahead != '"') return;
+        if (c == '"') advance(lexer);
+    }
+}
+
+// Skips the rest of a raw string after its opening run of `quotes` quotes, through a run of as many.
+static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
+    while (lexer->lookahead == '"') {
+        quotes++;
+        advance(lexer);
+    }
+    for (unsigned run = 0; !at_eof(lexer) && run < quotes;) {
+        run = lexer->lookahead == '"' ? run + 1 : 0;
+        advance(lexer);
+    }
+}
+
+// Skips the rest of a regular string or character literal closed by `quote` on the same line.
+static void skip_quoted_literal(TSLexer *lexer, int32_t quote) {
+    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != quote) {
+        if (lexer->lookahead == '\\') advance(lexer);
+        advance(lexer);
+    }
+    advance(lexer);
+}
+
+// Advances past a character, skipping a whole comment or string or character literal, whose punctuation does not count.
+// Returns the character, or 0 after a comment.
+static int32_t advance_skipping_literal(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    advance(lexer);
+    if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
+        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        else skip_block_comment(lexer);
+        return 0;
+    }
+    if (c == '@' && lexer->lookahead == '"') {
+        advance(lexer);
+        skip_verbatim_string(lexer);
+        return '"';
+    }
+    if (c == '"' && lexer->lookahead == '"') {
+        advance(lexer);
+        // `""` is an empty string, and a third quote opens a raw string.
+        if (lexer->lookahead == '"') skip_raw_string(lexer, 2);
+        return c;
+    }
+    if (c == '"' || c == '\'') skip_quoted_literal(lexer, c);
+    return c;
+}
+
+// Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
+// constraint after them. A shared step budget bounds the look to keep parsing linear.
+static bool parameter_list_follows(TSLexer *lexer) {
+    unsigned budget = 1024;
+    if (lexer->lookahead == '<') {
+        if (!skip_type_parameters(lexer, &budget) || skip_ws_and_comments(lexer)) return false;
+        if (lexer->lookahead != '(') return false;
+    }
+    for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(') depth++;
+        if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
+    }
+    return false;
+}
+
+typedef enum {
+    TERNARY,
+    NULLABLE,
+    // Only the parse context tells a declaration (`T? x = y;`, `T? when = y;`) from a ternary operand (`c ? x = y : z`,
+    // `c ? when : z`) or a pattern (`x is T? and not null`).
+    NULLABLE_OR_TERNARY,
+} QuestionReading;
+
+// Reads the tokens after a name, which the lexer is after: a declaration end (`;`, `,`, `)`) ends a nullable type.
+static QuestionReading declaration_end_follows(TSLexer *lexer) {
+    if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
+    if (lexer->lookahead != '=') return TERNARY;
+    advance(lexer);
+    return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
+}
+
+// Reads the tokens after a name, which the lexer is after: a declaration end or a local function's or property's body
+// ends a nullable type before the name.
+static QuestionReading name_ends_type(TSLexer *lexer) {
+    static const char *const operators[] = {"is", "as", "switch", "with"};
+    if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
+    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer) ? NULLABLE : TERNARY;
+    if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
+    char word[7];
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    return length <= sizeof word && is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY
+                                                                                                         : NULLABLE;
+}
+
+// Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
+// keyword that continues a pattern or an expression after a type.
+static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
+    static const char *const expression_starts[] = {
+        "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
+        "throw", "stackalloc", "delegate", "ref", "static",
+        // A predefined type after `?` starts a typed lambda or a member access, never a declaration name.
+        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
+        "uint", "ulong", "ushort", "void",
+    };
+    static const char *const type_followers[] = {"in", "is", "as", "switch"};
+    // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`).
+    static const char *const contextual[] = {"await", "async", "from", "not", "nameof", "and", "or", "when", "where", "with"};
+    char word[11];
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    // A verbatim identifier (`@await`) is never a keyword.
+    bool keyword = !verbatim && length <= sizeof word;
+    if (keyword && is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return NULLABLE_OR_TERNARY;
+    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
+        return TERNARY;
+    }
+    if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
+    // A division after the word makes it an operand.
+    return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
+}
+
+// Consumes the rest of an identifier, including Unicode escapes (`\u0061`), which appear nowhere else outside literals.
+static void advance_identifier(TSLexer *lexer) {
+    while (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') advance(lexer);
+}
+
+// Whether `=>` follows after trivia.
+static bool arrow_follows(TSLexer *lexer) {
+    if (skip_ws_and_comments(lexer) || lexer->lookahead != '=') return false;
+    advance(lexer);
+    return lexer->lookahead == '>';
+}
+
+typedef enum {
+    HEADER_NAME_LAMBDA,
+    HEADER_NAME_NOT_LAMBDA,
+    HEADER_NAME_TYPE,
+} HeaderName;
+
+// Reads what follows a top-level name in a lambda header, which the lexer is after: `=>` after a lone parameter
+// (`x =>`), which only a name before any return type can be, or the rest of a return type.
+static HeaderName read_header_name(TSLexer *lexer, bool typed) {
+    if (skip_ws_and_comments(lexer)) return HEADER_NAME_NOT_LAMBDA;
+    if (typed || lexer->lookahead != '=') return HEADER_NAME_TYPE;
+    return arrow_follows(lexer) ? HEADER_NAME_LAMBDA : HEADER_NAME_NOT_LAMBDA;
+}
+
+// Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, `static` or
+// `async`, then a parameter and `=>`, or an optional return type and a parameter list followed directly by `=>`. The
+// look stops after a bounded number of tokens.
+// code-gauge-allow functionCognitiveComplexity -- Attribute, modifier, type, and parameter groups share one bounded scan.
+static bool lambda_follows(TSLexer *lexer) {
+    unsigned depth = 0;
+    bool typed = false;
+    for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
+        // A division inside a parameter or attribute group belongs to a default or argument value.
+        if (skip_ws_and_comments(lexer) && depth == 0) return false;
+        bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
+        int32_t c = advance_skipping_literal(lexer);
+        if (identifier) {
+            advance_identifier(lexer);
+            if (depth > 0) continue;
+            HeaderName name = read_header_name(lexer, typed);
+            if (name != HEADER_NAME_TYPE) return name == HEADER_NAME_LAMBDA;
+            typed = true;
+        } else if (c == '(' || c == '[' || c == '<') {
+            depth++;
+        } else if (c == ')' || c == ']' || c == '>') {
+            if (depth-- == 0) return false;
+            // A parameter list ends the header; only `=>` may follow it.
+            if (depth == 0 && c == ')') return arrow_follows(lexer);
+        } else if (depth == 0 && !is_ascii_in(c, ".?*,")) {
+            return false;
+        }
+    }
+    return false;
+}
+
+typedef enum {
+    BRACKET_INDEX,
+    BRACKET_ARM,
+    BRACKET_UNDECIDED,
+} BracketFollower;
+
+// Reads what follows the closing `]` of the bracket after a spaced `?`, which the lexer is after.
+static BracketFollower read_bracket_follower(TSLexer *lexer) {
+    if (skip_ws_and_comments(lexer)) return BRACKET_UNDECIDED;
+    // A collection expression has no members, so a member access after the bracket indexes (`calls ? [i].Name`).
+    if (lexer->lookahead == '.') return BRACKET_INDEX;
+    // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
+    if (lexer->lookahead == '(' || lexer->lookahead == '[' || is_id_start(lexer->lookahead)) {
+        return lambda_follows(lexer) ? BRACKET_ARM : BRACKET_INDEX;
+    }
+    return BRACKET_UNDECIDED;
+}
+
+// Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
+// than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
+// ends, except at the top of an interpolation hole, where that `:` starts the format. The look stops after a bounded
+// number of tokens to keep parsing linear.
+// code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
+// code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
+static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation, bool *empty_rank) {
+    advance(lexer);
+    if (skip_ws_and_comments(lexer)) return false;
+    *empty_rank = lexer->lookahead == ']' || lexer->lookahead == ',';
+    if (*empty_rank) return false;
+    unsigned depth = 1;
+    for (unsigned budget = 128; budget > 0; budget--) {
+        // A division is no bracket or separator, so the slash it consumed needs no further look.
+        skip_ws_and_comments(lexer);
+        if (at_eof(lexer)) return true;
+        bool identifier = is_id_continue(lexer->lookahead);
+        int32_t c = advance_skipping_literal(lexer);
+        if (identifier) {
+            advance_identifier(lexer);
+        } else if (c == '(' || c == '[' || c == '{') {
+            depth++;
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (depth-- == 0) return true;
+            if (depth > 0 || c != ']') continue;
+            BracketFollower follower = read_bracket_follower(lexer);
+            if (follower != BRACKET_UNDECIDED) return follower == BRACKET_INDEX;
+        } else if (depth == 0 && (c == ';' || c == ',')) {
+            return true;
+        } else if (depth == 0 && c == ':') {
+            // A ternary cannot sit unparenthesized at the top of an interpolation hole, so a colon there starts the format.
+            if (lexer->lookahead != ':') return in_interpolation;
+            advance(lexer);
+        }
+    }
+    // An inconclusive look keeps the more common ternary reading.
+    return false;
+}
+
+static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
+
+// Reads the role of a `?` that trivia separates from a following `[`, which the lexer is at: part of the element type in
+// an array creation (`new byte[]? [n]`), a nullable array type or an empty collection arm before an empty rank
+// (`DateOnly? []`, `c ? [] : x`), which only the parse context tells apart, or an index or a collection arm.
+static QuestionReading read_spaced_bracket(TSLexer *lexer, const bool *valid_symbols, bool *access) {
+    if (valid_symbols[CREATION_NULLABLE_QUESTION]) return NULLABLE;
+    bool empty_rank = false;
+    *access = spaced_index_follows(lexer, valid_symbols[INTERPOLATION_CLOSE_BRACE], &empty_rank);
+    return empty_rank ? NULLABLE_OR_TERNARY : TERNARY;
+}
+
+// Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
+static bool empty_rank_follows(TSLexer *lexer) {
+    advance(lexer);
+    return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
+}
+
+// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
+// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+static bool skip_trivia_and_directives(TSLexer *lexer) {
+    while (!skip_ws_and_comments(lexer)) {
+        if (lexer->lookahead != '#') return false;
+        advance_to_line_end(lexer);
+    }
+    return true;
+}
+
+// The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
+// Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
+// follows other than as an array rank specifier (`T?[]`, `T?[,]`); a `[` after trivia, which usually starts the
+// collection arm of a ternary (`c ? [] : x`), is an index only when `spaced_index_follows` says so. In an array
+// creation, `[` after `?` continues the element type (`new byte[]?[n]`).
+// A chain may break the line between `?` and `.`. Otherwise, where both a
+// nullable type and a conditional expression fit, it ends the type unless the next token starts an expression, as the
+// C# compiler decides after `is` and `as`, except that an identifier that a declaration end or a local function body
+// follows also ends the type, and that the parser decides where an initializer or a contextual keyword follows.
+// code-gauge-allow functionCognitiveComplexity -- The token after `?` decides among three readings in one forward scan.
+// code-gauge-allow functionNcss -- The token after `?` decides among three readings in one forward scan.
+static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+    if (lexer->lookahead == '?') return false;
+    bool access = false;
+    bool nullable;
+    QuestionReading reading = TERNARY;
+    if (lexer->lookahead == '[') {
+        // In an array creation, a rank continues the element type: `new byte[]?[n]`.
+        nullable = valid_symbols[CREATION_NULLABLE_QUESTION] || empty_rank_follows(lexer);
+        access = !nullable;
+    } else if (skip_trivia_and_directives(lexer)) {
+        // A division cannot start an operand.
+        nullable = true;
+    } else {
+        int32_t c = lexer->lookahead;
+        if (c == '.') {
+            advance(lexer);
+            nullable = false;
+            access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
+        } else if (c == '[') {
+            reading = read_spaced_bracket(lexer, valid_symbols, &access);
+            nullable = reading == NULLABLE;
+        } else if (c == '(') {
+            // A parameter list with a body after it is a lambda, which follows both a nullable return type
+            // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
+            nullable = false;
+            reading = parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
+        } else if (c == '&' || c == '!') {
+            advance(lexer);
+            nullable = lexer->lookahead == (c == '&' ? '&' : '=');
+        } else if (c == '@' || is_id_start(c)) {
+            if (c == '@') advance(lexer);
+            reading = identifier_follows_type(lexer, c == '@');
+            nullable = reading == NULLABLE;
+        } else {
+            nullable = at_eof(lexer) || is_ascii_in(c, ")]},;:=><|?{%");
+        }
+    }
+    if (access && valid_symbols[CONDITIONAL_ACCESS_QUESTION]) {
+        lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        return true;
+    }
+    return select_question(lexer, valid_symbols, nullable ? NULLABLE : reading);
+}
+
+// Emits the `?` of the reading among those the parser accepts here.
+static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading) {
+    bool both = valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION];
+    if (reading == NULLABLE && valid_symbols[CREATION_NULLABLE_QUESTION]) {
+        lexer->result_symbol = CREATION_NULLABLE_QUESTION;
+    } else if (reading == NULLABLE_OR_TERNARY && both) {
+        lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
+    } else if (valid_symbols[NULLABLE_QUESTION] && (reading == NULLABLE || !valid_symbols[TERNARY_QUESTION])) {
+        lexer->result_symbol = NULLABLE_QUESTION;
+    } else if (valid_symbols[TERNARY_QUESTION]) {
+        lexer->result_symbol = TERNARY_QUESTION;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+typedef enum {
+    COMPARISON,
+    TYPE_ARGUMENTS,
+    // An identifier follows `>`: a declaration (`out List<int> x`) or a second comparison (`F(a < b, c > d)`), which only
+    // the parse context tells apart.
+    TYPE_ARGUMENTS_OR_COMPARISON,
+} LessThanReading;
+
+// Reads the token after the closing `>` of type arguments: one of the followers that the C# compiler prefers as
+// closing them (§6.2.5), such as `(`, `)`, `.` or `;`, does, even where a comparison could also continue with it.
+static LessThanReading type_arguments_end(TSLexer *lexer) {
+    if (skip_trivia_and_directives(lexer)) return COMPARISON;
+    int32_t c = lexer->lookahead;
+    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
+    if (c == '!' || c == '=') {
+        advance(lexer);
+        bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
+        return closes ? TYPE_ARGUMENTS : COMPARISON;
+    }
+    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_ARGUMENTS : COMPARISON;
+}
+
+// Whether a token cannot follow a complete type (a name, `?`, `]`, or `>`) in type arguments: only a tuple element name
+// follows one without a separator, and a tuple type never does, so `(` after one is a call.
+static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses) {
+    return (identifier && parentheses == 0) || c == '(';
+}
+
+// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by one of the tokens that the
+// C# compiler prefers as following type arguments in an expression (§6.2.5), approximating its rule with a lookahead
+// that stops after a bounded number of tokens to keep parsing linear.
+// code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
+// code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
+static LessThanReading type_arguments_follow(TSLexer *lexer) {
+    unsigned angles = 1;
+    unsigned parentheses = 0;
+    bool after_identifier = false;
+    for (unsigned budget = 128; budget > 0; budget--) {
+        if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return COMPARISON;
+        int32_t c = lexer->lookahead;
+        bool identifier = is_id_start(c) || c == '@' || c == '\\';
+        if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
+        after_identifier = identifier || c == '?' || c == ']' || c == '>';
+        advance(lexer);
+        if (identifier) {
+            advance_identifier(lexer);
+        } else if (c == '>') {
+            if (--angles == 0) return parentheses == 0 ? type_arguments_end(lexer) : COMPARISON;
+        } else if (c == '<') {
+            angles++;
+        } else if (c == '(') {
+            parentheses++;
+        } else if (c == ')') {
+            if (parentheses-- == 0) return COMPARISON;
+        } else if (c == ':') {
+            if (lexer->lookahead != ':') return COMPARISON;
+            advance(lexer);
+        } else if (!is_ascii_in(c, ".,?*[]")) {
+            return COMPARISON;
+        }
+    }
+    return COMPARISON;
+}
+
+// The lexer is at `<` where type arguments or a comparison may follow. `<<`, `<=`, and `<<=` are left to the grammar.
+static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+    if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
+    LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
+        : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
+                                                       : type_arguments_follow(lexer);
+    lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
+        : reading == COMPARISON                      ? LESS_THAN
+                                                     : TYPE_LIST_OR_LESS_THAN;
+    return true;
 }

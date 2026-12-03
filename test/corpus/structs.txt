@@ -44,7 +44,7 @@ private struct NoBodyWithPrimary(int g);
     (modifier)
     name: (identifier)
     (base_list
-      base: (identifier))
+      (identifier))
     body: (declaration_list))
   (struct_declaration
     (modifier)

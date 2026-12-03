@@ -12,7 +12,7 @@ enum NoBody;
   (enum_declaration
     name: (identifier)
     (base_list
-      underlying_type: (predefined_type))
+      (predefined_type))
     body: (enum_member_declaration_list
       (enum_member_declaration
         name: (identifier))
@@ -22,8 +22,8 @@ enum NoBody;
       (enum_member_declaration
         name: (identifier)
         value: (integer_literal))))
-(enum_declaration
-  name: (identifier)))
+  (enum_declaration
+    name: (identifier)))
 
 ================================================================================
 Enum members inside conditional directives
@@ -53,20 +53,17 @@ enum E {
         name: (identifier)
         value: (integer_literal))
       (preproc_if
-        condition: (identifier)
-        (enum_member_declaration
-          name: (identifier)
-          value: (integer_literal))
-        (enum_member_declaration
-          name: (identifier))
-        alternative: (preproc_elif
-          condition: (identifier)
-          (enum_member_declaration
-            name: (identifier))
-          alternative: (preproc_else)))
+        condition: (identifier))
+      (enum_member_declaration
+        name: (identifier)
+        value: (integer_literal))
+      (enum_member_declaration
+        name: (identifier))
+      (preproc_inactive)
       (enum_member_declaration
         name: (identifier))
       (preproc_if
-        condition: (identifier)
-        (enum_member_declaration
-          name: (identifier))))))
+        condition: (identifier))
+      (enum_member_declaration
+        name: (identifier))
+      (preproc_endif))))

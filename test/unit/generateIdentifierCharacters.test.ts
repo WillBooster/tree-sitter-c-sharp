@@ -128,16 +128,7 @@ function buildSyntheticParserSource(options: SyntheticTableOptions = {}): string
 
   return `
 enum ts_symbol_identifiers {
-  anon_sym_if = 1,
   sym__identifier_token = 7,
-};
-static const uint8_t ts_string_data[] = { 105, 102, 0 };
-static const uint32_t ts_symbol_name_offsets[] = {
-  [anon_sym_if] = 0,
-};
-static const uint8_t ts_symbol_metadata[] = {
-  [anon_sym_if] = 1,
-  [sym__identifier_token] = 3,
 };
 static const uint16_t ts_lex_table[] = {
   ${table.join(', ')}

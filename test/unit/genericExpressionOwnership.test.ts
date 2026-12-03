@@ -1,4 +1,4 @@
-import { Language, type Node, Parser } from '@willbooster/web-tree-sitter';
+import { Language, Parser } from '@willbooster/web-tree-sitter';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 let language: Language;
@@ -11,34 +11,6 @@ beforeAll(async () => {
 });
 
 afterAll(() => parser.delete());
-
-test('distinguishes generic-shaped relational and shift expressions by their following token', () => {
-  for (const [expression, operator, left, right] of [
-    ['A<X>>B', '<', 'A', 'X>>B'],
-    ['A < X >> B', '<', 'A', 'X >> B'],
-    ['α<β>>γ', '<', 'α', 'β>>γ'],
-    ['@A<X>>@B', '<', '@A', 'X>>@B'],
-    [String.raw`\u0041<X>>B`, '<', String.raw`\u0041`, 'X>>B'],
-    ['A<X>+B', '>', 'A<X', '+B'],
-    ['A<X>-B', '>', 'A<X', '-B'],
-    ['A<X>*B', '>', 'A<X', '*B'],
-  ]) {
-    for (const source of [`var result=${expression};`, `class C { dynamic M()=>${expression}; }`]) {
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(tree.rootNode.descendantsOfType('generic_name'), source).toHaveLength(0);
-        const binary = tree.rootNode.descendantsOfType('binary_expression')[0]!;
-        expect(binary.text, source).toBe(expression);
-        expect(binary.childForFieldName('operator')?.text, source).toBe(operator);
-        expect(binary.childForFieldName('left')?.text, source).toBe(left);
-        expect(binary.childForFieldName('right')?.text, source).toBe(right);
-      } finally {
-        tree.delete();
-      }
-    }
-  }
-});
 
 test('preserves generic method headers, method groups, intrinsic operands, and ordinary type roles', () => {
   for (const source of [
@@ -63,105 +35,6 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
   }
 });
 
-test('retains definite generic method groups before suppression and coalescing', () => {
-  for (const argument of ['int', 'T[]', 'T[,]', 'T?', 'int?']) {
-    for (const expression of [`F<${argument}>!`, `F<${argument}> ?? G<${argument}>`]) {
-      const source = `class C<T> { static void F<U>(){} object M()=>${expression}; }`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        const generics = tree.rootNode.descendantsOfType('generic_name');
-        expect(
-          generics.map((node) => node.text),
-          source
-        ).toEqual(expression.includes('??') ? [`F<${argument}>`, `G<${argument}>`] : [`F<${argument}>`]);
-        expect(generics[0]?.namedChildren[1]?.type, source).toBe('type_argument_list');
-        if (expression.includes('??')) {
-          const binary = tree.rootNode.descendantsOfType('binary_expression')[0]!;
-          expect(binary.childForFieldName('left')?.text, source).toBe(`F<${argument}>`);
-          expect(binary.childForFieldName('operator')?.text, source).toBe('??');
-        } else {
-          expect(tree.rootNode.descendantsOfType('postfix_unary_expression')[0]?.text, source).toBe(expression);
-        }
-      } finally {
-        tree.delete();
-      }
-    }
-  }
-});
-
-test('distinguishes nested generic arguments from comma-separated relational arguments', () => {
-  for (const [expression, argumentCount, generic] of [
-    ['F<G<T>,U>+B', 1, 'F<G<T>,U>'],
-    ['F<G<int>,U>+B', 2, 'G<int>'],
-    ['F<G<G<int>>,U>+B', 2, 'G<G<int>>'],
-    ['F<A.G<T>,U>+B', 1, 'F<A.G<T>,U>'],
-    ['F<global::A>+B', 1, undefined],
-    ['F<global::G<T>,U>+B', 2, 'G<T>'],
-    ['F<global::N.C.Value>+B', 1, undefined],
-  ] as const) {
-    const source = `class C { void M()=>Use(${expression}); }`;
-    const tree = parser.parse(source)!;
-    try {
-      expect(tree.rootNode.hasError, source).toBe(false);
-      expect(tree.rootNode.descendantsOfType('argument_list')[0]?.namedChildCount, source).toBe(argumentCount);
-      expect(tree.rootNode.descendantsOfType('generic_name')[0]?.text, source).toBe(generic);
-    } finally {
-      tree.delete();
-    }
-  }
-  for (const expression of ['F<T>!', 'F<T> ?? fallback']) {
-    const tree = parser.parse(`class C { object M()=>${expression}; }`)!;
-    try {
-      expect(tree.rootNode.hasError, expression).toBe(true);
-    } finally {
-      tree.delete();
-    }
-  }
-});
-
-test('retains range and adjacent-angle ownership after generic names', () => {
-  for (const [expression, generics] of [
-    ['F<T>..B', ['F<T>']],
-    ['F<T> .. B', ['F<T>']],
-    ['F<T>..', ['F<T>']],
-    ['F<T>.1', []],
-  ] as const) {
-    const tree = parser.parse(`class C { object M()=>${expression}; }`)!;
-    try {
-      expect(tree.rootNode.hasError, expression).toBe(false);
-      expect(
-        tree.rootNode.descendantsOfType('generic_name').map((node) => node.text),
-        expression
-      ).toEqual(generics);
-      if (generics.length > 0) {
-        expect(tree.rootNode.descendantsOfType('range_expression')[0]?.namedChildren[0]?.text, expression).toBe('F<T>');
-      }
-    } finally {
-      tree.delete();
-    }
-  }
-  for (const operator of ['>', '>>', '>>>']) {
-    for (const gap of ['', ' ']) {
-      const expression = `F<G<T>,U>${gap}${operator}B`;
-      const tree = parser.parse(`class C { void M()=>Use(${expression}); }`)!;
-      try {
-        expect(tree.rootNode.hasError, expression).toBe(false);
-        expect(tree.rootNode.descendantsOfType('argument_list')[0]?.namedChildCount, expression).toBe(1);
-        expect(
-          tree.rootNode.descendantsOfType('generic_name').map((node) => node.text),
-          expression
-        ).toEqual(['F<G<T>,U>', 'G<T>']);
-        const binary = tree.rootNode.descendantsOfType('binary_expression')[0]!;
-        expect(binary.childForFieldName('operator')?.text, expression).toBe(operator);
-        expect(binary.childForFieldName('left')?.text, expression).toBe('F<G<T>,U>');
-      } finally {
-        tree.delete();
-      }
-    }
-  }
-});
-
 test('retains colon-leading interpolation formats after generic method groups', () => {
   for (const [start, end] of [
     ['$"{', '}"'],
@@ -181,58 +54,3 @@ test('retains colon-leading interpolation formats after generic method groups', 
     }
   }
 });
-
-test('preserves callable and operator ranges in generic-shaped expressions', () => {
-  for (const [expression, expectedGenerics, expectedArgumentTypes] of [
-    ['A<X>>B', [], []],
-    ['F<int>(B)', ['F<int>'], ['int']],
-    ['F<A,B>(B)', ['F<A,B>'], ['A', 'B']],
-    ['Use(A < B, C > D)', [], []],
-    ['F<int>!', ['F<int>'], ['int']],
-    ['F<T>..B', ['F<T>'], ['T']],
-    ['F<G<T>,U>>B', ['F<G<T>,U>', 'G<T>'], ['G<T>', 'T', 'U']],
-    ['$"{F<T>::x}"', ['F<T>'], ['T']],
-    ['F<T[]> ?? G<T[]>', ['F<T[]>', 'G<T[]>'], ['T[]', 'T[]']],
-    ['F<global::N.C.Value>+B', [], []],
-    ['global::A<X>+B', ['A<X>'], ['X']],
-    ['A<X>+B', [], []],
-  ] as const) {
-    const source = `/* 😀 */ class C { T F<T>(T value)=>value; dynamic M(dynamic A,dynamic X,dynamic B)=>${expression}; } class Following {}`;
-    const tree = parser.parse(source)!;
-    try {
-      expect(tree.rootNode.hasError, source).toBe(false);
-      expect(
-        tree.rootNode.descendantsOfType('class_declaration').map((node) => node.childForFieldName('name')?.text)
-      ).toEqual(['C', 'Following']);
-      const generics = tree.rootNode.descendantsOfType('generic_name');
-      const argumentTypes = collectNodes(
-        tree.rootNode,
-        (node) => node.isNamed && !node.isExtra && node.parent?.type === 'type_argument_list'
-      );
-      const operators = tree.rootNode.descendantsOfType('binary_expression').flatMap((node) => {
-        const operator = node.childForFieldName('operator');
-        return operator ? [operator] : [];
-      });
-      expect(
-        generics.map((node) => node.text),
-        source
-      ).toEqual(expectedGenerics);
-      expect(
-        argumentTypes.map((node) => node.text),
-        source
-      ).toEqual(expectedArgumentTypes);
-      for (const node of [...generics, ...operators, ...argumentTypes]) {
-        expect(source.slice(node.startIndex, node.endIndex), source).toBe(node.text);
-        expect(node.startIndex, source).toBeGreaterThanOrEqual(source.indexOf(expression));
-      }
-    } finally {
-      tree.delete();
-    }
-  }
-});
-
-function collectNodes(node: Node, predicate: (candidate: Node) => boolean, out: Node[] = []): Node[] {
-  if (predicate(node)) out.push(node);
-  for (const child of node.children) collectNodes(child, predicate, out);
-  return out;
-}

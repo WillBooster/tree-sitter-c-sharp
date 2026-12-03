@@ -92,7 +92,7 @@ record NoBody;
     (modifier)
     name: (identifier)
     (base_list
-      base: (identifier))
+      (identifier))
     body: (declaration_list))
   (record_declaration
     (attribute_list
@@ -140,12 +140,13 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      base: (identifier)
-      (argument_list
-        (argument
-          (identifier))
-        (argument
-          (identifier)))))
+      (primary_constructor_base_type
+        type: (identifier)
+        (argument_list
+          (argument
+            (identifier))
+          (argument
+            (identifier))))))
   (record_declaration
     name: (identifier)
     (parameter_list
@@ -159,26 +160,28 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      base: (identifier)
-      (argument_list
-        (argument
-          (identifier))
-        (argument
-          (identifier)))
-      base: (qualified_name
+      (primary_constructor_base_type
+        type: (identifier)
+        (argument_list
+          (argument
+            (identifier))
+          (argument
+            (identifier))))
+      (qualified_name
         qualifier: (identifier)
         name: (identifier))
-      base: (identifier)))
+      (identifier)))
   (record_declaration
     name: (identifier)
     (parameter_list)
     (base_list
-      base: (generic_name
-        (identifier)
-        (type_argument_list
-          (identifier)))
-      (argument_list)
-      base: (identifier)))
+      (primary_constructor_base_type
+        type: (generic_name
+          (identifier)
+          (type_argument_list
+            (identifier)))
+        (argument_list))
+      (identifier)))
   (record_declaration
     (modifier)
     name: (identifier)

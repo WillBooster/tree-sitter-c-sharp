@@ -79,29 +79,18 @@ class C {
       (constructor_declaration
         name: (identifier)
         parameters: (parameter_list)
-        body: (preproc_if
-          condition: (identifier)
-          (constructor_initializer
-            (argument_list
-              (argument
-                (integer_literal))))
-          body: (block
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          alternative: (preproc_elif
-            condition: (identifier)
-            body: (block
-              (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list))))
-            alternative: (preproc_else
-              body: (arrow_expression_clause
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list)))))))
+        (preproc_if
+          condition: (identifier))
+        (constructor_initializer
+          (argument_list
+            (argument
+              (integer_literal))))
+        body: (block
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list)))))
+      (preproc_inactive)
       (constructor_declaration
         name: (identifier)
         parameters: (parameter_list
@@ -109,69 +98,48 @@ class C {
             type: (predefined_type)
             name: (identifier)))
         (preproc_if
-          condition: (identifier)
-          (constructor_initializer
-            (argument_list
-              (argument
-                (integer_literal))))
-          alternative: (preproc_else
-            (constructor_initializer
-              (argument_list
-                (argument
-                  (integer_literal))))))
+          condition: (identifier))
+        (constructor_initializer
+          (argument_list
+            (argument
+              (integer_literal))))
+        (preproc_inactive)
         body: (block))
       (destructor_declaration
         name: (identifier)
         parameters: (parameter_list)
-        body: (preproc_if
-          condition: (identifier)
-          body: (block
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          alternative: (preproc_else
-            body: (block
-              (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list)))))))
-      (conditional_method_declaration
         (preproc_if
-          condition: (identifier)
-          (method_signature
-            (modifier)
-            returns: (predefined_type)
-            name: (identifier)
-            parameters: (parameter_list))
-          alternative: (preproc_else
-            (method_signature
-              (modifier)
-              returns: (predefined_type)
-              name: (identifier)
-              parameters: (parameter_list))))
-        body: (preproc_if
-          condition: (identifier)
-          body: (arrow_expression_clause
-            (integer_literal))
-          alternative: (preproc_else
-            body: (block
-              (return_statement
-                (integer_literal))))))
+          condition: (identifier))
+        body: (block
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list)))))
+      (preproc_inactive)
+      (preproc_if
+        condition: (identifier))
+      (method_declaration
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        (preproc_inactive)
+        (preproc_if
+          condition: (identifier))
+        body: (arrow_expression_clause
+          (integer_literal)))
+      (preproc_inactive)
       (property_declaration
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
-            body: (preproc_if
-              condition: (identifier)
-              body: (block
-                (return_statement
-                  (integer_literal)))
-              alternative: (preproc_else
-                body: (block
-                  (return_statement
-                    (integer_literal))))))))
+            (preproc_if
+              condition: (identifier))
+            body: (block
+              (return_statement
+                (integer_literal))))
+          (preproc_inactive)))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -181,19 +149,14 @@ class C {
             type: (predefined_type)
             name: (identifier)
             parameters: (parameter_list)
-            body: (preproc_if
-              condition: (identifier)
-              body: (block
-                (expression_statement
-                  (invocation_expression
-                    function: (identifier)
-                    arguments: (argument_list))))
-              alternative: (preproc_else
-                body: (block
-                  (expression_statement
-                    (invocation_expression
-                      function: (identifier)
-                      arguments: (argument_list)))))))
+            (preproc_if
+              condition: (identifier))
+            body: (block
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))))
+          (preproc_inactive)
           (expression_statement
             (invocation_expression
               function: (identifier)
@@ -301,27 +264,20 @@ class C {
                 alternative: (conditional_expression
                   condition: (identifier)
                   consequence: (integer_literal)
-                  alternative: (preproc_if
-                    condition: (identifier)
-                    (preproc_if
-                      condition: (identifier)
-                      (invocation_expression
-                        function: (identifier)
-                        arguments: (argument_list))
-                      alternative: (preproc_else
-                        (invocation_expression
-                          function: (identifier)
-                          arguments: (argument_list))))
-                    alternative: (preproc_else
-                      (invocation_expression
-                        function: (identifier)
-                        arguments: (argument_list))))))))
+                  (preproc_if
+                    condition: (identifier))
+                  (preproc_if
+                    condition: (identifier))
+                  alternative: (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list))))))
+          (preproc_inactive)
+          (preproc_inactive)
           (return_statement
             (preproc_if
-              condition: (identifier)
-              (integer_literal)
-              alternative: (preproc_else
-                (integer_literal))))))
+              condition: (identifier))
+            (integer_literal))
+          (preproc_inactive)))
       (method_declaration
         returns: (ref_type
           type: (predefined_type))
@@ -345,13 +301,11 @@ class C {
                 condition: (identifier)
                 consequence: (ref_expression
                   (identifier))
-                alternative: (preproc_if
-                  condition: (identifier)
-                  (ref_expression
-                    (identifier))
-                  alternative: (preproc_else
-                    (ref_expression
-                      (identifier)))))))))
+                (preproc_if
+                  condition: (identifier))
+                alternative: (ref_expression
+                  (identifier)))))
+          (preproc_inactive)))
       (method_declaration
         returns: (generic_name
           (identifier)
@@ -367,11 +321,10 @@ class C {
             (conditional_expression
               condition: (identifier)
               consequence: (integer_literal)
-              alternative: (preproc_if
-                condition: (identifier)
-                (integer_literal)
-                alternative: (preproc_else
-                  (integer_literal)))))
+              (preproc_if
+                condition: (identifier))
+              alternative: (integer_literal)))
+          (preproc_inactive)
           (yield_statement)))
       (method_declaration
         returns: (ref_type
@@ -395,24 +348,20 @@ class C {
               condition: (identifier)
               consequence: (ref_expression
                 (identifier))
-              alternative: (preproc_if
-                condition: (identifier)
-                (ref_expression
-                  (identifier))
-                alternative: (preproc_else
-                  (ref_expression
-                    (identifier))))))))
+              (preproc_if
+                condition: (identifier))
+              alternative: (ref_expression
+                (identifier))))))
+      (preproc_inactive)
       (property_declaration
         type: (predefined_type)
         name: (identifier)
         value: (arrow_expression_clause
           (preproc_if
-            condition: (identifier)
-            (string_literal
-              (string_literal_content))
-            alternative: (preproc_else
-              (string_literal
-                (string_literal_content))))))
+            condition: (identifier))
+          (string_literal
+            (string_literal_content))))
+      (preproc_inactive)
       (indexer_declaration
         type: (predefined_type)
         parameters: (bracketed_parameter_list
@@ -421,10 +370,9 @@ class C {
             name: (identifier)))
         value: (arrow_expression_clause
           (preproc_if
-            condition: (identifier)
-            (identifier)
-            alternative: (preproc_else
-              (integer_literal)))))
+            condition: (identifier))
+          (identifier)))
+      (preproc_inactive)
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -440,16 +388,14 @@ class C {
                 name: (identifier)))
             body: (arrow_expression_clause
               (preproc_if
-                condition: (identifier)
-                (conditional_access_expression
+                condition: (identifier))
+              (invocation_expression
+                function: (conditional_access_expression
                   condition: (identifier)
-                  consequence: (invocation_expression
-                    function: (member_binding_expression
-                      name: (identifier))
-                    arguments: (argument_list)))
-                alternative: (preproc_else
-                  (string_literal
-                    (string_literal_content))))))
+                  (member_binding_expression
+                    name: (identifier)))
+                arguments: (argument_list))))
+          (preproc_inactive)
           (expression_statement
             (invocation_expression
               function: (identifier)
@@ -531,41 +477,14 @@ class C {
           (parameter
             type: (predefined_type)
             name: (identifier)))
-        body: (preproc_if
-          condition: (identifier)
-          body: (block
-            (return_statement
-              (cast_expression
-                type: (identifier)
-                value: (identifier))))
-          alternative: (preproc_else
-            (type_parameter_constraints_clause
-              (identifier)
-              (type_parameter_constraint
-                type: (generic_name
-                  (identifier)
-                  (type_argument_list
-                    (identifier)))))
-            body: (preproc_if
-              condition: (identifier)
-              body: (arrow_expression_clause
-                (invocation_expression
-                  function: (member_access_expression
-                    expression: (identifier)
-                    name: (identifier))
-                  arguments: (argument_list
-                    (argument
-                      (identifier)))))
-              alternative: (preproc_else
-                body: (block
-                  (return_statement
-                    (invocation_expression
-                      function: (member_access_expression
-                        expression: (identifier)
-                        name: (identifier))
-                      arguments: (argument_list
-                        (argument
-                          (identifier)))))))))))
+        (preproc_if
+          condition: (identifier))
+        body: (block
+          (return_statement
+            (cast_expression
+              type: (identifier)
+              value: (identifier)))))
+      (preproc_inactive)
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -582,18 +501,11 @@ class C {
                 type: (identifier)
                 name: (identifier)))
             (preproc_if
-              condition: (identifier)
-              (type_parameter_constraints_clause
-                (identifier)
-                (type_parameter_constraint))
-              alternative: (preproc_elif
-                condition: (identifier)
-                (type_parameter_constraints_clause
-                  (identifier)
-                  (type_parameter_constraint))
-                (type_parameter_constraints_clause
-                  (identifier)
-                  (type_parameter_constraint))))
+              condition: (identifier))
+            (type_parameter_constraints_clause
+              (identifier)
+              (type_parameter_constraint))
+            (preproc_inactive)
             body: (block
               (return_statement
                 (identifier))))))
@@ -607,45 +519,30 @@ class C {
             name: (identifier)))
         parameters: (parameter_list)
         (preproc_if
-          condition: (identifier)
-          (type_parameter_constraints_clause
-            (identifier)
-            (type_parameter_constraint))
-          alternative: (preproc_else
-            (type_parameter_constraints_clause
-              (identifier)
-              (type_parameter_constraint))))
+          condition: (identifier))
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint))
+        (preproc_inactive)
         (type_parameter_constraints_clause
           (identifier)
           (type_parameter_constraint
             (constructor_constraint)))
         body: (block))
-      (conditional_method_declaration
-        (preproc_if
-          condition: (identifier)
-          (method_signature
-            (modifier)
-            returns: (predefined_type)
-            name: (identifier)
-            type_parameters: (type_parameter_list
-              (type_parameter
-                name: (identifier)))
-            parameters: (parameter_list
-              (parameter
-                type: (identifier)
-                name: (identifier))))
-          alternative: (preproc_else
-            (method_signature
-              (modifier)
-              returns: (predefined_type)
-              name: (identifier)
-              type_parameters: (type_parameter_list
-                (type_parameter
-                  name: (identifier)))
-              parameters: (parameter_list
-                (parameter
-                  type: (identifier)
-                  name: (identifier))))))
+      (preproc_if
+        condition: (identifier))
+      (method_declaration
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        type_parameters: (type_parameter_list
+          (type_parameter
+            name: (identifier)))
+        parameters: (parameter_list
+          (parameter
+            type: (identifier)
+            name: (identifier)))
+        (preproc_inactive)
         (type_parameter_constraints_clause
           (identifier)
           (type_parameter_constraint))
@@ -659,10 +556,11 @@ class C {
             name: (identifier)))
         parameters: (parameter_list)
         (preproc_if
-          condition: (identifier)
-          (type_parameter_constraints_clause
-            (identifier)
-            (type_parameter_constraint)))))))
+          condition: (identifier))
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint))
+        (preproc_endif)))))
 
 ================================================================================
 A conditional constructor body after an initializer cannot select another

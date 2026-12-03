@@ -29,20 +29,9 @@ fn main() {
 
     for header in [
         "awaitIdentifier.h",
-        "genericExpressions.h",
         "identifierCharacters.h",
-        "ifAlternativeDirective.h",
-        "nullableRank.h",
-        "nullableRankMemo.h",
-        "nullableTypes.h",
         "pragmaDirectives.h",
-        "questionContext.h",
-        "questionGuard.h",
-        "questionLiterals.h",
-        "questionOperands.h",
-        "questionProof.h",
-        "questionState.h",
-        "questionSuffix.h",
+        "preprocInactive.h",
         "recordKeyword.h",
     ] {
         println!("cargo:rerun-if-changed=src/{header}");

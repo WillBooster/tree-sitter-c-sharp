@@ -721,7 +721,7 @@ public class C : I
     (modifier)
     name: (identifier)
     (base_list
-      base: (identifier))
+      (identifier))
     body: (declaration_list
       (operator_declaration
         (modifier)
@@ -863,7 +863,7 @@ public class C : I<C>
     (modifier)
     name: (identifier)
     (base_list
-      base: (generic_name
+      (generic_name
         (identifier)
         (type_argument_list
           (identifier))))
@@ -934,112 +934,173 @@ class C {
         (modifier)
         (variable_declaration
           type: (predefined_type)
-          (variable_declarator name: (identifier))))
+          (variable_declarator
+            name: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list
-          (parameter type: (predefined_type) name: (identifier)))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
         body: (arrow_expression_clause
-          (assignment_expression left: (identifier) right: (identifier)))))))
+          (assignment_expression
+            left: (identifier)
+            right: (identifier)))))))
 
 ================================================================================
 Instance increment and decrement operators (C# 14)
@@ -1064,29 +1125,34 @@ class C {
         (modifier)
         (variable_declaration
           type: (predefined_type)
-          (variable_declarator name: (identifier))))
+          (variable_declarator
+            name: (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list)
         body: (block
           (expression_statement
-            (postfix_unary_expression (identifier)))))
+            (postfix_unary_expression
+              (identifier)))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list)
         body: (arrow_expression_clause
-          (postfix_unary_expression (identifier))))
+          (postfix_unary_expression
+            (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list)
         body: (arrow_expression_clause
-          (postfix_unary_expression (identifier))))
+          (postfix_unary_expression
+            (identifier))))
       (operator_declaration
         (modifier)
         type: (predefined_type)
         parameters: (parameter_list)
         body: (arrow_expression_clause
-          (postfix_unary_expression (identifier)))))))
+          (postfix_unary_expression
+            (identifier)))))))

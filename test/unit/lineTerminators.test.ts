@@ -61,7 +61,10 @@ test('retains declarations after preprocessor lines in every newline encoding', 
         expect(tree.rootNode.hasError, JSON.stringify(source)).toBe(false);
         expect(
           tree.rootNode.descendantsOfType('class_declaration').map((n) => n.childForFieldName('name')?.text)
-        ).toEqual(['A', 'B', 'C', 'D']);
+        ).toEqual(['A', 'D']);
+        expect(tree.rootNode.descendantsOfType('preproc_inactive').map((n) => n.text)).toEqual([
+          ['#elif Y', 'class B {}', '#else', 'class C {}', '#endif'].join(newline),
+        ]);
         expect(tree.rootNode.descendantsOfType('preproc_arg').map((n) => n.text)).toEqual(['R']);
       } finally {
         tree.delete();

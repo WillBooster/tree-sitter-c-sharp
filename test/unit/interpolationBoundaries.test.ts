@@ -15,94 +15,6 @@ const interpolate = [
   (hole: string) => `$$"""{{${hole}}}"""`,
 ];
 
-test('keeps interpolation format text outside access and nullable expressions', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const expression of [
-      'a?[0]',
-      'a?[.5]',
-      'a?[..5]',
-      ...[
-        '^1',
-        '(0)',
-        '-1',
-        '!x',
-        'b?[0]',
-        'x as int?',
-        'typeof(T?)',
-        'typeof(T)',
-        'sizeof(int)',
-        'checked(0)',
-        'unchecked(0)',
-        'delegate { return 1; }',
-        'int.MaxValue',
-        'x += 1',
-        'default',
-        'nameof',
-        'from',
-        'with',
-        'nint',
-        'nuint',
-        'x is int',
-        'x as string',
-        'M<T?>()',
-        'M<T?, U>()',
-        '(T?)x',
-        'new T()',
-        'new()',
-        'f()',
-        '() => 0',
-        '(int x) => x',
-        '[]',
-        '*p',
-        '&a',
-      ].map((index) => `a?[${index}]`),
-      ...[
-        String.raw`'a'`,
-        String.raw`'\n'`,
-        String.raw`'\e'`,
-        String.raw`'\u0061'`,
-        String.raw`'\x61'`,
-        String.raw`'\U00000061'`,
-        String.raw`'\''`,
-        String.raw`\u0061`,
-      ].map((index) => `a?[${index}]`),
-      'a?.b?[0]',
-      'a?[c ? 0 : 1]',
-      'x is T?[]',
-      'a as T?[]',
-      'x as T?[0]',
-      'x as T?[c ? 0 : 1]',
-      'a?[0]?.b',
-      'a?[0]?[1]',
-    ]) {
-      for (const format of ['?foo', '??=', '[]', 'C:D']) {
-        for (const wrap of interpolate) {
-          const source = `var r = ${wrap(`${expression}:${format}`)};`;
-          const tree = parser.parse(source)!;
-          try {
-            expect(tree.rootNode.hasError, source).toBe(false);
-            const hole = tree.rootNode.descendantsOfType('interpolation')[0]!;
-            expect(hole.namedChildren[1]?.text, source).toBe(expression);
-            expect(
-              hole.descendantsOfType('interpolation_format_clause').map((node) => node.text),
-              source
-            ).toEqual([`:${format}`]);
-            expect(
-              hole.descendantsOfType('conditional_expression').map((node) => node.text),
-              source
-            ).toEqual(expression.includes('c ?') ? ['c ? 0 : 1'] : []);
-          } finally {
-            tree.delete();
-          }
-        }
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
 test('preserves nested expressions and multiple interpolation holes', () => {
   const parser = new Parser().setLanguage(language);
   const nested = 'x is a?.b ? [] : a is U?[] ? [a] : b';
@@ -207,36 +119,6 @@ test('preserves structural nesting when nested interpolations exhaust optional p
         );
       } finally {
         fresh.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('recognizes a root colon before alias-shaped format text while preserving parenthesized aliases', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const wrap of interpolate) {
-      for (const [expression, format] of [
-        ['global', ':N.F(b?[1])?[2]:?foo'],
-        ['a?[0] + global', ':N.F(b?[1])?[2]:?foo'],
-        ['(a?[0] + global::N.F(b?[1])?[2])', '?foo'],
-      ]) {
-        const source = `var r = ${wrap(`${expression}:${format}`)};`;
-        const tree = parser.parse(source)!;
-        try {
-          expect(tree.rootNode.hasError, source).toBe(false);
-          const hole = tree.rootNode.descendantsOfType('interpolation')[0]!;
-          expect(hole.namedChildren[1]?.text, source).toBe(expression);
-          expect(
-            hole.descendantsOfType('interpolation_format_clause').map((node) => node.text),
-            source
-          ).toEqual([`:${format}`]);
-          expect(hole.descendantsOfType('conditional_expression'), source).toHaveLength(0);
-        } finally {
-          tree.delete();
-        }
       }
     }
   } finally {

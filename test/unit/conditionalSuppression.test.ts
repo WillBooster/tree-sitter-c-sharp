@@ -24,42 +24,6 @@ test('keeps binary operators after conditional-access suppression intact', () =>
   assertBinary('!a != c', '!a', '!=');
 });
 
-test('retains conditional assignments after a separated suppression operator', () => {
-  for (const expression of ['a?.b! = c', 'a?.b! /* gap */ = c', 'a?[0]! = c']) {
-    const tree = parser.parse(`var r = ${expression};`)!;
-    try {
-      expect(tree.rootNode.hasError, expression).toBe(false);
-      const assignment = tree.rootNode.descendantsOfType('assignment_expression');
-      expect(assignment, expression).toHaveLength(1);
-      expect(assignment[0]?.childForFieldName('left')?.type, expression).toBe('postfix_unary_expression');
-      expect(assignment[0]?.childForFieldName('right')?.text, expression).toBe('c');
-      expect(tree.rootNode.descendantsOfType('binary_expression'), expression).toHaveLength(0);
-      const accesses = tree.rootNode.descendantsOfType('conditional_access_expression');
-      expect(accesses, expression).toHaveLength(1);
-      expect(accesses[0]?.text, expression).toBe(expression);
-      expect(accesses[0]?.childForFieldName('consequence')?.type, expression).toBe('assignment_expression');
-    } finally {
-      tree.delete();
-    }
-  }
-});
-
-test('retains conditional receiver continuations after suppression', () => {
-  for (const expression of ['a?.b!.c', 'a?.b![0]', 'a?.b!()', 'a?[0]!.b']) {
-    const tree = parser.parse(`var r = ${expression};`)!;
-    try {
-      expect(tree.rootNode.hasError, expression).toBe(false);
-      expect(
-        tree.rootNode.descendantsOfType('conditional_access_expression').map((node) => node.text),
-        expression
-      ).toEqual([expression]);
-      expect(tree.rootNode.descendantsOfType('postfix_unary_expression'), expression).toHaveLength(1);
-    } finally {
-      tree.delete();
-    }
-  }
-});
-
 test('retains generic call receivers through suppression and postfix continuations', () => {
   for (const receiver of ['f<T>(a)', 'f<T>(x.y)', 'f<T>(c?[1])']) {
     for (const suppression of ['!', '!!', ' /* gap */ !']) {

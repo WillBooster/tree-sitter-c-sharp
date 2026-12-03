@@ -9,9 +9,9 @@ static bool starts_pattern(TSLexer *lexer);
 static bool skip_await_trivia(TSLexer *lexer);
 
 static QuestionScanResult scan_await_identifier(TSLexer *lexer, const bool *valid_symbols) {
-    // The scanner's later branches must see the `as` or pragma text that a consumed word would hide, and directive
-    // ends must see the line break that skipped whitespace would hide. The `as` branch also handles `await` itself.
-    if (!valid_symbols[AWAIT_IDENTIFIER] || valid_symbols[TYPE_CONTEXT_AS] || valid_symbols[PRAGMA_TEXT] ||
+    // Pragma text must see the words that a consumed word would hide, and directive ends must see the line break that
+    // skipped whitespace would hide.
+    if (!valid_symbols[AWAIT_IDENTIFIER] || valid_symbols[PRAGMA_TEXT] ||
         valid_symbols[PRAGMA_BOUNDARY] || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
         valid_symbols[END_OF_INPUT])
         return QUESTION_NOT_STARTED;
