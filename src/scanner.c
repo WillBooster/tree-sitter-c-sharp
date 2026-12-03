@@ -1095,6 +1095,11 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
             nullable = false;
+        } else if (c == '(') {
+            // A parameter list with a body after it is a lambda, which follows both a nullable return type
+            // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
+            nullable = false;
+            reading = parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
         } else if (c == '&' || c == '!') {
             advance(lexer);
             nullable = lexer->lookahead == (c == '&' ? '&' : '=');

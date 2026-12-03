@@ -1867,6 +1867,7 @@ module.exports = grammar({
         'allows',
         'async',
         'ascending',
+        'await',
         'by',
         'closed',
         'descending',
