@@ -1062,6 +1062,30 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
+// Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
+// than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression ends. The look
+// stops after a bounded number of tokens to keep parsing linear.
+// code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
+static bool spaced_index_follows(TSLexer *lexer) {
+    advance(lexer);
+    if (skip_ws_and_comments(lexer) || lexer->lookahead == ']' || lexer->lookahead == ',') return false;
+    unsigned depth = 1;
+    for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(' || c == '[' || c == '{') {
+            depth++;
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (depth-- == 0) return true;
+        } else if (depth == 0 && c == ':') {
+            if (lexer->lookahead != ':') return false;
+            advance(lexer);
+        } else if (depth == 0 && c == ';') {
+            return true;
+        }
+    }
+    return true;
+}
+
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
@@ -1095,6 +1119,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
             nullable = false;
+            access = spaced_index_follows(lexer);
         } else if (c == '(') {
             // A parameter list with a body after it is a lambda, which follows both a nullable return type
             // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
