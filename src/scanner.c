@@ -1066,8 +1066,9 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     if (skip_ws_and_comments(lexer)) return false;
     if (!starts && !follows) return name_ends_type(lexer);
     if (!is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return follows;
-    if (lexer->lookahead == ':') return false;
-    return declaration_end_follows(lexer) || follows;
+    // An operand, a pattern, or a list may follow the keyword; another token makes the word a name.
+    if (is_id_start(lexer->lookahead) || is_ascii_in(lexer->lookahead, "@([{-!")) return follows;
+    return declaration_end_follows(lexer);
 }
 
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
