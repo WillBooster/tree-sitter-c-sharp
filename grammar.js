@@ -1917,7 +1917,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         choice(
-          repeat($.modifier),
+          seq(repeat($.modifier), optional(conditionalModifiers())),
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
@@ -1960,6 +1960,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -1970,7 +1971,14 @@ module.exports = grammar({
     event_field_declaration: ($) =>
       prec.dynamic(
         1,
-        seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
+        seq(
+          repeat($._attribute_list),
+          repeat($.modifier),
+          optional(conditionalModifiers()),
+          'event',
+          $.variable_declaration,
+          statementEnd()
+        )
       ),
 
     accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
