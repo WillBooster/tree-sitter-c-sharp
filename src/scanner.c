@@ -1010,7 +1010,7 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
 
 // Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
 // constraint after them. The look stops after 1024 steps, each one character or a whole comment or literal, to keep
-// parsing linear; whitespace skipped between groups is not counted.
+// parsing linear; whitespace and comments skipped between groups are not counted.
 static bool parameter_list_follows(TSLexer *lexer) {
     unsigned budget = 1024;
     if (lexer->lookahead == '<') {
@@ -1211,8 +1211,8 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             nullable = false;
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
-            nullable = false;
-            access = spaced_index_follows(lexer);
+            nullable = valid_symbols[CREATION_NULLABLE_QUESTION];
+            access = !nullable && spaced_index_follows(lexer);
         } else if (c == '(') {
             // A parameter list with a body after it is a lambda, which follows both a nullable return type
             // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
