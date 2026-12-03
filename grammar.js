@@ -51,6 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
     [$._simple_name, $._generic_cast_type],
     [$._assignment_pointer_cast, $._lvalue_cast_expression],
@@ -1573,9 +1574,14 @@ module.exports = grammar({
     _generic_cast_type: ($) =>
       choice(
         $.generic_name,
-        alias(seq(field('qualifier', $._name), '.', field('name', $.generic_name)), $.qualified_name),
-        alias(seq(field('alias', $.identifier), '::', field('name', $.generic_name)), $.alias_qualified_name)
+        alias($._qualified_generic_name, $.qualified_name),
+        alias($._alias_qualified_generic_name, $.alias_qualified_name)
       ),
+
+    _qualified_generic_name: ($) =>
+      prec(PREC.DOT, seq(field('qualifier', $._name), '.', field('name', $.generic_name))),
+
+    _alias_qualified_generic_name: ($) => seq(field('alias', $.identifier), '::', field('name', $.generic_name)),
 
     checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
 

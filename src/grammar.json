@@ -10152,29 +10152,8 @@
         {
           "type": "ALIAS",
           "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "qualifier",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_name"
-                }
-              },
-              {
-                "type": "STRING",
-                "value": "."
-              },
-              {
-                "type": "FIELD",
-                "name": "name",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "generic_name"
-                }
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_qualified_generic_name"
           },
           "named": true,
           "value": "qualified_name"
@@ -10182,32 +10161,65 @@
         {
           "type": "ALIAS",
           "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "alias",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "identifier"
-                }
-              },
-              {
-                "type": "STRING",
-                "value": "::"
-              },
-              {
-                "type": "FIELD",
-                "name": "name",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "generic_name"
-                }
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_alias_qualified_generic_name"
           },
           "named": true,
           "value": "alias_qualified_name"
+        }
+      ]
+    },
+    "_qualified_generic_name": {
+      "type": "PREC",
+      "value": 18,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "qualifier",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_name"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "."
+          },
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
+              "type": "SYMBOL",
+              "name": "generic_name"
+            }
+          }
+        ]
+      }
+    },
+    "_alias_qualified_generic_name": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "alias",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "::"
+        },
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "generic_name"
+          }
         }
       ]
     },
@@ -14859,6 +14871,10 @@
     }
   ],
   "conflicts": [
+    [
+      "_simple_name",
+      "_alias_qualified_generic_name"
+    ],
     [
       "array_creation_expression",
       "_creation_array_type"

@@ -5903,12 +5903,11 @@ var ones = (List<int>)[1];
           (identifier)
           (cast_expression
             (qualified_name
-              (identifier))
-            (qualified_name)
-            (qualified_name
               (identifier)
-              (type_argument_list
-                (predefined_type)))
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
             (collection_expression
               (collection_element
                 (expression_element
