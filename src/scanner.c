@@ -1158,6 +1158,12 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
+// Whether a token cannot follow a complete type (a name, `?`, or `]`) in type arguments: only a tuple element name
+// follows one without a separator, and a tuple type never does, so `(` after one is a call.
+static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses) {
+    return (identifier && parentheses == 0) || c == '(';
+}
+
 // Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by a token that a comparison
 // cannot continue with, the rule by which the C# compiler reads `<` in an expression (§6.2.5). The look stops after a
 // bounded number of tokens to keep parsing linear.
@@ -1171,8 +1177,7 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
         if (skip_ws_and_comments(lexer) || at_eof(lexer)) return COMPARISON;
         int32_t c = lexer->lookahead;
         bool identifier = is_id_start(c) || c == '@';
-        // Only a tuple element name follows a complete type (a name, `?`, or `]`) without a separator.
-        if (identifier && after_identifier && parentheses == 0) return COMPARISON;
+        if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
         after_identifier = identifier || c == '?' || c == ']';
         advance(lexer);
         if (identifier) {
