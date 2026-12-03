@@ -30,6 +30,7 @@ fn main() {
     for header in [
         "awaitIdentifier.h",
         "identifierCharacters.h",
+        "pragmaDirectives.h",
         "preprocInactive.h",
         "recordKeyword.h",
     ] {

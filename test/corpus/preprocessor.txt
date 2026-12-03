@@ -1343,3 +1343,135 @@ var value = Holder<int>
               (string_literal
                 (string_literal_content)))
             (identifier)))))))
+
+================================================================================
+Malformed warning and checksum pragmas
+================================================================================
+
+#pragma warning suppress 1
+#pragma warning
+#pragma warning disable 1;2
+#pragma warning restore 1,
+#pragma checksum "file.cs" "{406EA660-64CF-4C82-B6F0-42D48172A799}"
+#pragma warning disable 1, CS2 // comment
+#pragma warning disable 1 /* a */ CS2
+#pragma warning restore 1 /* unclosed
+#pragma warning restore 1 /* comment */
+class A {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
+    (identifier)
+    (comment))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
+    (comment))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
+Modifiers inside conditional directives
+================================================================================
+
+class C {
+  public
+#if X
+  override
+#endif
+  void M() {}
+#if X
+  public
+#endif
+  static int f;
+#if X
+  internal
+#else
+  private
+#endif
+  int P { get; }
+}
+#if X
+public
+#else
+internal
+#endif
+sealed class D {}
+#if X
+[Obsolete] public
+#endif
+record R(int A);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        (preproc_if
+          condition: (identifier))
+        (modifier)
+        (preproc_endif)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block))
+      (preproc_if
+        condition: (identifier))
+      (field_declaration
+        (modifier)
+        (preproc_endif)
+        (modifier)
+        (variable_declaration
+          type: (predefined_type)
+          (variable_declarator
+            name: (identifier))))
+      (preproc_if
+        condition: (identifier))
+      (property_declaration
+        (modifier)
+        (preproc_inactive)
+        type: (predefined_type)
+        name: (identifier)
+        accessors: (accessor_list
+          (accessor_declaration)))))
+  (preproc_if
+    condition: (identifier))
+  (class_declaration
+    (modifier)
+    (preproc_inactive)
+    (modifier)
+    name: (identifier)
+    body: (declaration_list))
+  (preproc_if
+    condition: (identifier))
+  (record_declaration
+    (attribute_list
+      (attribute
+        name: (identifier)))
+    (modifier)
+    (preproc_endif)
+    name: (identifier)
+    (parameter_list
+      (parameter
+        type: (predefined_type)
+        name: (identifier)))))
