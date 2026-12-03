@@ -24,3 +24,49 @@ enum NoBody;
         value: (integer_literal))))
 (enum_declaration
   name: (identifier)))
+
+================================================================================
+Enum members inside conditional directives
+================================================================================
+
+enum E {
+  A = 1,
+#if X
+  B = 2, C,
+#elif Y
+  D,
+#else
+#endif
+  F,
+#if Z
+  G
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (enum_declaration
+    name: (identifier)
+    body: (enum_member_declaration_list
+      (enum_member_declaration
+        name: (identifier)
+        value: (integer_literal))
+      (preproc_if
+        condition: (identifier)
+        (enum_member_declaration
+          name: (identifier)
+          value: (integer_literal))
+        (enum_member_declaration
+          name: (identifier))
+        alternative: (preproc_elif
+          condition: (identifier)
+          (enum_member_declaration
+            name: (identifier))
+          alternative: (preproc_else)))
+      (enum_member_declaration
+        name: (identifier))
+      (preproc_if
+        condition: (identifier)
+        (enum_member_declaration
+          name: (identifier))))))
