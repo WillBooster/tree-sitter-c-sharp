@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
+/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_constrained_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -58,6 +58,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.method_declaration, $.method_signature],
     [sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if_in_if_alternative')],
     [sym('preproc_else_in_top_level_if_alternative'), sym('preproc_else_in_if_alternative')],
     [$._top_level_statement, $.statement],
@@ -1875,7 +1876,19 @@ module.exports = grammar({
         statementEnd()
       ),
 
-    constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
+    // A directive that selects the body after a constructor without an initializer may select an initializer as well.
+    constructor_declaration: ($) =>
+      seq(
+        $._constructor_declaration_initializer,
+        choice(
+          seq(
+            choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+            $._function_body
+          ),
+          $._unconditional_function_body,
+          field('body', alias(sym('preproc_if_in_constructor_body'), sym('preproc_if')))
+        )
+      ),
 
     _constructor_declaration_initializer: ($) =>
       seq(
@@ -1885,8 +1898,7 @@ module.exports = grammar({
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
-        field('parameters', $.parameter_list),
-        optional($.constructor_initializer)
+        field('parameters', $.parameter_list)
       ),
 
     destructor_declaration: ($) => {
@@ -1901,10 +1913,10 @@ module.exports = grammar({
       );
     },
 
-    method_declaration: ($) => seq($._method_signature, $._function_body),
+    method_declaration: ($) => seq($._method_signature, $._generic_function_body),
 
     conditional_method_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._function_body),
+      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._constrained_function_body),
 
     method_signature: ($) => $._method_signature,
 
@@ -1980,8 +1992,7 @@ module.exports = grammar({
         field('parameters', $.bracketed_parameter_list)
       ),
 
-    _indexer_body: ($) =>
-      choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), statementEnd())),
+    _indexer_body: ($) => choice(field('accessors', $.accessor_list), arrowBody($, 'value')),
 
     bracketed_parameter_list: ($) => seq('[', sep(choice($.parameter, $._parameter_array), ','), ']'),
 
@@ -1992,10 +2003,7 @@ module.exports = grammar({
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
-        choice(
-          seq(field('accessors', $.accessor_list), optional($._property_default)),
-          seq(field('value', $.arrow_expression_clause), statementEnd())
-        )
+        choice(seq(field('accessors', $.accessor_list), optional($._property_default)), arrowBody($, 'value'))
       ),
 
     _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
@@ -2075,7 +2083,37 @@ module.exports = grammar({
     arrow_expression_clause: ($) => seq('=>', $.expression),
 
     _function_body: ($) =>
-      choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), statementEnd()), statementEnd()),
+      choice(
+        $._unconditional_function_body,
+        field('body', alias(sym('preproc_if_in_function_body'), sym('preproc_if')))
+      ),
+
+    // Directives after a generic header may also select constraints, either before a shared body or with each body.
+    _generic_function_body: ($) =>
+      choice(
+        $._unconditional_function_body,
+        field('body', alias(sym('preproc_if_in_generic_function_body'), sym('preproc_if'))),
+        seq(alias(sym('preproc_if_in_constraints'), sym('preproc_if')), $._constrained_function_body)
+      ),
+
+    _constrained_function_body: ($) => seq(repeat($.type_parameter_constraints_clause), $._generic_function_body),
+
+    _unconditional_function_body: ($) => choice(field('body', $.block), arrowBody($, 'body'), statementEnd()),
+
+    _conditional_arrow_expression_clause: ($) => seq('=>', $._conditional_value_tail),
+
+    _conditional_value_tail: ($) =>
+      choice($._conditional_expression_tail, alias($._ref_conditional_expression_tail, $.ref_expression)),
+
+    _conditional_expression_tail: ($) =>
+      choice(
+        alias(sym('preproc_if_in_expression_tail'), sym('preproc_if')),
+        alias($._conditional_expression_with_tail, $.conditional_expression)
+      ),
+
+    _conditional_expression_with_tail: ($) => conditionalExpression($, $.expression, $._conditional_expression_tail),
+
+    _expression_tail: ($) => choice(seq($.expression, statementEnd()), $._conditional_expression_tail),
 
     variable_declaration: ($) =>
       choice(
@@ -2500,7 +2538,10 @@ module.exports = grammar({
 
     _for_update: ($) => seq(field('update', optional(commaSep1($.expression))), ')'),
 
-    return_statement: ($) => seq('return', optional($.expression), statementEnd()),
+    return_statement: ($) =>
+      seq('return', choice(seq(optional($.expression), statementEnd()), $._conditional_value_tail)),
+
+    _ref_conditional_expression_tail: ($) => seq('ref', $._conditional_expression_tail),
 
     lock_statement: ($) => seq($._lock_statement_head, $.statement),
 
@@ -2508,7 +2549,14 @@ module.exports = grammar({
 
     _top_level_lock: ($) => seq($._lock_statement_head, $._top_level_embedded_body),
 
-    yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), statementEnd()),
+    yield_statement: ($) =>
+      seq(
+        'yield',
+        choice(
+          seq(choice(seq('return', $.expression), 'break'), statementEnd()),
+          seq('return', $._conditional_expression_tail)
+        )
+      ),
 
     switch_statement: ($) =>
       seq(
@@ -2624,7 +2672,7 @@ module.exports = grammar({
       ),
 
     local_function_statement: ($) =>
-      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._function_body),
+      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._generic_function_body),
 
     _local_function_declaration: ($) =>
       seq(
@@ -4113,6 +4161,23 @@ module.exports = grammar({
       false
     ),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($, $.statement)), 0, false),
+    ...preprocIf('_in_function_body', ($) => $._function_body, 0, false, true),
+    ...preprocIf('_in_generic_function_body', ($) => $._constrained_function_body, 0, false, true),
+    ...preprocIf('_in_constraints', ($) => repeat1($.type_parameter_constraints_clause), 0, false, true),
+    ...preprocIf(
+      '_in_constructor_initializer',
+      ($) => choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+      0,
+      false
+    ),
+    ...preprocIf(
+      '_in_constructor_body',
+      ($) => seq(optional($.constructor_initializer), $._function_body),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf('_in_expression_tail', ($) => $._expression_tail, 0, false, true),
 
     // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
     // sections because a directive after a section belongs to that section's statements.
@@ -4716,10 +4781,24 @@ function indexerModifiers($) {
 }
 
 /**
+ * An arrow and its expression, whose terminator may instead end each branch of a directive after the arrow.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'arrow_expression_clause' | '_conditional_arrow_expression_clause'>} $
+ * @param {string} name
+ */
+function arrowBody($, name) {
+  return choice(
+    seq(field(name, $.arrow_expression_clause), statementEnd()),
+    field(name, alias($._conditional_arrow_expression_clause, $.arrow_expression_clause))
+  );
+}
+
+/**
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'expression'>} $
  * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} [alternative]
  */
-function conditionalExpression($, left) {
+function conditionalExpression($, left, alternative = $.expression) {
   return prec.right(
     PREC.CONDITIONAL,
     seq(
@@ -4729,7 +4808,7 @@ function conditionalExpression($, left) {
       field('consequence', $.expression),
       ':',
       sym('_conditional_alternative_start'),
-      field('alternative', $.expression)
+      field('alternative', alternative)
     )
   );
 }
