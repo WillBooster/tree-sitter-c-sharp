@@ -931,14 +931,17 @@ static bool is_word(const char *word, size_t length, const char *const *words, s
     return false;
 }
 
-// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget.
+// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
+// parameters may hold any argument tokens.
 static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
-    for (unsigned angles = 0; *budget > 0; (*budget)--) {
+    for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
+        if (skip_ws_and_comments(lexer) && brackets == 0) return false;
         int32_t c = lexer->lookahead;
-        if (at_eof(lexer) || !(is_id_continue(c) || is_unicode_whitespace(c) || is_ascii_in(c, "<>,[]@"))) return false;
-        advance(lexer);
-        if (c == '<') angles++;
-        if (c == '>' && --angles == 0) return true;
+        if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
+        c = advance_skipping_literal(lexer);
+        brackets += (c == '[') - (c == ']');
+        if (brackets == 0) angles += (c == '<') - (c == '>');
+        if (brackets == 0 && c == '>' && angles == 0) return true;
     }
     return false;
 }
