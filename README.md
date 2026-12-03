@@ -38,9 +38,10 @@ A `conditional_access_expression` holds its receiver and the member or element b
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
-Preprocessor directives are extras, so they may appear between most tokens; a directive fails only where the scanner
-looks ahead to read `<` or `?` in an expression, such as inside or right after a generic name's type arguments
-(`Factory<` `#if` ...) or right after a `?` (`value?` `#if` ...). The scanner evaluates the conditions of `#if` and
+Preprocessor directives are extras, so they may appear between most tokens, but a directive fails where the scanner
+looks ahead across several tokens to decide how to read one, for example inside or right after a generic name's type
+arguments in an expression (`Factory<` `#if` ...), right after a `?` (`value?` `#if` ...), or inside the parameters of a
+lambda that the scanner recognizes (`(ref value` `#if` ... `) =>`). The scanner evaluates the conditions of `#if` and
 `#elif` as if every symbol were defined, and only the branches that this keeps are parsed: each other branch, through
 the next kept branch or the matching `#endif`, is one `preproc_inactive` node, like the disabled text of the C#
 compiler. Branches that each hold a different part of one construct therefore parse, while the declarations and
