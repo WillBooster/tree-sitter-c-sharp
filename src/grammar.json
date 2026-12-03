@@ -14139,11 +14139,19 @@
                         },
                         {
                           "type": "STRING",
+                          "value": "closed"
+                        },
+                        {
+                          "type": "STRING",
                           "value": "file"
                         },
                         {
                           "type": "STRING",
                           "value": "required"
+                        },
+                        {
+                          "type": "STRING",
+                          "value": "safe"
                         }
                       ]
                     },

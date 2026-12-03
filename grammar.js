@@ -2633,7 +2633,7 @@ module.exports = grammar({
         choice(
           seq(field('type', $.type), field('name', $.identifier)),
           seq(
-            field('type', alias(choice('async', 'file', 'required'), $.identifier)),
+            field('type', alias(choice('async', 'closed', 'file', 'required', 'safe'), $.identifier)),
             field('name', alias(sym('_record_constructor'), $.identifier))
           )
         ),
