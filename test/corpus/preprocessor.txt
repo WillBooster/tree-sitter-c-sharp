@@ -247,6 +247,9 @@ Malformed warning and checksum pragmas
 #pragma warning restore 1,
 #pragma checksum "file.cs" "{406EA660-64CF-4C82-B6F0-42D48172A799}"
 #pragma warning disable 1, CS2 // comment
+#pragma warning disable 1 /* a */ CS2
+#pragma warning restore 1 /* unclosed
+#pragma warning restore 1 /* comment */
 class A {}
 
 --------------------------------------------------------------------------------
@@ -265,6 +268,13 @@ class A {}
   (preproc_pragma
     (integer_literal)
     (identifier)
+    (comment))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (preproc_arg))
+  (preproc_pragma
+    (integer_literal)
     (comment))
   (class_declaration
     name: (identifier)
