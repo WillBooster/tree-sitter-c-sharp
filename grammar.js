@@ -790,6 +790,8 @@ module.exports = grammar({
     [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
     [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
     [sym('_attribute_list')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_enum_member_declaration')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_enum_member_declaration')],
     [sym('preproc_if_in_attribute_list')],
     [sym('preproc_else_in_attribute_list_with_content')],
     ...['if', 'elif', 'else'].flatMap((directive) => {
@@ -927,12 +929,7 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
-    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_enum_either_to_either_3')],
-    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_enum_type_to_type_1')],
-    [sym('preproc_else_in_empty_base'), sym('preproc_else_enum_either_to_either_3')],
-    [sym('preproc_if_in_empty_base'), sym('preproc_if_enum_either_to_either')],
-    [sym('preproc_else_in_empty_base'), sym('preproc_else_enum_type_to_type_1')],
-    [sym('preproc_if_in_empty_base'), sym('preproc_if_enum_type_to_type')],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_enum_member_declaration')],
     [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_in_expression_with_content')],
     [
       $._lambda_expression_init,
@@ -1494,12 +1491,8 @@ module.exports = grammar({
         optional($._enum_base_clause)
       ),
 
-    enum_member_declaration_list: () =>
-      seq(
-        '{',
-        optional(choice(...unionCaseStates.map((state) => sym(caseFragmentName('enum', unionCaseType, state))))),
-        '}'
-      ),
+    enum_member_declaration_list: ($) =>
+      seq('{', conditionalList($.enum_member_declaration, 'preproc_if_in_enum_member_declaration'), '}'),
 
     enum_member_declaration: ($) =>
       seq(
@@ -1578,7 +1571,7 @@ module.exports = grammar({
         )
       ),
 
-    ...separatedCaseFragments('union', 'type'),
+    ...unionCaseFragments(),
 
     union_case_list: () => seq('(', choice(sym('_union_type_to_comma'), sym('_union_type_to_either')), ')'),
 
@@ -4326,7 +4319,11 @@ module.exports = grammar({
       ($) => $.switch_expression_arm,
       ($) => $.switch_expression_arm
     ),
-    ...separatedCaseFragments('enum', 'enum_member_declaration'),
+    ...conditionalListDirective(
+      '_in_enum_member_declaration',
+      ($) => $.enum_member_declaration,
+      ($) => $.enum_member_declaration
+    ),
     ...preprocIfWithContent('_in_attribute_list', ($) =>
       seq(
         repeat($._base_list_trivia),
@@ -5110,44 +5107,34 @@ function conditionalList(element, directive, trailingComma = true) {
 }
 
 /**
- * Rules for a comma-separated list of `element` named after `prefix`, whose conditional branches can leave the next
- * item expecting either an element or a comma. An absent else arm preserves the incoming expectations alongside the
- * states reached by explicit arms.
- *
- * @param {string} prefix
- * @param {string} element
+ * Conditional branches can leave the next case expecting either a type or a comma. An absent
+ * else arm preserves the incoming expectations alongside the states reached by explicit arms.
  */
-function separatedCaseFragments(prefix, element) {
+function unionCaseFragments() {
   /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
   const rules = {};
   for (const start of unionCaseStates) {
     for (const end of unionCaseStates) {
-      Object.assign(rules, separatedCaseFragment(prefix, element, start, end));
+      Object.assign(rules, unionCaseFragment(start, end));
     }
   }
   return rules;
 }
 
 /**
- * Rules that read list items starting in the `start` expectation and ending in the `end` expectation.
+ * Rules that read union cases starting in the `start` expectation and ending in the `end` expectation.
  *
- * @param {string} prefix
- * @param {string} element
  * @param {number} start
  * @param {number} end
  */
-function separatedCaseFragment(prefix, element, start, end) {
-  /**
-   * @param {number} from
-   * @param {number} to
-   */
-  const fragmentName = (from, to) => caseFragmentName(prefix, from, to);
-  const suffix = fragmentName(start, end);
+function unionCaseFragment(start, end) {
+  const suffix = unionFragmentName(start, end);
   /** @param {number} state */
-  const tail = (state) => (state === end ? optional(sym(fragmentName(state, end))) : sym(fragmentName(state, end)));
+  const tail = (state) =>
+    state === end ? optional(sym(unionFragmentName(state, end))) : sym(unionFragmentName(state, end));
   /** @param {number} state */
   const branch = (state) =>
-    state === start ? optional(sym(fragmentName(start, state))) : sym(fragmentName(start, state));
+    state === start ? optional(sym(unionFragmentName(start, state))) : sym(unionFragmentName(start, state));
   /** @param {number} accumulated */
   const alternatives = (accumulated) =>
     choice(
@@ -5167,12 +5154,12 @@ function separatedCaseFragment(prefix, element, start, end) {
     );
   /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
   const rules = {
-    [suffix]: () =>
+    [suffix]: ($) =>
       choice(
-        ...(start & unionCaseType ? [seq(sym(element), tail(unionCaseComma))] : []),
+        ...(start & unionCaseType ? [seq($.type, tail(unionCaseComma))] : []),
         ...(start & unionCaseComma ? [seq(',', tail(unionCaseType))] : []),
         ...unionCaseStates.map((after) =>
-          seq(alias(sym('preproc_if' + fragmentName(start, after)), sym('preproc_if')), tail(after))
+          seq(alias(sym('preproc_if' + unionFragmentName(start, after)), sym('preproc_if')), tail(after))
         )
       ),
     ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, arms(0), preprocessor('endif')),
@@ -5189,12 +5176,11 @@ function separatedCaseFragment(prefix, element, start, end) {
 }
 
 /**
- * @param {string} prefix
  * @param {number} start
  * @param {number} end
  */
-function caseFragmentName(prefix, start, end) {
-  return '_' + prefix + '_' + unionCaseStateNames[start] + '_to_' + unionCaseStateNames[end];
+function unionFragmentName(start, end) {
+  return '_union_' + unionCaseStateNames[start] + '_to_' + unionCaseStateNames[end];
 }
 
 /**
