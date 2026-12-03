@@ -1062,29 +1062,39 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
+static void advance_identifier(TSLexer *lexer) {
+    while (is_id_continue(lexer->lookahead)) advance(lexer);
+}
+
 // Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
-// than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression ends. The look
-// stops after a bounded number of tokens to keep parsing linear.
+// than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
+// ends. The look stops after a bounded number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
 static bool spaced_index_follows(TSLexer *lexer) {
     advance(lexer);
     if (skip_ws_and_comments(lexer) || lexer->lookahead == ']' || lexer->lookahead == ',') return false;
     unsigned depth = 1;
-    for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
+    for (unsigned budget = 128; budget > 0; budget--) {
+        // A division is no bracket or separator, so the slash it consumed needs no further look.
+        skip_ws_and_comments(lexer);
+        if (at_eof(lexer)) return true;
+        bool identifier = is_id_continue(lexer->lookahead);
         int32_t c = advance_skipping_literal(lexer);
-        if (c == '(' || c == '[' || c == '{') {
+        if (identifier) {
+            advance_identifier(lexer);
+        } else if (c == '(' || c == '[' || c == '{') {
             depth++;
         } else if (c == ')' || c == ']' || c == '}') {
             if (depth-- == 0) return true;
+        } else if (depth == 0 && (c == ';' || c == ',')) {
+            return true;
         } else if (depth == 0 && c == ':') {
             if (lexer->lookahead != ':') return false;
             advance(lexer);
-        } else if (depth == 0 && c == ';') {
-            return true;
         }
     }
     // An inconclusive look keeps the more common ternary reading.
-    return at_eof(lexer);
+    return false;
 }
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
@@ -1178,10 +1188,6 @@ static LessThanReading type_arguments_end(TSLexer *lexer) {
         return closes ? TYPE_ARGUMENTS : COMPARISON;
     }
     return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_ARGUMENTS : COMPARISON;
-}
-
-static void advance_identifier(TSLexer *lexer) {
-    while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
 // Whether a token cannot follow a complete type (a name, `?`, `]`, or `>`) in type arguments: only a tuple element name
