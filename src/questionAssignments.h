@@ -167,7 +167,7 @@ static bool question_completed_arm_rank(TSLexer *lexer, QuestionWalk *walk, Ques
     bool member_access = nullable && tail == '.';
     if (nullable && !member_access)
         return !question_ternary_operand(lexer, walk->input, tail) ||
-            (is_id_start(tail) && question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false));
+            ((is_id_start(tail) || tail == '@' || tail == '\\') && question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false));
     if (is_id_start(tail) ? question_type_keyword_follower(lexer, walk->input) : question_expression_continues(tail)) return false;
     return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
 }

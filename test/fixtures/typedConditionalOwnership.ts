@@ -3978,4 +3978,8 @@ export const ownershipSamples = [
     source: "var r = flag ? [1]?[0] = q ? 1 : x as T with { P=1 } ? [] : b with { P=1 }[0] : z;",
     ranges: [[[8,12],[15,77],[80,81]],[[25,26],[29,30],[33,74]],[[33,52],[55,57],[60,74]]],
   },
+  {
+    source: "var r = outer ? flag ? [1]?[0] = b with { P=1 }[0] : x is T?[]? @a and b : z;",
+    ranges: [[[8,13],[16,72],[75,76]],[[16,20],[23,50],[53,72]]],
+  },
 ];
