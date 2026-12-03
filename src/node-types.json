@@ -1520,6 +1520,10 @@
             "named": true
           },
           {
+            "type": "integer_literal",
+            "named": true
+          },
+          {
             "type": "invocation_expression",
             "named": true
           },

@@ -1350,6 +1350,7 @@ module.exports = grammar({
             'value',
             choice(
               $.lvalue_expression,
+              $.integer_literal,
               $.parenthesized_expression,
               $.invocation_expression,
               $.postfix_unary_expression,
