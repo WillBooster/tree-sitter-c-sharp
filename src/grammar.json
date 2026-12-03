@@ -8076,6 +8076,10 @@
                 },
                 {
                   "type": "SYMBOL",
+                  "name": "checked_expression"
+                },
+                {
+                  "type": "SYMBOL",
                   "name": "postfix_unary_expression"
                 },
                 {
