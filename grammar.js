@@ -1230,7 +1230,6 @@ module.exports = grammar({
         $.conditional_access_expression,
         $.literal,
         $._expression_statement_expression,
-        $.is_expression,
         $.is_pattern_expression,
         $.as_expression,
         $.cast_expression,
@@ -1547,9 +1546,6 @@ module.exports = grammar({
 
     as_expression: ($) =>
       prec(PREC.REL, seq(field('left', $.expression), field('operator', 'as'), field('right', $.type))),
-
-    is_expression: ($) =>
-      prec(PREC.REL, seq(field('left', $.expression), field('operator', 'is'), field('right', $.type))),
 
     is_pattern_expression: ($) =>
       prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),

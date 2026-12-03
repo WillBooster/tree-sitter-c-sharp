@@ -480,9 +480,10 @@ var t = x is int
         (variable_declarator
           name: (identifier)
           (conditional_expression
-            condition: (is_expression
-              left: (identifier)
-              right: (predefined_type))
+            condition: (is_pattern_expression
+              expression: (identifier)
+              pattern: (type_pattern
+                type: (predefined_type)))
             consequence: (identifier)
             alternative: (identifier)))))))
 
@@ -504,10 +505,11 @@ var u = x is int?
         (variable_declarator
           name: (identifier)
           (conditional_expression
-            condition: (is_expression
-              left: (identifier)
-              right: (nullable_type
-                type: (predefined_type)))
+            condition: (is_pattern_expression
+              expression: (identifier)
+              pattern: (type_pattern
+                type: (nullable_type
+                  type: (predefined_type))))
             consequence: (identifier)
             alternative: (identifier)))))))
 
@@ -3085,9 +3087,10 @@ var b = s is string;
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (is_expression
-            left: (identifier)
-            right: (predefined_type)))))))
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (type_pattern
+              type: (predefined_type))))))))
 
 ================================================================================
 is pattern
@@ -3347,9 +3350,10 @@ int a = 1 is Object ? 1 : 2;
         (variable_declarator
           name: (identifier)
           (conditional_expression
-            condition: (is_expression
-              left: (integer_literal)
-              right: (identifier))
+            condition: (is_pattern_expression
+              expression: (integer_literal)
+              pattern: (constant_pattern
+                (identifier)))
             consequence: (integer_literal)
             alternative: (integer_literal)))))))
 
@@ -3402,12 +3406,13 @@ var b = true == 1 as int? is int;
           name: (identifier)
           (binary_expression
             left: (boolean_literal)
-            right: (is_expression
-              left: (as_expression
+            right: (is_pattern_expression
+              expression: (as_expression
                 left: (integer_literal)
                 right: (nullable_type
                   type: (predefined_type)))
-              right: (predefined_type))))))))
+              pattern: (type_pattern
+                type: (predefined_type)))))))))
 
 ================================================================================
 Discard pattern
@@ -3859,9 +3864,10 @@ var c = o is int; // A single type pattern.
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (is_expression
-            left: (identifier)
-            right: (predefined_type))))))
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (type_pattern
+              type: (predefined_type)))))))
   (comment))
 
 ================================================================================
