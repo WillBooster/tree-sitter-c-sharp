@@ -4,7 +4,7 @@ autoexamples = false
 categories = ["parser-implementations", "parsing", "text-editors"]
 description = "C# grammar for tree-sitter"
 edition = "2024"
-keywords = ["incremental", "parsing", "tree-sitter", "c-sharp"]
+keywords = ["parsing", "tree-sitter", "c-sharp"]
 license = "MIT"
 name = "willbooster-tree-sitter-c-sharp"
 readme = "README.md"
@@ -12,7 +12,7 @@ repository = "https://github.com/WillBooster/tree-sitter-c-sharp"
 version = "0.0.0"
 
 build = "bindings/rust/build.rs"
-include = ["bindings/rust/*", "grammar.js", "queries/*.scm", "src/*", "tree-sitter.json", "/LICENSE"]
+include = ["bindings/rust/*", "grammar.js", "src/*", "tree-sitter.json", "/LICENSE"]
 
 [lib]
 name = "tree_sitter_c_sharp"
@@ -25,4 +25,4 @@ tree-sitter-language = "0.1"
 cc = "1.2"
 
 [dev-dependencies]
-tree-sitter = { package = "willbooster-tree-sitter", version = "10.0.2" }
+tree-sitter = { package = "willbooster-tree-sitter", version = "23.1.1" }

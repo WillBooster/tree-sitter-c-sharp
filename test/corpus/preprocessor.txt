@@ -296,6 +296,7 @@ class LineNames {
 #line 40 "plain.cs"
 #line 50 "escape\nlike\u0061\x41\\path.cs"
 #line 60 ""
+#line 70 "#:sdk razor\u0042.cs"
 #line hidden
 #line default
         string ordinary = "line\ntext\u0061\x41\\path";
@@ -317,8 +318,6 @@ class LineNames {
           (preproc_line
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (string_literal_content)
               (string_literal_content)))
           (preproc_line
             (integer_literal)
@@ -326,21 +325,6 @@ class LineNames {
             (integer_literal)
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content)
-              (string_literal_content)))
-          (preproc_line
-            (integer_literal)
-            (string_literal
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)
-              (string_literal_content)
               (string_literal_content)))
           (preproc_line
             (integer_literal)
@@ -349,16 +333,22 @@ class LineNames {
           (preproc_line
             (integer_literal)
             (string_literal
-              (string_literal_content)
-              (escape_sequence)
-              (string_literal_content)
-              (escape_sequence)
-              (escape_sequence)
-              (escape_sequence)
+              (string_literal_content)))
+          (preproc_line
+            (integer_literal)
+            (string_literal
+              (string_literal_content)))
+          (preproc_line
+            (integer_literal)
+            (string_literal
               (string_literal_content)))
           (preproc_line
             (integer_literal)
             (string_literal))
+          (preproc_line
+            (integer_literal)
+            (string_literal
+              (string_literal_content)))
           (preproc_line)
           (preproc_line)
           (local_declaration_statement
@@ -392,10 +382,6 @@ class Following {}
 (compilation_unit
   (preproc_pragma
     (string_literal
-      (string_literal_content)
-      (string_literal_content)
-      (string_literal_content)
-      (string_literal_content)
       (string_literal_content))
     (string_literal
       (string_literal_content))
@@ -403,7 +389,6 @@ class Following {}
       (string_literal_content)))
   (preproc_pragma
     (string_literal
-      (string_literal_content)
       (string_literal_content))
     (string_literal
       (string_literal_content))
@@ -414,22 +399,765 @@ class Following {}
     body: (declaration_list)))
 
 ================================================================================
-Modifiers inside conditional directives
+Else branches inside conditional directives
+================================================================================
+
+void M() {
+  if (a) A();
+#if X
+  else if (b) B();
+  B2();
+#else
+  else if (c) C();
+#endif
+  else D();
+#if Y
+  if (e) E();
+  else
+#endif
+  {
+    F();
+  }
+  if (g) G();
+#if Z
+  H();
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_function_statement
+      type: (predefined_type)
+      name: (identifier)
+      parameters: (parameter_list)
+      body: (block
+        (if_statement
+          condition: (identifier)
+          consequence: (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list)))
+          (preproc_if
+            condition: (identifier)
+            (if_statement
+              condition: (identifier)
+              consequence: (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list))))
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list)))
+            alternative: (preproc_else
+              (if_statement
+                condition: (identifier)
+                consequence: (expression_statement
+                  (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list))))))
+          alternative: (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))
+        (preproc_if
+          condition: (identifier)
+          (if_statement
+            condition: (identifier)
+            consequence: (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list)))))
+        (block
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))
+        (if_statement
+          condition: (identifier)
+          consequence: (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))
+        (preproc_if
+          condition: (identifier)
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))))))
+
+================================================================================
+Initializer and collection elements inside conditional directives
+================================================================================
+
+var a = new[] {
+  1,
+#if X
+  2,
+#endif
+  3
+};
+var b = new List<int> {
+  1
+#if X
+  , 2
+#endif
+};
+var c = new Dictionary<Type, int> {
+  [typeof(int)] = 1,
+#if X
+  [typeof(long)] = 2,
+#else
+  { typeof(short), 3 },
+#endif
+};
+int[] d = [
+  1,
+#if X
+  .. e,
+#endif
+];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (implicit_array_creation_expression
+            (initializer_expression
+              (integer_literal)
+              (preproc_if
+                condition: (identifier)
+                (integer_literal))
+              (integer_literal)))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (object_creation_expression
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            initializer: (initializer_expression
+              (integer_literal)
+              (preproc_if
+                condition: (identifier)
+                (integer_literal))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (object_creation_expression
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (identifier)
+                (predefined_type)))
+            initializer: (initializer_expression
+              (assignment_expression
+                left: (element_binding_expression
+                  (argument
+                    (typeof_expression
+                      type: (predefined_type))))
+                right: (integer_literal))
+              (preproc_if
+                condition: (identifier)
+                (assignment_expression
+                  left: (element_binding_expression
+                    (argument
+                      (typeof_expression
+                        type: (predefined_type))))
+                  right: (integer_literal))
+                alternative: (preproc_else
+                  (initializer_expression
+                    (typeof_expression
+                      type: (predefined_type))
+                    (integer_literal))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (array_type
+          type: (predefined_type)
+          rank: (array_rank_specifier))
+        (variable_declarator
+          name: (identifier)
+          (collection_expression
+            (collection_element
+              (expression_element
+                (integer_literal)))
+            (preproc_if
+              condition: (identifier)
+              (collection_element
+                (spread_element
+                  (identifier))))))))))
+
+================================================================================
+Arguments inside conditional directives
+================================================================================
+
+M(a,
+#if X
+  b,
+#endif
+  c);
+var o = new J(
+  a
+#if X
+  , b
+#endif
+);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (identifier))
+          (preproc_if
+            condition: (identifier)
+            (argument
+              (identifier)))
+          (argument
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (object_creation_expression
+            type: (identifier)
+            arguments: (argument_list
+              (argument
+                (identifier))
+              (preproc_if
+                condition: (identifier)
+                (argument
+                  (identifier))))))))))
+
+================================================================================
+Switch expression arms inside conditional directives
+================================================================================
+
+var r = x switch {
+  1 => 2,
+#if X
+  3 => 4,
+#endif
+  _ => 0
+};
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (switch_expression
+            (identifier)
+            (switch_expression_arm
+              (constant_pattern
+                (integer_literal))
+              (integer_literal))
+            (preproc_if
+              condition: (identifier)
+              (switch_expression_arm
+                (constant_pattern
+                  (integer_literal))
+                (integer_literal)))
+            (switch_expression_arm
+              (discard)
+              (integer_literal))))))))
+
+================================================================================
+Nested list directives and expression continuations
+================================================================================
+
+var a = new[] {
+  1,
+#if X
+  2,
+#if Y
+  3,
+#endif
+  4,
+#endif
+  5
+};
+M(
+#if X
+  a
+#else
+  b
+#endif
+  + c);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (implicit_array_creation_expression
+            (initializer_expression
+              (integer_literal)
+              (preproc_if
+                condition: (identifier)
+                (integer_literal)
+                (preproc_if
+                  condition: (identifier)
+                  (integer_literal))
+                (integer_literal))
+              (integer_literal)))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (binary_expression
+              left: (preproc_if
+                condition: (identifier)
+                (identifier)
+                alternative: (preproc_else
+                  (identifier)))
+              right: (identifier))))))))
+
+================================================================================
+Modified and named arguments inside conditional directives
+================================================================================
+
+M(a,
+#if X
+  out var b
+#elif Y
+  name: b
+#else
+  ref b
+#endif
+);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (argument
+            (identifier))
+          (preproc_if
+            condition: (identifier)
+            (argument
+              (declaration_expression
+                type: (implicit_type)
+                name: (identifier)))
+            alternative: (preproc_elif
+              condition: (identifier)
+              (argument
+                name: (identifier)
+                (identifier))
+              alternative: (preproc_else
+                (argument
+                  (identifier))))))))))
+
+================================================================================
+Single elements in alternative list branches
+================================================================================
+
+M(
+#if X
+ a, b
+#else
+ c
+#endif
+);
+P(
+#if X
+ name: a
+#else
+ name: b
+#endif
+);
+int[] xs = [
+#if X
+ .. ys
+#else
+ .. zs
+#endif
+];
+M(
+#if X
+ ref a
+#else
+ c
+#endif
+);
+M(
+#if X
+ out var a
+#elif Y
+ c
+#endif
+);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (preproc_if
+            condition: (identifier)
+            (argument
+              (identifier))
+            (argument
+              (identifier))
+            alternative: (preproc_else
+              (argument
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (preproc_if
+            condition: (identifier)
+            (argument
+              name: (identifier)
+              (identifier))
+            alternative: (preproc_else
+              (argument
+                name: (identifier)
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (array_type
+          type: (predefined_type)
+          rank: (array_rank_specifier))
+        (variable_declarator
+          name: (identifier)
+          (collection_expression
+            (preproc_if
+              condition: (identifier)
+              (collection_element
+                (spread_element
+                  (identifier)))
+              alternative: (preproc_else
+                (collection_element
+                  (spread_element
+                    (identifier))))))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (preproc_if
+            condition: (identifier)
+            (argument
+              (identifier))
+            alternative: (preproc_else
+              (argument
+                (identifier))))))))
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list
+          (preproc_if
+            condition: (identifier)
+            (argument
+              (declaration_expression
+                type: (implicit_type)
+                name: (identifier)))
+            alternative: (preproc_elif
+              condition: (identifier)
+              (argument
+                (identifier)))))))))
+
+================================================================================
+Switch sections inside conditional directives
+================================================================================
+
+switch (x) {
+#if A
+  case 0: break;
+#endif
+  case 1:
+#if B
+  case 2:
+#endif
+#if C
+    Foo();
+#endif
+    break;
+#if D
+  case 3:
+    break;
+#elif E
+    Bar();
+  case 4:
+    break;
+#else
+    Baz();
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (preproc_if
+          condition: (identifier)
+          (switch_section
+            (constant_pattern
+              (integer_literal))
+            (break_statement)))
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (preproc_if
+            condition: (identifier)
+            (switch_section
+              (constant_pattern
+                (integer_literal))))
+          (preproc_if
+            condition: (identifier)
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list))))
+          (break_statement)
+          (preproc_if
+            condition: (identifier)
+            (switch_section
+              (constant_pattern
+                (integer_literal))
+              (break_statement))
+            alternative: (preproc_elif
+              condition: (identifier)
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))
+              (switch_section
+                (constant_pattern
+                  (integer_literal))
+                (break_statement))
+              alternative: (preproc_else
+                (expression_statement
+                  (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list)))))))))))
+
+================================================================================
+Nested conditional directives around switch sections
+================================================================================
+
+switch (x) {
+  case 0: break;
+#if A
+#if B
+  case 1: break;
+#endif
+  case 2: break;
+#endif
+  default: break;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (switch_section
+          (constant_pattern
+            (integer_literal))
+          (break_statement)
+          (preproc_if
+            condition: (identifier)
+            (preproc_if
+              condition: (identifier)
+              (switch_section
+                (constant_pattern
+                  (integer_literal))
+                (break_statement)))
+            (switch_section
+              (constant_pattern
+                (integer_literal))
+              (break_statement))))
+        (switch_section
+          (break_statement))))))
+
+
+
+================================================================================
+Leading conditional switch labels with shared statements
+================================================================================
+
+switch (x) {
+#if A
+case 0:
+#else
+case 1:
+#endif
+break;
+}
+switch(x) {
+#if A
+case 0:
+#else
+case 1:
+#endif
+#if B
+Foo();
+#endif
+break;
+}
+switch(x) {
+#if A
+case 0: break;
+#else
+#if B
+case 1: break;
+#endif
+#endif
+}
+switch(x) {
+#if A
+#if B
+case 0:
+#else
+case 1:
+#endif
+break;
+#else
+case 2: break;
+#endif
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (preproc_if
+          condition: (identifier)
+          (switch_section
+            (constant_pattern
+              (integer_literal)))
+          alternative: (preproc_else
+            (switch_section
+              (constant_pattern
+                (integer_literal)))))
+        (break_statement))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (preproc_if
+          condition: (identifier)
+          (switch_section
+            (constant_pattern
+              (integer_literal)))
+          alternative: (preproc_else
+            (switch_section
+              (constant_pattern
+                (integer_literal)))))
+        (preproc_if
+          condition: (identifier)
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))
+        (break_statement))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (preproc_if
+          condition: (identifier)
+          (switch_section
+            (constant_pattern
+              (integer_literal))
+            (break_statement))
+          alternative: (preproc_else
+            (preproc_if
+              condition: (identifier)
+              (switch_section
+                (constant_pattern
+                  (integer_literal))
+                (break_statement))))))))
+  (global_statement
+    (switch_statement
+      value: (identifier)
+      body: (switch_body
+        (preproc_if
+          condition: (identifier)
+          (preproc_if
+            condition: (identifier)
+            (switch_section
+              (constant_pattern
+                (integer_literal)))
+            alternative: (preproc_else
+              (switch_section
+                (constant_pattern
+                  (integer_literal)))))
+          (break_statement)
+          alternative: (preproc_else
+            (switch_section
+              (constant_pattern
+                (integer_literal))
+              (break_statement))))))))
+
+================================================================================
+Multiple attribute lists inside conditional directives
 ================================================================================
 
 class C {
-  public
+  [A]
 #if X
-  override
+  [B]
+  [C]
+#elif Y
+  [D]
+#else
 #endif
+  [E]
   void M() {}
 }
-#if X
-public
-#else
-internal
-#endif
-sealed class D {}
 
 --------------------------------------------------------------------------------
 
@@ -438,20 +1166,116 @@ sealed class D {}
     name: (identifier)
     body: (declaration_list
       (method_declaration
-        (modifier)
-        (preproc_if
+        (attribute_list
+          (attribute
+            name: (identifier)))
+        (preproc_if_in_attribute_list
           condition: (identifier)
-          (modifier))
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          alternative: (preproc_elif
+            condition: (identifier)
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            alternative: (preproc_else)))
+        (attribute_list
+          (attribute
+            name: (identifier)))
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
-        body: (block))))
+        body: (block)))))
+
+================================================================================
+Empty nested directive in a conditional attribute group
+================================================================================
+
+class C {
+#if DEBUG
+#if TRACE
+#endif
+#else
+[A]
+[B]
+#endif
+void M() {}
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
   (class_declaration
-    (preproc_if
-      condition: (identifier)
-      (modifier)
-      alternative: (preproc_else
-        (modifier)))
-    (modifier)
     name: (identifier)
-    body: (declaration_list)))
+    body: (declaration_list
+      (method_declaration
+        (preproc_if_in_attribute_list
+          condition: (identifier)
+          (preproc_if
+            condition: (identifier))
+          alternative: (preproc_else
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            (attribute_list
+              (attribute
+                name: (identifier)))))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))
+
+================================================================================
+Nested conditional modifiers before a shared method header
+================================================================================
+
+class C {
+#if API
+    [System.Obsolete]
+    public
+#if THREAD_SAFE
+    static
+#if TRACE
+#endif
+#endif
+#else
+    private
+#endif
+#if TRACE
+#endif
+    async void Count() {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (preproc_if
+          condition: (identifier)
+          (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
+          (modifier)
+          (preproc_if
+            condition: (identifier)
+            (modifier)
+            (preproc_if
+              condition: (identifier)))
+          alternative: (preproc_else
+            (modifier)))
+        (preproc_if
+          condition: (identifier))
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))
