@@ -43,9 +43,10 @@ lookahead across later tokens, which a directive interrupts, so a construct that
 a directive splits it, for example the type arguments of a generic name in an expression (`Factory<` `#if` ... `>()`), a
 conditional access (`value?` `#if` ... `.Name`), or the parameters of a lambda with modified parameters (`(ref value`
 `#if` ... `) =>`). The scanner evaluates the conditions of `#if` and `#elif` as if every symbol were defined, and only
-the branches that this keeps are parsed: each other branch, through the next kept branch or the matching `#endif`, is
-one `preproc_inactive` node, like the disabled text of the C# compiler. Branches that each hold a different part of one
-construct therefore parse, while the declarations and statements of the dropped branches do not appear in the tree.
+the branches that this keeps are parsed: each skipped span, from the first skipped directive through the directive line
+of the next kept branch or the matching `#endif`, is one `preproc_inactive` node even when it holds several branches,
+like the disabled text of the C# compiler. Branches that each hold a different part of one construct therefore parse,
+while the declarations and statements of the dropped branches do not appear in the tree.
 
 ## Support Scope
 
