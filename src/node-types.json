@@ -1520,6 +1520,10 @@
             "named": true
           },
           {
+            "type": "checked_expression",
+            "named": true
+          },
+          {
             "type": "collection_expression",
             "named": true
           },

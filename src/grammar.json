@@ -8187,6 +8187,10 @@
                   "name": "integer_literal"
                 },
                 {
+                  "type": "SYMBOL",
+                  "name": "checked_expression"
+                },
+                {
                   "type": "ALIAS",
                   "content": {
                     "type": "SYMBOL",

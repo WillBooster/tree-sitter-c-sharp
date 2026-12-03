@@ -1359,6 +1359,7 @@ module.exports = grammar({
             choice(
               $.lvalue_expression,
               $.integer_literal,
+              $.checked_expression,
               alias($._assignment_pointer_cast, $.cast_expression),
               $.parenthesized_expression,
               $.invocation_expression,
