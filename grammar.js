@@ -133,6 +133,9 @@ module.exports = grammar({
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
     [$.slice_pattern, $.range_expression],
+    [$.pattern, $._nonconstant_pattern],
+    [$._named_subpattern, $.subpattern],
+    [$.positional_pattern_clause, $._untyped_positional_pattern_clause],
     [$._array_base_type, $.array_creation_expression],
     [$.binary_expression, $._constant_binary_expression],
   ],
@@ -1021,26 +1024,13 @@ module.exports = grammar({
         field('parameters', $.parameter_list)
       ),
 
-    pattern: ($) =>
-      choice(
-        $.constant_pattern,
-        $.declaration_pattern,
-        $.discard,
-        $.recursive_pattern,
-        $.var_pattern,
-        $.negated_pattern,
-        // This must come before plain parenthesized_pattern to create GLR conflict
-        prec.dynamic(1, alias($._parenthesized_pattern_with_designation, $.recursive_pattern)),
-        $.parenthesized_pattern,
-        $.relational_pattern,
-        $.or_pattern,
-        $.and_pattern,
-        $.list_pattern,
-        $.type_pattern
-      ),
+    pattern: ($) => choice($.constant_pattern, ...nonconstantPatterns($)),
+
+    // A parenthesized constant is a parenthesized expression, so `x is (1 << 8) - 1` keeps the arithmetic in the constant.
+    _nonconstant_pattern: ($) => choice(...nonconstantPatterns($)),
 
     // Uses '(' pattern ')' to create direct conflict with parenthesized_pattern
-    _parenthesized_pattern_with_designation: ($) => seq('(', $.pattern, ')', $._simple_designation),
+    _parenthesized_pattern_with_designation: ($) => seq('(', $._nonconstant_pattern, ')', $._simple_designation),
 
     constant_pattern: ($) =>
       choice(
@@ -1048,10 +1038,10 @@ module.exports = grammar({
         $.default_expression,
         $.interpolated_string_expression,
         $.parenthesized_expression,
+        alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
         $.postfix_unary_expression,
         $.prefix_unary_expression,
         $.sizeof_expression,
-        $.tuple_expression,
         $.typeof_expression,
         $.member_access_expression,
         alias($._name_invocation_pattern, $.invocation_expression),
@@ -1087,7 +1077,7 @@ module.exports = grammar({
 
     discard: () => '_',
 
-    parenthesized_pattern: ($) => seq('(', $.pattern, ')'),
+    parenthesized_pattern: ($) => seq('(', $._nonconstant_pattern, ')'),
 
     // `var x` parses as a declaration_pattern with an implicit_type. `var (x, y)` also reads as a positional pattern
     // of type `var` or, after `is`, as an invocation of `o is var`; each of those carries the implicit_type's dynamic
@@ -1132,7 +1122,7 @@ module.exports = grammar({
             seq(field('type', $._name), $.positional_pattern_clause, optional($.property_pattern_clause))
           ),
           prec.dynamic(1, seq($.positional_pattern_clause, $._simple_designation)),
-          $.positional_pattern_clause,
+          alias($._untyped_positional_pattern_clause, $.positional_pattern_clause),
           seq(field('type', $.type), $.property_pattern_clause, optional($._simple_designation)),
           // A positional clause follows only a name (above), a predefined type, or an array type. Letting any type take
           // one reads `Name(A.B)` once more, through `type`; after a syntax error, the extra GLR versions then exceed
@@ -1152,6 +1142,12 @@ module.exports = grammar({
       ),
 
     positional_pattern_clause: ($) => prec(1, seq('(', optional(commaSep($.subpattern)), ')')),
+
+    // Without a type or a designation, one unnamed subpattern is a parenthesized pattern or expression instead.
+    _untyped_positional_pattern_clause: ($) =>
+      prec(1, seq('(', optional(choice(commaSep2($.subpattern), alias($._named_subpattern, $.subpattern))), ')')),
+
+    _named_subpattern: ($) => prec.right(seq(choice($.expression, $.identifier), ':', $.pattern)),
 
     property_pattern_clause: ($) => prec(1, seq('{', commaSep($.subpattern), optional(','), '}')),
 
@@ -1354,18 +1350,18 @@ module.exports = grammar({
           ['>>', PREC.SHIFT],
           ['>>>', PREC.SHIFT],
           ['<<', PREC.SHIFT],
-          ['&', PREC.AND],
-          ['^', PREC.XOR],
-          ['|', PREC.OR],
           ['+', PREC.ADD],
           ['-', PREC.ADD],
           ['*', PREC.MULT],
           ['/', PREC.MULT],
           ['%', PREC.MULT],
         ]).map(([operator, precedence]) =>
-          prec.left(
-            precedence,
-            seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
+          prec.dynamic(
+            1,
+            prec.left(
+              precedence,
+              seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
+            )
           )
         )
       ),
@@ -2234,4 +2230,24 @@ function lessThan() {
  */
 function typeListOpen() {
   return alias(sym('_type_list_open'), '<');
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_parenthesized_pattern_with_designation' | 'and_pattern' | 'declaration_pattern' | 'discard' | 'list_pattern' | 'negated_pattern' | 'or_pattern' | 'parenthesized_pattern' | 'recursive_pattern' | 'relational_pattern' | 'type_pattern' | 'var_pattern'>} $
+ */
+function nonconstantPatterns($) {
+  return [
+    $.declaration_pattern,
+    $.discard,
+    $.recursive_pattern,
+    $.var_pattern,
+    $.negated_pattern,
+    prec.dynamic(1, alias($._parenthesized_pattern_with_designation, $.recursive_pattern)),
+    $.parenthesized_pattern,
+    $.relational_pattern,
+    $.or_pattern,
+    $.and_pattern,
+    $.list_pattern,
+    $.type_pattern,
+  ];
 }

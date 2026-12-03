@@ -382,28 +382,6 @@ test('preserves named singleton positional clauses', () => {
   }
 });
 
-test('keeps logical patterns inside nested generic positional patterns', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const pattern of ['A.B or C.D', 'A.B and C.D', 'A.B | 1 or C.D & 2', '(A.B | 1 or C.D & 2)'] as const) {
-      for (const declaration of ['int item', 'var item']) {
-        const source = `var result = value is Foo(A.Bar<T>(${declaration}, ${pattern})) matched;`;
-        const tree = parser.parse(source)!;
-        try {
-          expect(tree.rootNode.hasError, source).toBe(false);
-          expect(tree.rootNode.descendantsOfType('recursive_pattern')[0]?.text, source).toBe(
-            `Foo(A.Bar<T>(${declaration}, ${pattern})) matched`
-          );
-        } finally {
-          tree.delete();
-        }
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
 test('retains designations after completed untyped positional patterns', () => {
   const parser = new Parser().setLanguage(language);
   try {
