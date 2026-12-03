@@ -944,7 +944,16 @@ module.exports = grammar({
     switch_section: ($) =>
       prec.left(
         seq(
-          choice(seq('case', choice($.expression, seq($.pattern, optional($.when_clause)))), 'default'),
+          choice(
+            seq(
+              'case',
+              choice(
+                $.expression,
+                seq(choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern)), optional($.when_clause))
+              )
+            ),
+            'default'
+          ),
           ':',
           repeat($.statement)
         )
@@ -1555,7 +1564,7 @@ module.exports = grammar({
         $.expression
       ),
 
-    // A delimited pattern (a switch arm, subpattern, or list element), unlike the operand of `is`, may combine constants
+    // A delimited pattern (a case label, switch arm, subpattern, or list element), unlike the operand of `is`, may combine constants
     // with bitwise operators (`A | B => ...`).
     _bitwise_constant_pattern: ($) => alias($._bitwise_constant_expression, $.binary_expression),
 

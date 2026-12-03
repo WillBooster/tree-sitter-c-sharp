@@ -5382,8 +5382,22 @@
                         "type": "SEQ",
                         "members": [
                           {
-                            "type": "SYMBOL",
-                            "name": "pattern"
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "pattern"
+                              },
+                              {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_bitwise_constant_pattern"
+                                },
+                                "named": true,
+                                "value": "constant_pattern"
+                              }
+                            ]
                           },
                           {
                             "type": "CHOICE",
