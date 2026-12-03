@@ -65,6 +65,10 @@ enum TokenType {
     STACKALLOC_CONTEXT,
     CASE_GUARD_WHEN,
     AWAIT_IDENTIFIER,
+    RECORD_KEYWORD,
+    RECORD_CONSTRUCTOR,
+    MEMBER_RECORD_MODIFIER,
+    CREATION_TYPE_START,
 };
 
 typedef enum {
@@ -440,6 +444,7 @@ static bool scan_pragma_text(TSLexer *lexer);
 
 #include "ifAlternativeDirective.h"
 #include "awaitIdentifier.h"
+#include "recordKeyword.h"
 
 static QuestionScanResult scan_conditional_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_type_context_keyword(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
@@ -478,8 +483,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[CONDITIONAL_CONSEQUENCE_START]) return scan_conditional_consequence(scanner, lexer);
     scanner->ternary_confirmation.valid = false;
 
-    QuestionScanResult await_identifier = scan_await_identifier(lexer, valid_symbols);
-    if (await_identifier != QUESTION_NOT_STARTED) return await_identifier == QUESTION_MATCHED;
+    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
+    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
 
     QuestionScanResult generic_start = scan_expression_generic_start(lexer, valid_symbols);
     if (generic_start != QUESTION_NOT_STARTED) return generic_start == QUESTION_MATCHED;

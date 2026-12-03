@@ -109,7 +109,10 @@ function extractSyntaxWords(parserSource) {
       .filter((match) => (Number(match[2]) & 2) === 0)
       .map((match) => match[1])
   );
-  const words = new Set();
+  const reservedWords = parserSource.match(/static const TSSymbol ts_reserved_words\[[^;]+?\n\};/);
+  const words = new Set(
+    [...(reservedWords?.[0] ?? '').matchAll(/\banon_sym_([a-z][a-z_]*),/g)].map((match) => match[1])
+  );
   for (const match of nameOffsetsMatch[1].matchAll(/\[(\w+)\]\s*=\s*(\d+),/g)) {
     if (!unnamedSymbols.has(match[1])) continue;
     const offset = Number(match[2]);

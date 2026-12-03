@@ -42,6 +42,7 @@ fn main() {
         "questionProof.h",
         "questionState.h",
         "questionSuffix.h",
+        "recordKeyword.h",
     ] {
         println!("cargo:rerun-if-changed=src/{header}");
     }
