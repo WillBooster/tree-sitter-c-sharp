@@ -134,6 +134,8 @@ module.exports = grammar({
     [$.modifier, $.unsafe_expression],
     [$.slice_pattern, $.range_expression],
     [$.pattern, $._nonconstant_pattern],
+    [$.type, $.nullable_type],
+    [$.nullable_type, $.array_creation_expression],
     [$.binary_expression, $._bitwise_constant_expression],
     [$._nameof_pattern, $._reserved_identifier],
     [$._named_subpattern, $.subpattern],
@@ -181,6 +183,7 @@ module.exports = grammar({
     sym('_type_list_open'),
     sym('_less_than'),
     sym('_type_list_or_less_than'),
+    sym('_nullable_or_ternary_question'),
   ],
 
   extras: ($) => [
@@ -1493,7 +1496,7 @@ module.exports = grammar({
         PREC.CONDITIONAL,
         seq(
           field('condition', $.expression),
-          alias(sym('_ternary_question'), '?'),
+          choice(alias(sym('_ternary_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?')),
           field('consequence', $.expression),
           ':',
           field('alternative', $.expression)
@@ -2245,8 +2248,12 @@ function sep(rule, separator) {
   return optional(sep1(rule, separator));
 }
 
+/**
+ * A nullable type `?`. Where an initializer or a contextual keyword follows, the scanner leaves the choice between it and
+ * a ternary `?` to the parser with `_nullable_or_ternary_question`, which both accept.
+ */
 function nullableQuestion() {
-  return alias(sym('_nullable_question'), '?');
+  return choice(alias(sym('_nullable_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?'));
 }
 
 /**

@@ -41,6 +41,7 @@ enum TokenType {
     TYPE_LIST_OPEN,
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
+    NULLABLE_OR_TERNARY_QUESTION,
 };
 
 typedef enum {
@@ -1006,54 +1007,62 @@ static bool parameter_list_follows(TSLexer *lexer) {
     return false;
 }
 
-// Whether a declaration ends after its name, which the lexer is after: with `;`, `,`, `)`, or an initializer.
-static bool declaration_end_follows(TSLexer *lexer) {
-    if (is_ascii_in(lexer->lookahead, ";,)")) return true;
-    if (lexer->lookahead != '=') return false;
+typedef enum {
+    TERNARY,
+    NULLABLE,
+    // Only the parse context tells a declaration (`T? x = y;`, `T? when = y;`) from a ternary operand (`c ? x = y : z`,
+    // `c ? when : z`) or a pattern (`x is T? and not null`).
+    NULLABLE_OR_TERNARY,
+} QuestionReading;
+
+// Reads the tokens after a name, which the lexer is after: a declaration end (`;`, `,`, `)`) ends a nullable type.
+static QuestionReading declaration_end_follows(TSLexer *lexer) {
+    if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
+    if (lexer->lookahead != '=') return TERNARY;
     advance(lexer);
-    return lexer->lookahead != '=' && lexer->lookahead != '>';
+    return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
 }
 
-// Whether the tokens after a name, which the lexer is after, end a declaration or start a local function's or property's
-// body, so that the `?` before the name ends a nullable type.
-static bool name_ends_type(TSLexer *lexer) {
+// Reads the tokens after a name, which the lexer is after: a declaration end or a local function's or property's body
+// ends a nullable type before the name.
+static QuestionReading name_ends_type(TSLexer *lexer) {
     static const char *const operators[] = {"is", "as", "switch", "with"};
-    if (lexer->lookahead == '{' || lexer->lookahead == '@') return true;
-    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer);
+    if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
+    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer) ? NULLABLE : TERNARY;
     if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
     char word[7];
     size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return length > sizeof word || !is_word(word, length, operators, sizeof operators / sizeof *operators);
+    return length <= sizeof word && is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY
+                                                                                                         : NULLABLE;
 }
 
-// Whether a `?` after a type, followed by an identifier, ends the type: the identifier then names a declaration or a
-// local function, or is a keyword that continues a pattern or an expression after a type.
-static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
+// Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
+// keyword that continues a pattern or an expression after a type.
+static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const char *const expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
-        "await", "throw", "nameof", "stackalloc", "delegate", "ref", "static", "async", "from", "not",
+        "throw", "stackalloc", "delegate", "ref", "static",
         // A predefined type after `?` starts a typed lambda or a member access, never a declaration name.
         "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
         "uint", "ulong", "ushort", "void",
     };
-    static const char *const type_followers[] = {"and", "or", "when", "in", "where", "is", "as", "switch", "with"};
-    // Contextual keywords, which may also name a declaration (`DateTime? from = null;`) or an operand (`c ? when : d`).
+    static const char *const type_followers[] = {"in", "is", "as", "switch"};
+    // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`).
     static const char *const contextual[] = {"await", "async", "from", "not", "nameof", "and", "or", "when", "where", "with"};
     char word[11];
     size_t length = consume_identifier_into(lexer, word, sizeof word);
     // A verbatim identifier (`@await`) is never a keyword.
     bool keyword = !verbatim && length <= sizeof word;
-    bool starts = keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts);
-    bool follows = keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers);
+    if (keyword && is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return NULLABLE_OR_TERNARY;
+    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
+        return TERNARY;
+    }
+    if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
     // A division after the word makes it an operand.
-    if (skip_ws_and_comments(lexer)) return false;
-    if (!starts && !follows) return name_ends_type(lexer);
-    if (!is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return follows;
-    // An operand, a pattern, or a list may follow the keyword; another token makes the word a name.
-    int32_t c = lexer->lookahead;
-    if (is_id_start(c) || (c >= '0' && c <= '9') || is_ascii_in(c, "@([{-!\"'$<>")) return follows;
-    return declaration_end_follows(lexer);
+    return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
+
+static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
 // Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
@@ -1061,7 +1070,7 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
 // expression in practice (`c ? [] : x`), while a chain may break the line between `?` and `.`. Otherwise, where both a
 // nullable type and a conditional expression fit, it ends the type unless the next token starts an expression, as the
 // C# compiler decides after `is` and `as`, except that an identifier that a declaration end or a local function body
-// follows also ends the type.
+// follows also ends the type, and that the parser decides where an initializer or a contextual keyword follows.
 // code-gauge-allow functionCognitiveComplexity -- The token after `?` decides among three readings in one forward scan.
 // code-gauge-allow functionNcss -- The token after `?` decides among three readings in one forward scan.
 static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
@@ -1070,6 +1079,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     if (lexer->lookahead == '?') return false;
     bool access = false;
     bool nullable;
+    QuestionReading reading = TERNARY;
     if (lexer->lookahead == '[') {
         advance(lexer);
         nullable = !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
@@ -1090,14 +1100,25 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             nullable = lexer->lookahead == (c == '&' ? '&' : '=');
         } else if (c == '@' || is_id_start(c)) {
             if (c == '@') advance(lexer);
-            nullable = identifier_follows_type(lexer, c == '@');
+            reading = identifier_follows_type(lexer, c == '@');
+            nullable = reading == NULLABLE;
         } else {
             nullable = at_eof(lexer) || is_ascii_in(c, ")]},;:=><|?{%");
         }
     }
     if (access && valid_symbols[CONDITIONAL_ACCESS_QUESTION]) {
         lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
-    } else if (valid_symbols[NULLABLE_QUESTION] && (nullable || !valid_symbols[TERNARY_QUESTION])) {
+        return true;
+    }
+    return select_question(lexer, valid_symbols, nullable ? NULLABLE : reading);
+}
+
+// Emits the `?` of the reading among those the parser accepts here.
+static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading) {
+    bool both = valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION];
+    if (reading == NULLABLE_OR_TERNARY && both) {
+        lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
+    } else if (valid_symbols[NULLABLE_QUESTION] && (reading == NULLABLE || !valid_symbols[TERNARY_QUESTION])) {
         lexer->result_symbol = NULLABLE_QUESTION;
     } else if (valid_symbols[TERNARY_QUESTION]) {
         lexer->result_symbol = TERNARY_QUESTION;

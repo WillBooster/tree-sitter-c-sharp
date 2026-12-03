@@ -1823,13 +1823,27 @@
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_nullable_question"
-                  },
-                  "named": false,
-                  "value": "?"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_nullable_question"
+                      },
+                      "named": false,
+                      "value": "?"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_nullable_or_ternary_question"
+                      },
+                      "named": false,
+                      "value": "?"
+                    }
+                  ]
                 },
                 {
                   "type": "BLANK"
@@ -4273,13 +4287,27 @@
           }
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_nullable_question"
-          },
-          "named": false,
-          "value": "?"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_nullable_question"
+              },
+              "named": false,
+              "value": "?"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_nullable_or_ternary_question"
+              },
+              "named": false,
+              "value": "?"
+            }
+          ]
         }
       ]
     },
@@ -9520,13 +9548,27 @@
             }
           },
           {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_ternary_question"
-            },
-            "named": false,
-            "value": "?"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_ternary_question"
+                },
+                "named": false,
+                "value": "?"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_nullable_or_ternary_question"
+                },
+                "named": false,
+                "value": "?"
+              }
+            ]
           },
           {
             "type": "FIELD",
@@ -14550,6 +14592,14 @@
       "_nonconstant_pattern"
     ],
     [
+      "type",
+      "nullable_type"
+    ],
+    [
+      "nullable_type",
+      "array_creation_expression"
+    ],
+    [
       "binary_expression",
       "_bitwise_constant_expression"
     ],
@@ -14736,6 +14786,10 @@
     {
       "type": "SYMBOL",
       "name": "_type_list_or_less_than"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_nullable_or_ternary_question"
     }
   ],
   "inline": [
