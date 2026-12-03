@@ -5,7 +5,7 @@
 [![Test](https://github.com/WillBooster/tree-sitter-c-sharp/actions/workflows/test.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-c-sharp/actions/workflows/test.yml)
 [![Test rust](https://github.com/WillBooster/tree-sitter-c-sharp/actions/workflows/test-rust.yml/badge.svg)](https://github.com/WillBooster/tree-sitter-c-sharp/actions/workflows/test-rust.yml)
 [![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/semantic-release/semantic-release)
-[![wbfy](https://img.shields.io/badge/wbfy-20.43.2-1e90ff.svg)](https://github.com/WillBooster/shared/tree/main/packages/wbfy)
+[![wbfy](https://img.shields.io/badge/wbfy-22.4.0-1e90ff.svg)](https://github.com/WillBooster/shared/tree/main/packages/wbfy)
 [![crates.io](https://img.shields.io/crates/v/willbooster-tree-sitter-c-sharp.svg)](https://crates.io/crates/willbooster-tree-sitter-c-sharp)
 
 C# grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter), forked from
@@ -31,23 +31,33 @@ Known gaps:
 
 ## Syntax trees
 
-Type tests use `is_pattern_expression`. Queries can use `expression` and its concrete expression nodes.
+Type tests use `is_pattern_expression`. The `expression` supertype covers its concrete expression nodes.
 Constant patterns can contain a direct `conditional_access_expression` child.
 Conditional access includes its complete dependent chain and, for conditional assignment, the assignment in its `consequence` field.
 Tuple-shaped patterns such as `x is (1, 2)` use `recursive_pattern` with a `positional_pattern_clause`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
+## Support Scope
+
+This fork maintains only full parsing: valid input yields a correct tree, and invalid input yields `ERROR` or `MISSING`
+nodes without crashing, hanging, or taking more than linear time. Incremental parsing is not supported, and no queries
+(highlights, locals, injections, tags) are shipped. Node types, field names, and the trees that error recovery produces
+may change; such changes are released as new major versions.
+
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter), which runs in Node.js, Bun,
-browsers, and Cloudflare Workers. The parser uses WillBooster ABI 7 and loads only with that runtime. Use version 10.0.2 or later within major version 10; upstream's runtime rejects it. Install the runtime alongside the grammar when using
-the Wasm parser; it remains an optional peer for consumers that only use the grammar source or queries.
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/23.1.0), which runs in Node.js, Bun,
+browsers, and Cloudflare Workers.
+The parser uses WillBooster ABI `0x5742000e`, which upstream Tree-sitter runtimes and pre-`23.1.0` WillBooster runtimes reject.
+Require `@willbooster/web-tree-sitter` 23.1.0 or later in the `23.x` series, the full-parse runtime this package is tested with.
+Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
 
 ```js
 import { fileURLToPath } from 'node:url';
+
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 
 await Parser.init();
@@ -60,9 +70,9 @@ const tree = parser.parse('class Program {}\n');
 In browsers, serve both `.wasm` files and load them by URL. With Vite:
 
 ```js
+import cSharpUrl from '@willbooster/tree-sitter-c-sharp/tree-sitter-c_sharp.wasm?url';
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 import runtimeUrl from '@willbooster/web-tree-sitter/web-tree-sitter.wasm?url';
-import cSharpUrl from '@willbooster/tree-sitter-c-sharp/tree-sitter-c_sharp.wasm?url';
 
 await Parser.init({ locateFile: () => runtimeUrl });
 const parser = new Parser();
@@ -74,27 +84,28 @@ compiles them at build time) and pass them to `Parser.init` and `Language.load`.
 `nodejs_compat` flag:
 
 ```js
+import cSharp from '@willbooster/tree-sitter-c-sharp/tree-sitter-c_sharp.wasm';
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 import runtime from '@willbooster/web-tree-sitter/web-tree-sitter.wasm';
-import cSharp from '@willbooster/tree-sitter-c-sharp/tree-sitter-c_sharp.wasm';
 
 await Parser.init({ wasmModule: runtime });
 const parser = new Parser();
 parser.setLanguage(await Language.load(cSharp));
 ```
 
-The package also ships the queries in `queries/` and the node types in `src/node-types.json`.
+The package also ships the node types in `src/node-types.json`.
 When extending the source grammar, use `grammar.js` and the files under `src/` from the same repository release tag.
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter), the runtime this package is tested and
-fuzzed with. Use runtime 10.0.2 or later within major version 10:
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/23.1.0), the full-parse runtime this package is tested and
+fuzzed with.
+ABI `0x5742000e` rejects upstream's `tree-sitter` crate and pre-`23.1.0` WillBooster runtimes.
+Require `willbooster-tree-sitter` 23.1.0 or later in the `23.x` series:
 
-```toml
-[dependencies]
-tree-sitter = { package = "willbooster-tree-sitter", version = "10.0.2" }
-tree-sitter-c-sharp = { package = "willbooster-tree-sitter-c-sharp", version = "11" }
+```sh
+cargo add willbooster-tree-sitter@23.1.0 --rename tree-sitter
+cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
 ```rust
@@ -114,7 +125,7 @@ bun run test
 cargo test
 ```
 
-- [Parser generation and validation](docs/development.md): read before changing grammar inputs, runtime versions, examples, or reproducing an incremental parsing failure.
+- [Parser generation and validation](docs/development.md): read before changing grammar inputs, runtime versions, or examples.
 
 ## References
 

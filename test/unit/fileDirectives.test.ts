@@ -1,20 +1,20 @@
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Edit, Language, Parser, Query, type Node } from '@willbooster/web-tree-sitter';
-import { expect, test } from 'vitest';
+import { Language, Parser } from '@willbooster/web-tree-sitter';
+import { beforeAll, expect, test } from 'vitest';
 
 const wasmPath = path.join(import.meta.dirname, '../../tree-sitter-c_sharp.wasm');
 
-test('preserves file directive fields and following source across line endings', async () => {
+let language: Language;
+
+beforeAll(async () => {
   await Parser.init();
-  const language = await Language.load(wasmPath);
+  language = await Language.load(wasmPath);
+});
+
+test('preserves file directive fields and following source across line endings', () => {
   const parser = new Parser();
   parser.setLanguage(language);
-  const query = new Query(
-    language,
-    await readFile(path.join(import.meta.dirname, '../../queries/highlights.scm'), 'utf8')
-  );
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       for (const ending of ['', '\n']) {
@@ -56,41 +56,6 @@ test('preserves file directive fields and following source across line endings',
             ]);
             expect(directives[2]?.childForFieldName('metadata')?.text).toBe('Version=13.0.3');
             expect(tree.rootNode.namedChildren.at(-1)?.text).toBe('class Program {}');
-            const captures = query.captures(tree.rootNode);
-            expect(captures.filter(({ name }) => name === 'keyword.directive').map(({ node }) => node.text)).toEqual(
-              [
-                '#:sdk',
-                '#:package',
-                '#:Package',
-                '#:property',
-                '#:property',
-                '#:project',
-                '#:ref',
-                '#:include',
-                '#:exclude',
-              ].map((kind) => (uppercase ? kind.toUpperCase() : kind))
-            );
-            for (const [capture, texts] of [
-              ['property', ['Microsoft.NET.Sdk', '"Humanizer"', 'Newtonsoft.Json', 'Description', 'Empty']],
-              [
-                'string',
-                [
-                  '2.0',
-                  'Version=13.0.3',
-                  '"Hello world"',
-                  '../my project',
-                  '../reference.cs',
-                  '../included.cs',
-                  '../excluded.cs',
-                ],
-              ],
-            ] as const) {
-              expect(
-                captures
-                  .filter(({ name }) => name === capture)
-                  .map(({ node }) => [node.text, node.startIndex, node.endIndex])
-              ).toEqual(texts.map((text) => [text, source.indexOf(text), source.indexOf(text) + text.length]));
-            }
           } finally {
             tree.delete();
           }
@@ -105,20 +70,13 @@ test('preserves file directive fields and following source across line endings',
       tree.delete();
     }
   } finally {
-    query.delete();
     parser.delete();
   }
 });
 
-test('keeps unknown directive payloads opaque and ends ranges on their own line', async () => {
-  await Parser.init();
-  const language = await Language.load(wasmPath);
+test('keeps unknown directive payloads opaque and ends ranges on their own line', () => {
   const parser = new Parser();
   parser.setLanguage(language);
-  const query = new Query(
-    language,
-    await readFile(path.join(import.meta.dirname, '../../queries/highlights.scm'), 'utf8')
-  );
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       for (const line of [
@@ -150,39 +108,20 @@ test('keeps unknown directive payloads opaque and ends ranges on their own line'
           expect(tree.rootNode.descendantsOfType('comment')).toHaveLength(0);
           if (/^#:(project|ref|include|exclude|tool) \/\//.test(line)) {
             expect(directive?.childForFieldName('value')?.text).toBe(line.slice(line.indexOf('//')));
-            expect(
-              query
-                .captures(tree.rootNode)
-                .filter(({ name }) => name === 'string')
-                .map(({ node }) => node.text)
-            ).toEqual([line.slice(line.indexOf('//'))]);
           }
-          expect(
-            query
-              .captures(tree.rootNode)
-              .filter(({ name }) => name === 'keyword.directive')
-              .map(({ node }) => node.text)
-          ).toEqual([line.split(/\s/)[0]]);
         } finally {
           tree.delete();
         }
       }
     }
   } finally {
-    query.delete();
     parser.delete();
   }
 });
 
-test('keeps incomplete SDK payloads on their ignored directive line', async () => {
-  await Parser.init();
-  const language = await Language.load(wasmPath);
+test('keeps incomplete SDK payloads on their ignored directive line', () => {
   const parser = new Parser();
   parser.setLanguage(language);
-  const query = new Query(
-    language,
-    await readFile(path.join(import.meta.dirname, '../../queries/highlights.scm'), 'utf8')
-  );
   try {
     for (const kind of ['sdk', 'package', 'property', 'project', 'ref', 'include', 'exclude']) {
       for (const payload of ['', ' ', ' K', ' PublishAot false', ' "unfinished', ' =', ' @']) {
@@ -195,12 +134,6 @@ test('keeps incomplete SDK payloads on their ignored directive line', async () =
             const directive = tree.rootNode.namedChildren[0]!;
             expect(directive.type).toBe('file_directive');
             expect(directive.text).toBe(line + newline);
-            expect(
-              query
-                .captures(tree.rootNode)
-                .filter(({ name }) => name === 'keyword.directive')
-                .map(({ node }) => node.text)
-            ).toEqual([`#:${kind}`]);
             if (newline) expect(tree.rootNode.namedChildren[1]?.text).toBe('class Program {}');
           } finally {
             tree.delete();
@@ -209,15 +142,13 @@ test('keeps incomplete SDK payloads on their ignored directive line', async () =
       }
     }
   } finally {
-    query.delete();
     parser.delete();
   }
 });
 
-test('preserves surrounding declarations when directives are inserted after code', async () => {
-  await Parser.init();
+test('preserves surrounding declarations when directives are inserted after code', () => {
   const parser = new Parser();
-  parser.setLanguage(await Language.load(wasmPath));
+  parser.setLanguage(language);
   try {
     for (const prefix of [
       'class Q {}',
@@ -244,10 +175,9 @@ test('preserves surrounding declarations when directives are inserted after code
   }
 });
 
-test('does not open multiline comments inside directive payloads', async () => {
-  await Parser.init();
+test('does not open multiline comments inside directive payloads', () => {
   const parser = new Parser();
-  parser.setLanguage(await Language.load(wasmPath));
+  parser.setLanguage(language);
   try {
     for (const line of ['#:tool /*a', '#:project /*a', '#:sdk A /*a', '#:property A= /*a']) {
       for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
@@ -274,10 +204,9 @@ test('does not open multiline comments inside directive payloads', async () => {
   }
 });
 
-test('keeps file-directive-looking text inside preprocessor arguments', async () => {
-  await Parser.init();
+test('keeps file-directive-looking text inside preprocessor arguments', () => {
   const parser = new Parser();
-  parser.setLanguage(await Language.load(wasmPath));
+  parser.setLanguage(language);
   try {
     for (const kind of ['region', 'endregion', 'define', 'undef', 'error', 'warning']) {
       for (const argument of ['#:foo', '#:sdk X', '#:package Humanizer', '#:/ is not valid here']) {
@@ -304,9 +233,8 @@ test('keeps file-directive-looking text inside preprocessor arguments', async ()
   }
 });
 
-test('preserves classes after directive-looking preprocessor arguments containing comments', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
+test('preserves classes after directive-looking preprocessor arguments containing comments', () => {
+  const parser = new Parser().setLanguage(language);
   try {
     for (const kind of ['region', 'endregion', 'define', 'undef', 'error', 'warning']) {
       for (const argument of ['#:sdk/*b*/', '#:a/*b*/ more', '#:Newtonsoft.Json/*/x more']) {
@@ -328,9 +256,8 @@ test('preserves classes after directive-looking preprocessor arguments containin
   }
 });
 
-test('keeps slash-containing standalone directive kinds opaque', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
+test('keeps slash-containing standalone directive kinds opaque', () => {
+  const parser = new Parser().setLanguage(language);
   try {
     for (const kind of ['foo/bar', 'foo/', 'foo/*b*/', 'sdk/*b*/', 'foo//', 'foo/*', 'foo/a/']) {
       const source = `#:${kind} X\nclass C{}`;
@@ -355,9 +282,7 @@ test('keeps slash-containing standalone directive kinds opaque', async () => {
   }
 });
 
-test('separates and trims Unicode horizontal whitespace without changing interior payload text', async () => {
-  await Parser.init();
-  const language = await Language.load(wasmPath);
+test('separates and trims Unicode horizontal whitespace without changing interior payload text', () => {
   const parser = new Parser().setLanguage(language);
   try {
     for (const separator of [
@@ -388,9 +313,8 @@ test(
   'preserves ordinary preprocessor argument boundaries for directive-looking text',
   // This exhaustive matrix can take nearly nine seconds on the Intel CI runner.
   { timeout: 30_000 },
-  async () => {
-    await Parser.init();
-    const parser = new Parser().setLanguage(await Language.load(wasmPath));
+  () => {
+    const parser = new Parser().setLanguage(language);
     try {
       for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
         const separate = parser.parse(`#region${newline}#:package Example${newline}class C{}`)!;
@@ -467,9 +391,8 @@ test(
   }
 );
 
-test('preserves declarations and standalone directives after malformed preprocessor tails', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
+test('preserves declarations and standalone directives after malformed preprocessor tails', () => {
+  const parser = new Parser().setLanguage(language);
   const declarations = ['class C { void M() { var a = 1; } }', 'class E { /* later */ }'];
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
@@ -514,69 +437,34 @@ test('preserves declarations and standalone directives after malformed preproces
   }
 });
 
-test('updates recovered directives and declarations after preprocessor-tail edits', async () => {
-  await Parser.init();
-  const language = await Language.load(wasmPath);
+test('recovers directives and declarations after preprocessor tails', () => {
   const parser = new Parser().setLanguage(language);
-  const query = new Query(
-    language,
-    await readFile(path.join(import.meta.dirname, '../../queries/highlights.scm'), 'utf8')
-  );
   const prefix = '#pragma warning disable CS0618';
-  const captures = (root: Node): unknown[] =>
-    query
-      .captures(root)
-      .map(({ name, node }) => ({ name, text: node.text, start: node.startIndex, end: node.endIndex }));
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       const suffix = `${newline}#nullable enable${newline}#:package Good${newline}class C { void M() {} }`;
-      let tail = '';
-      let tree = parser.parse(prefix + suffix)!;
-      try {
-        for (const nextTail of [' #:package Bad', ' #:x', '', ' #:package Bad /* tail */', '']) {
-          tree.edit(
-            new Edit({
-              startIndex: prefix.length,
-              oldEndIndex: prefix.length + tail.length,
-              newEndIndex: prefix.length + nextTail.length,
-              startPosition: { row: 0, column: prefix.length },
-              oldEndPosition: { row: 0, column: prefix.length + tail.length },
-              newEndPosition: { row: 0, column: prefix.length + nextTail.length },
-            })
-          );
-          const source = prefix + nextTail + suffix;
-          const next = parser.parse(source, tree)!;
+      for (const tail of ['', ' #:package Bad', ' #:x', ' #:package Bad /* tail */']) {
+        const tree = parser.parse(prefix + tail + suffix)!;
+        try {
+          expect(tree.rootNode.hasError).toBe(Boolean(tail));
+          expect(
+            tree.rootNode.descendantsOfType('file_directive').map((node) => node.childForFieldName('name')?.text)
+          ).toEqual(['Good']);
+          expect(
+            tree.rootNode.descendantsOfType('class_declaration').map((node) => node.childForFieldName('name')?.text)
+          ).toEqual(['C']);
+        } finally {
           tree.delete();
-          tree = next;
-          const fresh = parser.parse(source)!;
-          try {
-            expect(tree.rootNode.hasError).toBe(Boolean(nextTail));
-            expect(tree.rootNode.toString()).toBe(fresh.rootNode.toString());
-            expect(captures(tree.rootNode)).toEqual(captures(fresh.rootNode));
-            expect(
-              tree.rootNode.descendantsOfType('file_directive').map((node) => node.childForFieldName('name')?.text)
-            ).toEqual(['Good']);
-            expect(
-              tree.rootNode.descendantsOfType('class_declaration').map((node) => node.childForFieldName('name')?.text)
-            ).toEqual(['C']);
-          } finally {
-            fresh.delete();
-          }
-          tail = nextTail;
         }
-      } finally {
-        tree.delete();
       }
     }
   } finally {
-    query.delete();
     parser.delete();
   }
 });
 
-test('keeps directive-looking text inside literals and directive filenames', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
+test('keeps directive-looking text inside literals and directive filenames', () => {
+  const parser = new Parser().setLanguage(language);
   try {
     for (const literal of [
       '"#:x"',
@@ -621,9 +509,8 @@ test('keeps directive-looking text inside literals and directive filenames', asy
   }
 });
 
-test('preserves standalone directives after consumed preprocessor newlines during recovery', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
+test('preserves standalone directives after consumed preprocessor newlines during recovery', () => {
+  const parser = new Parser().setLanguage(language);
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       for (const middle of ['#nullable enable', '#region r', '#:weird v']) {
@@ -648,13 +535,8 @@ test('preserves standalone directives after consumed preprocessor newlines durin
   }
 });
 
-test('keeps recovery trees and highlights consistent after editing a trailing directive', async () => {
-  await Parser.init();
-  const parser = new Parser().setLanguage(await Language.load(wasmPath));
-  const query = new Query(
-    parser.language!,
-    await readFile(path.join(import.meta.dirname, '../../queries/highlights.scm'), 'utf8')
-  );
+test('keeps recovery errors after a region before a trailing directive', () => {
+  const parser = new Parser().setLanguage(language);
   const source = [
     '#:package Before',
     'class C {',
@@ -668,43 +550,11 @@ test('keeps recovery trees and highlights consistent after editing a trailing di
     '',
   ].join('\n');
   const index = 113;
-  const inserted = '#region R\n';
-  const next = source.slice(0, index) + inserted + source.slice(index);
-
-  const old = parser.parse(source)!;
+  const tree = parser.parse(`${source.slice(0, index)}#region R\n${source.slice(index)}`)!;
   try {
-    old.edit(
-      new Edit({
-        startIndex: index,
-        oldEndIndex: index,
-        newEndIndex: index + inserted.length,
-        startPosition: point(source.slice(0, index)),
-        oldEndPosition: point(source.slice(0, index)),
-        newEndPosition: point(next.slice(0, index + inserted.length)),
-      })
-    );
-    const incremental = parser.parse(next, old)!;
-    const fresh = parser.parse(next)!;
-    try {
-      expect(incremental.rootNode.hasError).toBe(true);
-      expect(incremental.rootNode.toString()).toBe(fresh.rootNode.toString());
-      const captures = (node: Node): unknown =>
-        query
-          .captures(node)
-          .map(({ name, node: capture }) => [name, capture.type, capture.text, capture.startIndex, capture.endIndex]);
-      expect(captures(incremental.rootNode)).toEqual(captures(fresh.rootNode));
-    } finally {
-      incremental.delete();
-      fresh.delete();
-    }
+    expect(tree.rootNode.hasError).toBe(true);
   } finally {
-    old.delete();
-    query.delete();
+    tree.delete();
     parser.delete();
   }
 });
-
-function point(text: string): { row: number; column: number } {
-  const lines = text.split('\n');
-  return { row: lines.length - 1, column: lines.at(-1)!.length };
-}
