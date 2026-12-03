@@ -1184,7 +1184,7 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
-// Whether a token cannot follow a complete type (a name, `?`, or `]`) in type arguments: only a tuple element name
+// Whether a token cannot follow a complete type (a name, `?`, `]`, or `>`) in type arguments: only a tuple element name
 // follows one without a separator, and a tuple type never does, so `(` after one is a call.
 static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses) {
     return (identifier && parentheses == 0) || c == '(';
@@ -1204,7 +1204,7 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
         int32_t c = lexer->lookahead;
         bool identifier = is_id_start(c) || c == '@';
         if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
-        after_identifier = identifier || c == '?' || c == ']';
+        after_identifier = identifier || c == '?' || c == ']' || c == '>';
         advance(lexer);
         if (identifier) {
             advance_identifier(lexer);
