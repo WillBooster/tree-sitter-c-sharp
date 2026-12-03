@@ -30,6 +30,7 @@ fn main() {
     for header in [
         "awaitIdentifier.h",
         "identifierCharacters.h",
+        "preprocInactive.h",
         "recordKeyword.h",
     ] {
         println!("cargo:rerun-if-changed=src/{header}");

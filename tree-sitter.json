@@ -11,6 +11,7 @@
       "external-files": [
         "src/awaitIdentifier.h",
         "src/identifierCharacters.h",
+        "src/preprocInactive.h",
         "src/recordKeyword.h",
         "src/tree_sitter/alloc.h",
         "src/tree_sitter/array.h",

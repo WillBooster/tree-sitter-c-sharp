@@ -1275,3 +1275,52 @@ B();
         function: (identifier)
         arguments: (argument_list))))
   (preproc_endif))
+
+================================================================================
+Generated line mappings inside type arguments
+================================================================================
+
+__builder.OpenComponent<global::Test.MyComponent<
+#nullable restore
+#line (1,17)-(1,24) "x:\dir\TestComponent.cshtml"
+string?
+
+#line default
+#line hidden
+#nullable disable
+            >>(0);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        (member_access_expression
+          (identifier)
+          (generic_name
+            (identifier)
+            (type_argument_list
+              (qualified_name
+                (alias_qualified_name
+                  (identifier)
+                  (identifier))
+                (generic_name
+                  (identifier)
+                  (type_argument_list
+                    (preproc_nullable)
+                    (preproc_line
+                      (integer_literal)
+                      (integer_literal)
+                      (integer_literal)
+                      (integer_literal)
+                      (string_literal
+                        (string_literal_content)))
+                    (nullable_type
+                      (predefined_type))
+                    (preproc_line)
+                    (preproc_line)
+                    (preproc_nullable)))))))
+        (argument_list
+          (argument
+            (integer_literal)))))))
