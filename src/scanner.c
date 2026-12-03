@@ -936,23 +936,24 @@ static bool local_function_body_follows(TSLexer *lexer) {
     return buf_equals(word, length, "where");
 }
 
-// Advances past a character of the parameter list, skipping a whole comment or a string or character literal, so that
-// their parentheses do not count. Returns the character when it is a parenthesis, and 0 otherwise.
-static int32_t advance_parameter_character(TSLexer *lexer) {
+// Advances past a character, skipping a whole comment or string or character literal, whose punctuation does not count.
+// Returns the character, or 0 after a comment.
+static int32_t advance_skipping_literal(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
     advance(lexer);
-    if (c == '/' && lexer->lookahead == '/') {
-        skip_line_comment(lexer);
-    } else if (c == '/' && lexer->lookahead == '*') {
-        skip_block_comment(lexer);
-    } else if (c == '"' || c == '\'') {
+    if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
+        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        else skip_block_comment(lexer);
+        return 0;
+    }
+    if (c == '"' || c == '\'') {
         while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != c) {
             if (lexer->lookahead == '\\') advance(lexer);
             advance(lexer);
         }
         advance(lexer);
     }
-    return c == '(' || c == ')' ? c : 0;
+    return c;
 }
 
 // Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
@@ -965,25 +966,11 @@ static bool parameter_list_follows(TSLexer *lexer) {
         if (lexer->lookahead != '(') return false;
     }
     for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
-        int32_t parenthesis = advance_parameter_character(lexer);
-        if (parenthesis == '(') depth++;
-        if (parenthesis == ')' && --depth == 0) return local_function_body_follows(lexer);
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(') depth++;
+        if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
     }
     return false;
-}
-
-// Advances past a character, skipping a whole string or character literal. Returns the character.
-static int32_t advance_skipping_literal(TSLexer *lexer) {
-    int32_t c = lexer->lookahead;
-    advance(lexer);
-    if (c == '"' || c == '\'') {
-        while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != c) {
-            if (lexer->lookahead == '\\') advance(lexer);
-            advance(lexer);
-        }
-        advance(lexer);
-    }
-    return c;
 }
 
 // Whether the initializer after `T? name =`, which the lexer is in, ends a declaration rather than the true arm of a
