@@ -2194,8 +2194,7 @@ function fileDirectiveArguments($, kind, separator, extraField) {
 }
 
 /**
- * Ends a directive that opens no conditional section: at a line break, or at the end of the input, which a file may
- * reach without a final line break.
+ * Ends a directive line at a line break, or at the end of the input, which a file may reach without a final line break.
  *
  * @returns {import('@willbooster/web-tree-sitter/dsl').ChoiceRule}
  */
