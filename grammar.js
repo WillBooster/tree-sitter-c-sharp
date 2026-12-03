@@ -2093,12 +2093,19 @@ module.exports = grammar({
       choice(
         $._unconditional_function_body,
         field('body', alias(sym('preproc_if_in_generic_function_body'), sym('preproc_if'))),
-        seq(alias(sym('preproc_if_in_constraints'), sym('preproc_if')), $._generic_function_body)
+        seq(
+          alias(sym('preproc_if_in_constraints'), sym('preproc_if')),
+          repeat($.type_parameter_constraints_clause),
+          $._generic_function_body
+        )
       ),
 
     _unconditional_function_body: ($) => choice(field('body', $.block), arrowBody($, 'body'), statementEnd()),
 
-    _conditional_arrow_expression_clause: ($) => seq('=>', $._conditional_expression_tail),
+    _conditional_arrow_expression_clause: ($) => seq('=>', $._conditional_value_tail),
+
+    _conditional_value_tail: ($) =>
+      choice($._conditional_expression_tail, alias($._ref_conditional_expression_tail, $.ref_expression)),
 
     _conditional_expression_tail: ($) =>
       choice(
@@ -2534,14 +2541,7 @@ module.exports = grammar({
     _for_update: ($) => seq(field('update', optional(commaSep1($.expression))), ')'),
 
     return_statement: ($) =>
-      seq(
-        'return',
-        choice(
-          seq(optional($.expression), statementEnd()),
-          $._conditional_expression_tail,
-          alias($._ref_conditional_expression_tail, $.ref_expression)
-        )
-      ),
+      seq('return', choice(seq(optional($.expression), statementEnd()), $._conditional_value_tail)),
 
     _ref_conditional_expression_tail: ($) => seq('ref', $._conditional_expression_tail),
 

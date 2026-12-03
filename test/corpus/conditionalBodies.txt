@@ -242,6 +242,13 @@ class C {
     yield break;
   }
 
+  ref int Select(bool ready, ref int a, ref int b) => ref ready ? ref a :
+#if FAST
+    ref b;
+#else
+    ref a;
+#endif
+
   string Name =>
 #if DEBUG
     "debug";
@@ -366,6 +373,35 @@ class C {
                 alternative: (preproc_else
                   (integer_literal)))))
           (yield_statement)))
+      (method_declaration
+        returns: (ref_type
+          type: (predefined_type))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier)))
+        body: (arrow_expression_clause
+          (ref_expression
+            (conditional_expression
+              condition: (identifier)
+              consequence: (ref_expression
+                (identifier))
+              alternative: (preproc_if
+                condition: (identifier)
+                (ref_expression
+                  (identifier))
+                alternative: (preproc_else
+                  (ref_expression
+                    (identifier))))))))
       (property_declaration
         type: (predefined_type)
         name: (identifier)
@@ -454,6 +490,15 @@ class C {
       return value;
     }
   }
+
+  void Mixed<T, U>()
+#if A
+    where T : class
+#else
+    where T : struct
+#endif
+    where U : new()
+  {}
 
   abstract void M<T>()
 #if A
@@ -544,6 +589,29 @@ class C {
             body: (block
               (return_statement
                 (identifier))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        type_parameters: (type_parameter_list
+          (type_parameter
+            name: (identifier))
+          (type_parameter
+            name: (identifier)))
+        parameters: (parameter_list)
+        (preproc_if
+          condition: (identifier)
+          (type_parameter_constraints_clause
+            (identifier)
+            (type_parameter_constraint))
+          alternative: (preproc_else
+            (type_parameter_constraints_clause
+              (identifier)
+              (type_parameter_constraint))))
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint
+            (constructor_constraint)))
+        body: (block))
       (method_declaration
         (modifier)
         returns: (predefined_type)

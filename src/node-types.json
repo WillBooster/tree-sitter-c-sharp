@@ -2508,6 +2508,10 @@
         {
           "type": "preproc_if",
           "named": true
+        },
+        {
+          "type": "type_parameter_constraints_clause",
+          "named": true
         }
       ]
     }
