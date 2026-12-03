@@ -824,7 +824,6 @@ module.exports = grammar({
         [empty, sym(prefix + 'argument_list')],
         [empty, object],
         [empty, sym(prefix + 'switch_expression')],
-        [empty, top, initializer],
         [empty, initializer, object],
       ];
     }),
