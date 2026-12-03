@@ -29,7 +29,8 @@ static bool condition_is_false(TSLexer *lexer) {
 }
 
 // Consumes source lines up to and including the line of the `#endif` that closes the current conditional section or,
-// with `stop_at_alternative`, of its next `#else` or `#elif`, which starts a kept branch.
+// with `stop_at_alternative`, of its next `#else` or `#elif` whose condition is not the literal `false`, which starts a
+// kept branch.
 // code-gauge-allow functionCognitiveComplexity -- Nesting depth and the directive kinds that end a section share one line scan.
 static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
     unsigned depth = 0;
@@ -49,7 +50,7 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
             if (depth == 0) break;
             depth--;
         } else if (depth == 0 && stop_at_alternative &&
-                   (buf_equals(name, length, "else") || buf_equals(name, length, "elif"))) {
+                   (buf_equals(name, length, "else") || (buf_equals(name, length, "elif") && !condition_is_false(lexer)))) {
             break;
         }
     }
@@ -59,8 +60,8 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
 
 // The lexer is after `#`. Keeps the first branch of each conditional section, unless its condition is the literal
 // `false`, and matches the source that is not kept as one token: from an `#if false` through the directive line of the
-// next `#elif` or `#else`, or the closing `#endif`, and from an `#elif` or `#else` that follows a kept branch through the
-// closing `#endif`.
+// next `#elif` that is not `#elif false` or `#else`, or the closing `#endif`, and from an `#elif` or `#else` that
+// follows a kept branch through the closing `#endif`.
 static bool scan_preproc_inactive(TSLexer *lexer) {
     char name[5];
     size_t length = read_directive_name(lexer, name, sizeof name);

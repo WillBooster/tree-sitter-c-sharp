@@ -1550,3 +1550,24 @@ var names = assemblies?
                 (identifier))
               (identifier))
             (argument_list)))))))
+
+================================================================================
+Literally false conditional branches
+================================================================================
+
+#if false
+class A {}
+#elif false
+class B {}
+#else
+class D {}
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_inactive)
+  (class_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_endif))
