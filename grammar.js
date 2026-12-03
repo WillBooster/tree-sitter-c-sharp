@@ -201,7 +201,6 @@ module.exports = grammar({
 
   inline: ($) => [
     $._namespace_member_declaration,
-    $._object_creation_type,
     $._nullable_base_type,
     $._parameter_type_with_modifiers,
     $._top_level_item_no_statement,
@@ -602,7 +601,7 @@ module.exports = grammar({
     destructor_declaration: ($) =>
       seq(
         repeat($.attribute_list),
-        optional('extern'),
+        repeat($.modifier),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -1621,8 +1620,6 @@ module.exports = grammar({
           )
         )
       ),
-
-    _object_creation_type: ($) => choice($._name, $.nullable_type, $.predefined_type),
 
     parenthesized_expression: ($) => seq('(', $.non_lvalue_expression, ')'),
 

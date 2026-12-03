@@ -2549,16 +2549,11 @@
           }
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": "extern"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "modifier"
+          }
         },
         {
           "type": "STRING",
@@ -10460,23 +10455,6 @@
         ]
       }
     },
-    "_object_creation_type": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nullable_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        }
-      ]
-    },
     "parenthesized_expression": {
       "type": "SEQ",
       "members": [
@@ -14458,7 +14436,6 @@
   ],
   "inline": [
     "_namespace_member_declaration",
-    "_object_creation_type",
     "_nullable_base_type",
     "_parameter_type_with_modifiers",
     "_top_level_item_no_statement"

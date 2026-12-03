@@ -242,6 +242,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
         body: (block))
       (comment)
       (destructor_declaration
+        (modifier)
         name: (identifier)
         parameters: (parameter_list)
         body: (block))

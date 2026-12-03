@@ -31,7 +31,9 @@ Known gaps:
 
 ## Syntax trees
 
-Type tests against a type (`x is T`) use `is_expression`, and other patterns use `is_pattern_expression`.
+A type test against a predefined, nullable, array, or other type that is not a plain name (`x is int`, `x is T?`) uses
+`is_expression`. Other tests use `is_pattern_expression`, where a plain name (`x is T`, `x is List<int>`) reads as a
+`constant_pattern`.
 A `conditional_access_expression` holds its receiver and the member or element binding after `?`; a member access,
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
