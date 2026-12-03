@@ -11,4 +11,3 @@ examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitT
 examples/PowerToys/src/settings-ui/Settings.UI/ViewModels/PowerLauncherViewModel.cs
 examples/nunit/src/NUnitFramework/framework/Internal/DisposeHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/OSPlatform.cs
-examples/nunit/src/NUnitFramework/framework/Internal/OverloadResolutionPriorityAttribute.cs

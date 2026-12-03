@@ -115,7 +115,7 @@ module.exports = grammar({
       $.property_declaration,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
     ],
     [
       $.operator_declaration,
@@ -124,13 +124,13 @@ module.exports = grammar({
       $._indexer_signature,
       $.property_declaration,
       sym('preproc_elif_in_indexer_modifiers_with_content'),
-      sym('preproc_elif_in_method_modifiers'),
+      sym('preproc_elif_in_modifiers'),
     ],
     [
       $.conditional_indexer_declaration,
       $._indexer_signature,
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_attribute_list_with_content'),
     ],
@@ -141,12 +141,12 @@ module.exports = grammar({
       $._indexer_signature,
       $.property_declaration,
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
     ],
-    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_method_modifiers')],
+    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_modifiers')],
     [
       sym('preproc_if_in_indexer_modifiers'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_in_attribute_list'),
@@ -155,7 +155,7 @@ module.exports = grammar({
       $.conditional_indexer_declaration,
       $._indexer_signature,
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_in_attribute_list'),
@@ -165,18 +165,18 @@ module.exports = grammar({
       $._indexer_signature,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_in_attribute_list'),
     ],
     [
       sym('preproc_elif_in_indexer_modifiers_with_content'),
-      sym('preproc_elif_in_method_modifiers'),
+      sym('preproc_elif_in_modifiers'),
       sym('preproc_elif_in_empty_base'),
       sym('preproc_elif_in_attribute_list_with_content'),
     ],
-    [sym('preproc_elif_in_indexer_modifiers_with_content'), sym('preproc_elif_in_method_modifiers')],
+    [sym('preproc_elif_in_indexer_modifiers_with_content'), sym('preproc_elif_in_modifiers')],
     [$._attribute_list, sym('preproc_elif_in_attribute_list_with_content')],
     [
       $._attribute_list,
@@ -204,18 +204,18 @@ module.exports = grammar({
       $._indexer_signature,
       $.property_declaration,
       sym('preproc_elif_in_indexer_modifiers_with_content'),
-      sym('preproc_elif_in_method_modifiers'),
+      sym('preproc_elif_in_modifiers'),
     ],
     [
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_attribute_list_with_content'),
     ],
-    [sym('preproc_else_in_indexer_modifiers_with_content'), sym('preproc_else_in_method_modifiers')],
+    [sym('preproc_else_in_indexer_modifiers_with_content'), sym('preproc_else_in_modifiers')],
     [
       sym('preproc_if_in_indexer_modifiers'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_in_attribute_list'),
     ],
@@ -223,7 +223,7 @@ module.exports = grammar({
       $._indexer_signature,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if_in_attribute_list'),
     ],
@@ -231,12 +231,12 @@ module.exports = grammar({
       $._indexer_signature,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
     ],
     [
       $.conditional_indexer_declaration,
       $._indexer_signature,
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if'),
@@ -244,7 +244,7 @@ module.exports = grammar({
     ],
     [
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_with_content'),
       sym('preproc_else_in_attribute_list_with_content'),
@@ -252,7 +252,7 @@ module.exports = grammar({
     [
       $.conditional_indexer_declaration,
       $._indexer_signature,
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_with_content'),
       sym('preproc_else_in_attribute_list_with_content'),
@@ -261,7 +261,7 @@ module.exports = grammar({
       $.conditional_indexer_declaration,
       $._indexer_signature,
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_with_content'),
       sym('preproc_else_in_attribute_list_with_content'),
@@ -286,11 +286,11 @@ module.exports = grammar({
       $._indexer_signature,
       $.property_declaration,
       sym('preproc_else_in_indexer_modifiers_with_content'),
-      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_modifiers'),
     ],
     [
       sym('preproc_if_in_indexer_modifiers'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if'),
@@ -300,7 +300,7 @@ module.exports = grammar({
       $.conditional_indexer_declaration,
       $._indexer_signature,
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if'),
@@ -311,7 +311,7 @@ module.exports = grammar({
       $._indexer_signature,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
       sym('preproc_if_in_method_signature'),
       sym('preproc_if_in_empty_base'),
       sym('preproc_if'),
@@ -649,12 +649,6 @@ module.exports = grammar({
     [
       $._lambda_expression_init,
       $._typed_lambda_expression_init,
-      sym('preproc_else_in_expression_with_content'),
-      sym('preproc_else_in_attribute_list_with_content'),
-    ],
-    [
-      $._lambda_expression_init,
-      $._typed_lambda_expression_init,
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_expression_with_content'),
       sym('preproc_else_in_attribute_list_with_content'),
@@ -784,12 +778,6 @@ module.exports = grammar({
       sym('preproc_else_in_attribute_list_with_content'),
     ],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_attribute_list')],
-    [
-      sym('_lambda_expression_init'),
-      sym('_typed_lambda_expression_init'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_in_attribute_list'),
-    ],
     [
       sym('_attribute_list'),
       sym('_lambda_expression_init'),
@@ -947,6 +935,22 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_in_expression_with_content')],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_else_in_modifiers'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_if_in_expression')],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_if_in_modifiers'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
     [$.try_statement],
     [$._object_initializer_element, $.initializer_expression],
     [$._object_initializer_element, sym('preproc_elif_in_initializer')],
@@ -1451,6 +1455,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'class',
         field('name', $.identifier),
         optional($.type_parameter_list),
@@ -1465,6 +1470,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
         field('name', $.identifier),
@@ -1484,6 +1490,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'enum',
         field('name', $.identifier),
         optional($._enum_base_clause)
@@ -1512,6 +1519,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'interface',
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
@@ -1526,6 +1534,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'delegate',
         field('type', $.type),
         field('name', $.identifier),
@@ -1535,7 +1544,8 @@ module.exports = grammar({
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) => seq(repeat($._attribute_list), repeat($.modifier), $._record_header),
+    _record_declaration_initializer: ($) =>
+      seq(repeat($._attribute_list), repeat($.modifier), optional(conditionalModifiers()), $._record_header),
 
     _modified_member_record: ($) =>
       seq(
@@ -1872,6 +1882,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         optional(seq(alias('const', $.modifier), repeat($.modifier))),
         $.variable_declaration,
         statementEnd()
@@ -1895,8 +1906,11 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         choice(
-          repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
+          seq(repeat($.modifier), optional(conditionalModifiers())),
+          prec.dynamic(
+            1,
+            seq(repeat($.modifier), optional(conditionalModifiers()), alias('partial', $.modifier), repeat($.modifier))
+          )
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('parameters', $.parameter_list)
@@ -1925,7 +1939,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
-        optional(conditionalMethodModifiers()),
+        optional(conditionalModifiers()),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
         field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
@@ -1938,6 +1952,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -1948,7 +1963,14 @@ module.exports = grammar({
     event_field_declaration: ($) =>
       prec.dynamic(
         1,
-        seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
+        seq(
+          repeat($._attribute_list),
+          repeat($.modifier),
+          optional(conditionalModifiers()),
+          'event',
+          $.variable_declaration,
+          statementEnd()
+        )
       ),
 
     accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
@@ -2001,6 +2023,7 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalModifiers()),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
@@ -4068,13 +4091,13 @@ module.exports = grammar({
       true
     ),
     ...preprocIf(
-      '_in_method_modifiers',
+      '_in_modifiers',
       ($) =>
         seq(
           repeat($._base_list_trivia),
           repeat($._attribute_list),
           repeat(sym('modifier')),
-          optional(conditionalMethodModifiers())
+          optional(conditionalModifiers())
         ),
       -1,
       false,
@@ -4586,8 +4609,8 @@ function preprocessor(command) {
   return alias(new RegExp('#[ \t]*' + command), '#' + command);
 }
 
-function conditionalMethodModifiers() {
-  const group = alias(sym('preproc_if_in_method_modifiers'), sym('preproc_if'));
+function conditionalModifiers() {
+  const group = alias(sym('preproc_if_in_modifiers'), sym('preproc_if'));
   return seq(group, repeat(choice(sym('modifier'), group)));
 }
 
@@ -4783,7 +4806,7 @@ function indexerMemberConflicts() {
       ...declarations,
       sym('preproc_if_in_indexer_modifiers'),
       sym('preproc_if_in_indexer_signature'),
-      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_modifiers'),
     ],
   ];
 }

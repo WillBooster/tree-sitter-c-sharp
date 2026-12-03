@@ -1348,3 +1348,91 @@ B();
       (invocation_expression
         function: (identifier)
         arguments: (argument_list)))))
+
+================================================================================
+Modifiers inside conditional directives
+================================================================================
+
+class C {
+  public
+#if X
+  override
+#endif
+  void M() {}
+#if X
+  public
+#endif
+  static int f;
+#if X
+  internal
+#else
+  private
+#endif
+  int P { get; }
+}
+#if X
+public
+#else
+internal
+#endif
+sealed class D {}
+#if X
+[Obsolete] public
+#endif
+record R(int A);
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        (preproc_if
+          condition: (identifier)
+          (modifier))
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block))
+      (field_declaration
+        (preproc_if
+          condition: (identifier)
+          (modifier))
+        (modifier)
+        (variable_declaration
+          type: (predefined_type)
+          (variable_declarator
+            name: (identifier))))
+      (property_declaration
+        (preproc_if
+          condition: (identifier)
+          (modifier)
+          alternative: (preproc_else
+            (modifier)))
+        type: (predefined_type)
+        name: (identifier)
+        accessors: (accessor_list
+          (accessor_declaration)))))
+  (class_declaration
+    (preproc_if
+      condition: (identifier)
+      (modifier)
+      alternative: (preproc_else
+        (modifier)))
+    (modifier)
+    name: (identifier)
+    body: (declaration_list))
+  (record_declaration
+    (preproc_if
+      condition: (identifier)
+      (attribute_list
+        (attribute
+          name: (identifier)))
+      (modifier))
+    name: (identifier)
+    (parameter_list
+      (parameter
+        type: (predefined_type)
+        name: (identifier)))))
