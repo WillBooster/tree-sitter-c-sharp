@@ -1163,29 +1163,7 @@ static bool is_directive_horizontal(int32_t c) {
         (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
 }
 
-static bool scan_pragma_boundary(TSLexer *lexer) {
-    if (is_directive_identifier_continue(lexer->lookahead)) return false;
-    lexer->mark_end(lexer);
-    if (lexer->lookahead == '\\') {
-        advance(lexer);
-        if (lexer->lookahead == 'u' || lexer->lookahead == 'U') return false;
-    }
-    lexer->result_symbol = PRAGMA_BOUNDARY;
-    return true;
-}
-
-static bool scan_pragma_text(TSLexer *lexer) {
-    char name[8];
-    size_t length = 0;
-    while (length < sizeof(name) && lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
-        name[length++] = (char)lexer->lookahead;
-        advance(lexer);
-    }
-    if (!is_directive_identifier_continue(lexer->lookahead) && !is_id_continue(lexer->lookahead) &&
-        lexer->lookahead != '\\' &&
-        (buf_equals(name, length, "warning") || buf_equals(name, length, "checksum"))) return false;
-    return scan_preproc_arg(lexer, true, PRAGMA_TEXT);
-}
+#include "pragmaDirectives.h"
 
 // code-gauge-allow functionCognitiveComplexity -- Directive-kind recognition and fallback share the source line and marked token end.
 static bool scan_file_directive_kind(TSLexer *lexer) {

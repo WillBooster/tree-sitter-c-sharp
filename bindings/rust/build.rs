@@ -35,6 +35,7 @@ fn main() {
         "nullableRank.h",
         "nullableRankMemo.h",
         "nullableTypes.h",
+        "pragmaDirectives.h",
         "questionContext.h",
         "questionGuard.h",
         "questionLiterals.h",

@@ -59,7 +59,7 @@ test.each(['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029'])(
   'recovers from malformed directive tails across %j line endings in linear time',
   { timeout: 60_000 },
   (newline) => {
-    const line = '#pragma warning disable X #:x' + newline;
+    const line = '#line default #:x' + newline;
     expectBoundedGrowth(line.repeat(500) + 'class C {}', line.repeat(5000) + 'class C {}');
   }
 );

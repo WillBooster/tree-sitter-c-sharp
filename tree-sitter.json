@@ -16,6 +16,7 @@
         "src/nullableRank.h",
         "src/nullableRankMemo.h",
         "src/nullableTypes.h",
+        "src/pragmaDirectives.h",
         "src/questionContext.h",
         "src/questionGuard.h",
         "src/questionLiterals.h",
