@@ -2502,7 +2502,7 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
@@ -6819,6 +6819,10 @@
         {
           "type": "type_declaration",
           "named": true
+        },
+        {
+          "type": "type_parameter_constraints_clause",
+          "named": true
         }
       ]
     }
@@ -6956,6 +6960,10 @@
         },
         {
           "type": "type_declaration",
+          "named": true
+        },
+        {
+          "type": "type_parameter_constraints_clause",
           "named": true
         }
       ]
@@ -7175,6 +7183,10 @@
         },
         {
           "type": "type_declaration",
+          "named": true
+        },
+        {
+          "type": "type_parameter_constraints_clause",
           "named": true
         }
       ]
