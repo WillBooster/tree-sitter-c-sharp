@@ -696,6 +696,84 @@ class C {
               arguments: (argument_list))))))))
 
 ================================================================================
+Await identifiers outside async functions
+================================================================================
+
+class C {
+    void M(int[] await) {
+        Use(await);
+        await[0] = await.Length + 1;
+        var negated = await - 1;
+        int[] spread = [..await];
+        var named = await => await * 2;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (array_type
+              (predefined_type)
+              (array_rank_specifier))
+            (identifier)))
+        (block
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (identifier)))))
+          (expression_statement
+            (assignment_expression
+              (element_access_expression
+                (identifier)
+                (bracketed_argument_list
+                  (argument
+                    (integer_literal))))
+              (binary_expression
+                (member_access_expression
+                  (identifier)
+                  (identifier))
+                (integer_literal))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (binary_expression
+                  (identifier)
+                  (integer_literal)))))
+          (local_declaration_statement
+            (variable_declaration
+              (array_type
+                (predefined_type)
+                (array_rank_specifier))
+              (variable_declarator
+                (identifier)
+                (collection_expression
+                  (collection_element
+                    (spread_element
+                      (identifier)))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (lambda_expression
+                  (implicit_parameter)
+                  (binary_expression
+                    (identifier)
+                    (integer_literal)))))))))))
+
+================================================================================
 Async identifiers in types and calls
 ================================================================================
 
