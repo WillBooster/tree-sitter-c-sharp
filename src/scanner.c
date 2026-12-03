@@ -1131,7 +1131,8 @@ typedef enum {
     TYPE_ARGUMENTS_OR_COMPARISON,
 } LessThanReading;
 
-// Reads the token after the closing `>` of type arguments: a token that cannot continue a comparison closes them.
+// Reads the token after the closing `>` of type arguments: one of the followers that the C# compiler prefers as
+// closing them (§6.2.5), such as `(`, `)`, `.` or `;`, does, even where a comparison could also continue with it.
 static LessThanReading type_arguments_end(TSLexer *lexer) {
     if (skip_trivia_and_directives(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
@@ -1150,9 +1151,9 @@ static bool follows_complete_type(int32_t c, bool identifier, unsigned parenthes
     return (identifier && parentheses == 0) || c == '(';
 }
 
-// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by a token that a comparison
-// cannot continue with, the rule by which the C# compiler reads `<` in an expression (§6.2.5). The look stops after a
-// bounded number of tokens to keep parsing linear.
+// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by one of the tokens that the
+// C# compiler prefers as following type arguments in an expression (§6.2.5), approximating its rule with a lookahead
+// that stops after a bounded number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
 static LessThanReading type_arguments_follow(TSLexer *lexer) {

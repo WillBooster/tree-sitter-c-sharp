@@ -2341,8 +2341,9 @@ function lessThan() {
 }
 
 /**
- * Opens type parameters or type arguments. Where a comparison may follow instead, the scanner reads `<` by the rule of
- * the C# compiler: it opens type arguments when they close with `>` and the token after it cannot continue a comparison.
+ * Opens type parameters or type arguments. Where a comparison may follow instead, the scanner approximates the rule of
+ * the C# compiler: it opens type arguments when they close with `>` followed by a token that the compiler prefers after
+ * type arguments (§6.2.5), such as `(`, even where a comparison could also continue with it.
  */
 function typeListOpen() {
   return alias(sym('_type_list_open'), '<');
