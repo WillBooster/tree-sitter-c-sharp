@@ -47,6 +47,7 @@ enum TokenType {
     RECORD_CONSTRUCTOR,
     MEMBER_RECORD_MODIFIER,
     CREATION_TYPE_START,
+    CREATION_NULLABLE_QUESTION,
 };
 
 typedef enum {
@@ -337,7 +338,8 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
     if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
 
-    if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION]) &&
+    if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION] ||
+         valid_symbols[CREATION_NULLABLE_QUESTION]) &&
         !valid_symbols[OPT_SEMI]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '?') return scan_question(lexer, valid_symbols);
@@ -1173,6 +1175,12 @@ static bool spaced_index_follows(TSLexer *lexer) {
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
+// Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
+static bool empty_rank_follows(TSLexer *lexer) {
+    advance(lexer);
+    return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
+}
+
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
 // Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
 // follows other than as an array rank specifier (`T?[]`, `T?[,]`): a ternary `?` is spaced from a following collection
@@ -1190,8 +1198,8 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     bool nullable;
     QuestionReading reading = TERNARY;
     if (lexer->lookahead == '[') {
-        advance(lexer);
-        nullable = !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
+        // In an array creation, a rank continues the element type: `new byte[]?[n]`.
+        nullable = valid_symbols[CREATION_NULLABLE_QUESTION] || empty_rank_follows(lexer);
         access = !nullable;
     } else if (skip_ws_and_comments(lexer)) {
         // A division cannot start an operand.
@@ -1231,7 +1239,9 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
 // Emits the `?` of the reading among those the parser accepts here.
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading) {
     bool both = valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION];
-    if (reading == NULLABLE_OR_TERNARY && both) {
+    if (reading == NULLABLE && valid_symbols[CREATION_NULLABLE_QUESTION]) {
+        lexer->result_symbol = CREATION_NULLABLE_QUESTION;
+    } else if (reading == NULLABLE_OR_TERNARY && both) {
         lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
     } else if (valid_symbols[NULLABLE_QUESTION] && (reading == NULLABLE || !valid_symbols[TERNARY_QUESTION])) {
         lexer->result_symbol = NULLABLE_QUESTION;

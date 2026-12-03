@@ -51,6 +51,8 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.array_creation_expression, $._creation_array_type],
+    [$._simple_name, $._generic_cast_type],
     [$._assignment_pointer_cast, $._lvalue_cast_expression],
     [$._assignment_pointer_expression, $._pointer_indirection_expression],
     [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
@@ -194,6 +196,7 @@ module.exports = grammar({
     sym('_record_constructor'),
     sym('_member_record_modifier'),
     sym('_creation_type_start'),
+    sym('_creation_nullable_question'),
   ],
 
   extras: ($) => [
@@ -1351,6 +1354,7 @@ module.exports = grammar({
             choice(
               $.lvalue_expression,
               $.integer_literal,
+              alias($._assignment_pointer_cast, $.cast_expression),
               $.parenthesized_expression,
               $.invocation_expression,
               $.postfix_unary_expression,
@@ -1558,16 +1562,19 @@ module.exports = grammar({
     cast_expression: ($) =>
       prec(
         PREC.CAST,
-        prec.dynamic(
-          1,
-          seq(
-            // higher than invocation, lower than binary
-            '(',
-            field('type', $.type),
-            ')',
-            field('value', $.expression)
-          )
+        choice(
+          prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $.expression))),
+          // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
+          // which outweighs the element access preference (+2) for `(items)[i]`.
+          prec.dynamic(3, seq('(', field('type', $._generic_cast_type), ')', field('value', $.collection_expression)))
         )
+      ),
+
+    _generic_cast_type: ($) =>
+      choice(
+        $.generic_name,
+        alias(seq(field('qualifier', $._name), '.', field('name', $.generic_name)), $.qualified_name),
+        alias(seq(field('alias', $.identifier), '::', field('name', $.generic_name)), $.alias_qualified_name)
       ),
 
     checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
@@ -1752,9 +1759,28 @@ module.exports = grammar({
         seq(
           'new',
           optional(sym('_creation_type_start')),
-          field('type', $.array_type),
+          field('type', choice($.array_type, alias($._creation_array_type, $.array_type))),
           optional($.initializer_expression)
         )
+      ),
+
+    // An array of nullable arrays (`new byte[]?[n]`), whose `?` the scanner reads as part of the type here rather than
+    // as a conditional access on `new byte[]`.
+    _creation_array_type: ($) =>
+      prec.right(
+        seq(
+          field(
+            'type',
+            choice(alias($._creation_nullable_array_type, $.nullable_type), alias($._creation_array_type, $.array_type))
+          ),
+          field('rank', $.array_rank_specifier)
+        )
+      ),
+
+    _creation_nullable_array_type: ($) =>
+      seq(
+        field('type', choice($.array_type, alias($._creation_array_type, $.array_type))),
+        alias(sym('_creation_nullable_question'), '?')
       ),
 
     anonymous_method_expression: ($) =>

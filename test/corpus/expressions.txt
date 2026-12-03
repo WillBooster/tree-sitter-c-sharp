@@ -5823,6 +5823,7 @@ Pointer writes through casts of address literals
 
 *(int*)0 = 0;
 *(byte*)0x1000 += 1;
+*(int*)(nint)address = value;
 
 --------------------------------------------------------------------------------
 
@@ -5844,7 +5845,18 @@ Pointer writes through casts of address literals
             (pointer_type
               (predefined_type))
             (integer_literal)))
-        (integer_literal)))))
+        (integer_literal))))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (prefix_unary_expression
+          (cast_expression
+            (pointer_type
+              (predefined_type))
+            (cast_expression
+              (identifier)
+              (identifier))))
+        (identifier)))))
 
 ================================================================================
 Element access on parenthesized names
@@ -5872,3 +5884,91 @@ var next = ((entries)[0]._next).Index;
                       (integer_literal))))
                 (identifier)))
             (identifier)))))))
+
+================================================================================
+Collection casts to generic types
+================================================================================
+
+var mask = (System.ReadOnlySpan<ushort>)[0, 0xFFFF];
+var ones = (List<int>)[1];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (identifier))
+            (qualified_name)
+            (qualified_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (collection_expression
+              (collection_element
+                (expression_element
+                  (integer_literal)))
+              (collection_element
+                (expression_element
+                  (integer_literal)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (collection_expression
+              (collection_element
+                (expression_element
+                  (integer_literal))))))))))
+
+================================================================================
+Arrays of nullable arrays
+================================================================================
+
+var buffers = new byte[]?[n];
+var jagged = new byte[]?[n][];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (array_creation_expression
+            (array_type
+              (nullable_type
+                (array_type
+                  (predefined_type)
+                  (array_rank_specifier)))
+              (array_rank_specifier
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (array_creation_expression
+            (array_type
+              (array_type
+                (nullable_type
+                  (array_type
+                    (predefined_type)
+                    (array_rank_specifier)))
+                (array_rank_specifier
+                  (identifier)))
+              (array_rank_specifier))))))))

@@ -686,7 +686,7 @@
     "fields": {
       "alias": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -696,7 +696,7 @@
       },
       "name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "generic_name",
@@ -708,6 +708,20 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "type_argument_list",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1501,8 +1515,42 @@
     "type": "cast_expression",
     "named": true,
     "fields": {
-      "type": {
+      "alias": {
         "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "alias_qualified_name",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "alias_qualified_name",
+            "named": true
+          },
+          {
+            "type": "qualified_name",
+            "named": true
+          }
+        ]
+      },
+      "qualifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "qualified_name",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": true,
         "required": true,
         "types": [
           {
@@ -1515,6 +1563,14 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "cast_expression",
+            "named": true
+          },
+          {
+            "type": "collection_expression",
+            "named": true
+          },
           {
             "type": "expression",
             "named": true
@@ -5162,7 +5218,7 @@
     "fields": {
       "name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "generic_name",
@@ -5176,7 +5232,7 @@
       },
       "qualifier": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "alias_qualified_name",
@@ -5196,6 +5252,32 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "alias_qualified_name",
+          "named": true
+        },
+        {
+          "type": "generic_name",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "qualified_name",
+          "named": true
+        },
+        {
+          "type": "type_argument_list",
+          "named": true
+        }
+      ]
     }
   },
   {
