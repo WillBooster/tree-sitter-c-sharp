@@ -86,18 +86,19 @@ static bool skip_block_comment(TSLexer *lexer);
 static void skip_line_comment(TSLexer *lexer);
 
 // The parameter-list caller requires a consumed non-comment slash to remain invalid.
-static void skip_ws_and_comments(TSLexer *lexer) {
+// Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
+static bool skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
         int32_t c = lexer->lookahead;
         if (is_space_but_line_feed(c) || is_line_terminator(c)) {
             advance(lexer);
             continue;
         }
-        if (c != '/') return;
+        if (c != '/') return false;
         advance(lexer);
         if (lexer->lookahead == '/') skip_line_comment(lexer);
         else if (lexer->lookahead == '*') skip_block_comment(lexer);
-        else return;
+        else return true;
     }
 }
 
@@ -971,6 +972,62 @@ static bool parameter_list_follows(TSLexer *lexer) {
     return false;
 }
 
+// Advances past a character, skipping a whole string or character literal. Returns the character.
+static int32_t advance_skipping_literal(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    advance(lexer);
+    if (c == '"' || c == '\'') {
+        while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != c) {
+            if (lexer->lookahead == '\\') advance(lexer);
+            advance(lexer);
+        }
+        advance(lexer);
+    }
+    return c;
+}
+
+// Whether the initializer after `T? name =`, which the lexer is in, ends a declaration rather than the true arm of a
+// conditional expression (`c ? name = value : other`): a `:` that no `?` of its own precedes decides the latter. The
+// look stops after a bounded number of characters to keep parsing linear.
+// code-gauge-allow functionCognitiveComplexity -- Bracket depth and question balance share one bounded forward scan.
+static bool assignment_ends_declaration(TSLexer *lexer) {
+    unsigned depth = 0;
+    unsigned questions = 0;
+    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(' || c == '[' || c == '{') {
+            depth++;
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (depth-- == 0) return true;
+        } else if (depth == 0 && (c == ';' || c == ',')) {
+            return true;
+        } else if (depth == 0 && c == '?') {
+            if (lexer->lookahead == '?' || lexer->lookahead == '.') advance(lexer);
+            else questions++;
+        } else if (depth == 0 && c == ':') {
+            if (lexer->lookahead == ':') advance(lexer);
+            else if (questions-- == 0) return false;
+        }
+    }
+    return true;
+}
+
+// Whether the bracketed group after a spaced `?`, which the lexer is at, is a conditional element access, which only a
+// member access, another index, or the end of an expression follows, rather than a collection expression or attributes
+// starting the true arm of a conditional expression.
+static bool element_access_follows(TSLexer *lexer) {
+    unsigned depth = 0;
+    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '[') depth++;
+        if (c == ']' && --depth == 0) {
+            skip_ws_and_comments(lexer);
+            return at_eof(lexer) || is_ascii_in(lexer->lookahead, ".[;,)]}");
+        }
+    }
+    return false;
+}
+
 // Whether a `?` after a type, followed by an identifier, ends the type: the identifier then names a declaration or a
 // local function, or is a keyword that continues a pattern or an expression after a type.
 // code-gauge-allow functionNcss -- Keyword lists and the declaration ends after the name share one forward scan.
@@ -978,6 +1035,9 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const char *const expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
         "await", "throw", "nameof", "stackalloc", "delegate", "ref", "static", "async", "from", "not",
+        // A predefined type after `?` starts a typed lambda or a member access, never a declaration name.
+        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
+        "uint", "ulong", "ushort", "void",
     };
     static const char *const type_followers[] = {"and", "or", "when", "in", "where", "is", "as", "switch", "with"};
     char word[11];
@@ -1002,7 +1062,7 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
             return parameter_list_follows(lexer);
         case '=':
             advance(lexer);
-            return lexer->lookahead != '=' && lexer->lookahead != '>';
+            return lexer->lookahead != '=' && lexer->lookahead != '>' && assignment_ends_declaration(lexer);
         default: {
             static const char *const operators[] = {"is", "as", "switch", "with"};
             if (lexer->lookahead == '@') return true;
@@ -1033,8 +1093,10 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
         skip_ws_and_comments(lexer);
         nullable = lexer->lookahead == ']' || lexer->lookahead == ',';
         access = !nullable;
+    } else if (skip_ws_and_comments(lexer)) {
+        // A division cannot start an operand.
+        nullable = true;
     } else {
-        skip_ws_and_comments(lexer);
         int32_t c = lexer->lookahead;
         if (c == '.') {
             advance(lexer);
@@ -1042,6 +1104,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
             nullable = false;
+            access = element_access_follows(lexer);
         } else if (c == '&' || c == '!') {
             advance(lexer);
             nullable = lexer->lookahead == (c == '&' ? '&' : '=');
@@ -1049,7 +1112,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             if (c == '@') advance(lexer);
             nullable = identifier_follows_type(lexer, c == '@');
         } else {
-            nullable = at_eof(lexer) || is_ascii_in(c, ")]},;:=><|^?{%");
+            nullable = at_eof(lexer) || is_ascii_in(c, ")]},;:=><|?{%");
         }
     }
     if (access && valid_symbols[CONDITIONAL_ACCESS_QUESTION]) {
