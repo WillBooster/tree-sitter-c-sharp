@@ -1602,8 +1602,12 @@ module.exports = grammar({
 
     throw_expression: ($) => seq('throw', $.expression),
 
+    // C# reads `(a)[i]` as an element access, never as a cast of `[i]` (C# spec §12.9.8), so this outweighs a cast (+1).
     element_access_expression: ($) =>
-      prec(PREC.POSTFIX, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list))),
+      prec(
+        PREC.POSTFIX,
+        prec.dynamic(2, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
+      ),
 
     interpolated_string_expression: ($) =>
       choice(
