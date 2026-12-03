@@ -785,13 +785,7 @@ module.exports = grammar({
       sym('preproc_if_in_attribute_list'),
     ],
     [sym('_attribute_list'), sym('_lambda_expression_init'), sym('_typed_lambda_expression_init')],
-    [
-      sym('enum_member_declaration'),
-      sym('preproc_else_in_empty_base'),
-      sym('preproc_else_in_attribute_list_with_content'),
-    ],
     [sym('enum_member_declaration'), sym('preproc_else_in_attribute_list_with_content')],
-    [sym('enum_member_declaration'), sym('preproc_if_in_empty_base'), sym('preproc_if_in_attribute_list')],
     [sym('enum_member_declaration'), sym('preproc_if_in_attribute_list')],
     [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
     [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
@@ -935,6 +929,7 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_enum_member_declaration')],
     [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_in_expression_with_content')],
     [
       $._lambda_expression_init,
@@ -1497,18 +1492,11 @@ module.exports = grammar({
       ),
 
     enum_member_declaration_list: ($) =>
-      seq(
-        '{',
-        commaSep(
-          choice($.enum_member_declaration, alias(sym('preproc_if_in_enum_member_declaration'), sym('preproc_if')))
-        ),
-        optional(','),
-        '}'
-      ),
+      seq('{', conditionalList($.enum_member_declaration, 'preproc_if_in_enum_member_declaration'), '}'),
 
     enum_member_declaration: ($) =>
       seq(
-        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        optional(seq($._nonempty_attribute_list, repeat(choice($._nonempty_attribute_list, $._base_list_trivia)))),
         field('name', $.identifier),
         optional(seq('=', field('value', $.expression)))
       ),
@@ -4331,7 +4319,11 @@ module.exports = grammar({
       ($) => $.switch_expression_arm,
       ($) => $.switch_expression_arm
     ),
-    ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
+    ...conditionalListDirective(
+      '_in_enum_member_declaration',
+      ($) => $.enum_member_declaration,
+      ($) => $.enum_member_declaration
+    ),
     ...preprocIfWithContent('_in_attribute_list', ($) =>
       seq(
         repeat($._base_list_trivia),
