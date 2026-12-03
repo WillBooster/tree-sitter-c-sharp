@@ -1006,23 +1006,6 @@ static bool parameter_list_follows(TSLexer *lexer) {
     return false;
 }
 
-// Whether the bracketed group after a spaced `?`, which the lexer is at, is a conditional element access rather than a
-// collection expression that a `:` follows or attributes that a lambda's parameters follow, which start the true arm of
-// a conditional expression.
-static bool element_access_follows(TSLexer *lexer) {
-    unsigned depth = 0;
-    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
-        int32_t c = advance_skipping_literal(lexer);
-        if (c == '[') depth++;
-        if (c == ']' && --depth == 0) {
-            // A division after the bracket continues an access.
-            if (skip_ws_and_comments(lexer)) return true;
-            return !at_eof(lexer) && lexer->lookahead != ':' && lexer->lookahead != '(';
-        }
-    }
-    return false;
-}
-
 // Whether a declaration ends after its name, which the lexer is after: with `;`, `,`, `)`, or an initializer.
 static bool declaration_end_follows(TSLexer *lexer) {
     if (is_ascii_in(lexer->lookahead, ";,)")) return true;
@@ -1102,7 +1085,6 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
             nullable = false;
-            access = element_access_follows(lexer);
         } else if (c == '&' || c == '!') {
             advance(lexer);
             nullable = lexer->lookahead == (c == '&' ? '&' : '=');

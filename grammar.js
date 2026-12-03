@@ -1168,19 +1168,13 @@ module.exports = grammar({
 
     relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
 
-    negated_pattern: ($) => seq('not', delimitedPattern($)),
+    negated_pattern: ($) => seq('not', $.pattern),
 
     and_pattern: ($) =>
-      prec.left(
-        PREC.AND,
-        seq(field('left', delimitedPattern($)), field('operator', 'and'), field('right', delimitedPattern($)))
-      ),
+      prec.left(PREC.AND, seq(field('left', $.pattern), field('operator', 'and'), field('right', $.pattern))),
 
     or_pattern: ($) =>
-      prec.left(
-        PREC.OR,
-        seq(field('left', delimitedPattern($)), field('operator', 'or'), field('right', delimitedPattern($)))
-      ),
+      prec.left(PREC.OR, seq(field('left', $.pattern), field('operator', 'or'), field('right', $.pattern))),
 
     declaration_pattern: ($) => seq(field('type', $.type), $._simple_designation),
 

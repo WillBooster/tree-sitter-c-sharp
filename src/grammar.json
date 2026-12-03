@@ -7139,22 +7139,8 @@
           "value": "not"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "pattern"
-            },
-            {
-              "type": "ALIAS",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_bitwise_constant_pattern"
-              },
-              "named": true,
-              "value": "constant_pattern"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "pattern"
         }
       ]
     },
@@ -7168,22 +7154,8 @@
             "type": "FIELD",
             "name": "left",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "pattern"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_bitwise_constant_pattern"
-                  },
-                  "named": true,
-                  "value": "constant_pattern"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "pattern"
             }
           },
           {
@@ -7198,22 +7170,8 @@
             "type": "FIELD",
             "name": "right",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "pattern"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_bitwise_constant_pattern"
-                  },
-                  "named": true,
-                  "value": "constant_pattern"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "pattern"
             }
           }
         ]
@@ -7229,22 +7187,8 @@
             "type": "FIELD",
             "name": "left",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "pattern"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_bitwise_constant_pattern"
-                  },
-                  "named": true,
-                  "value": "constant_pattern"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "pattern"
             }
           },
           {
@@ -7259,22 +7203,8 @@
             "type": "FIELD",
             "name": "right",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "pattern"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_bitwise_constant_pattern"
-                  },
-                  "named": true,
-                  "value": "constant_pattern"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "pattern"
             }
           }
         ]
