@@ -33,9 +33,9 @@ static bool scan_pragma_text(TSLexer *lexer) {
     return scan_preproc_arg(lexer, true, PRAGMA_TEXT);
 }
 
-// Roslyn reports malformed `warning` and `checksum` pragmas as warnings and ignores them, so only well-formed ones keep
-// their structured children; the rest become opaque text like unknown pragmas. Roslyn also reports a delimited comment
-// before the last operand as malformed, so only `is_pragma_end` skips one.
+// Roslyn reports malformed `warning` and `checksum` pragmas only with warnings, so they must not produce syntax errors.
+// Only well-formed ones keep their structured children; the rest become opaque text like unknown pragmas. Roslyn also
+// reports a delimited comment before the last operand as malformed, so only `is_pragma_end` skips one.
 static bool is_structured_pragma_warning(TSLexer *lexer) {
     if (!is_directive_horizontal(lexer->lookahead)) return false;
     skip_pragma_space(lexer);
