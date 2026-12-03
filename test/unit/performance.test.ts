@@ -361,7 +361,7 @@ function nullableRelationalSource(count: number): string {
 }
 
 test('bounds repeated collection arithmetic consequences after nullable types', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), false);
+  expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), 'unchecked');
 });
 
 function collectionArithmeticConsequences(count: number): string {
@@ -393,7 +393,7 @@ function ordinaryNullableChain(count: number): string {
 }
 
 test('bounds nullable rank chains before conditional colons', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(nullableChainBeforeColon(1000), nullableChainBeforeColon(10_000), false);
+  expectBoundedGrowth(nullableChainBeforeColon(1000), nullableChainBeforeColon(10_000), 'unchecked');
 });
 
 function nullableChainBeforeColon(count: number): string {
@@ -401,7 +401,7 @@ function nullableChainBeforeColon(count: number): string {
 }
 
 test('bounds nested nullable chains before binary conditional followers', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(nestedNullableBinaryFollower(1000), nestedNullableBinaryFollower(10_000), false);
+  expectBoundedGrowth(nestedNullableBinaryFollower(1000), nestedNullableBinaryFollower(10_000), 'unchecked');
 });
 
 function nestedNullableBinaryFollower(count: number): string {

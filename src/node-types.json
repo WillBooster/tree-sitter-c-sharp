@@ -3954,6 +3954,10 @@
             "named": true
           },
           {
+            "type": "implicit_stackalloc_expression",
+            "named": true
+          },
+          {
             "type": "interpolated_string_expression",
             "named": true
           },
@@ -3999,6 +4003,10 @@
           },
           {
             "type": "sizeof_expression",
+            "named": true
+          },
+          {
+            "type": "stackalloc_expression",
             "named": true
           },
           {

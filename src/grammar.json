@@ -7139,8 +7139,22 @@
           "value": "not"
         },
         {
-          "type": "SYMBOL",
-          "name": "pattern"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "pattern"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_bitwise_constant_pattern"
+              },
+              "named": true,
+              "value": "constant_pattern"
+            }
+          ]
         }
       ]
     },
@@ -7154,8 +7168,22 @@
             "type": "FIELD",
             "name": "left",
             "content": {
-              "type": "SYMBOL",
-              "name": "pattern"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "pattern"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_bitwise_constant_pattern"
+                  },
+                  "named": true,
+                  "value": "constant_pattern"
+                }
+              ]
             }
           },
           {
@@ -7170,8 +7198,22 @@
             "type": "FIELD",
             "name": "right",
             "content": {
-              "type": "SYMBOL",
-              "name": "pattern"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "pattern"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_bitwise_constant_pattern"
+                  },
+                  "named": true,
+                  "value": "constant_pattern"
+                }
+              ]
             }
           }
         ]
@@ -7187,8 +7229,22 @@
             "type": "FIELD",
             "name": "left",
             "content": {
-              "type": "SYMBOL",
-              "name": "pattern"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "pattern"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_bitwise_constant_pattern"
+                  },
+                  "named": true,
+                  "value": "constant_pattern"
+                }
+              ]
             }
           },
           {
@@ -7203,8 +7259,22 @@
             "type": "FIELD",
             "name": "right",
             "content": {
-              "type": "SYMBOL",
-              "name": "pattern"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "pattern"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_bitwise_constant_pattern"
+                  },
+                  "named": true,
+                  "value": "constant_pattern"
+                }
+              ]
             }
           }
         ]
@@ -7592,6 +7662,10 @@
               {
                 "type": "SYMBOL",
                 "name": "invocation_expression"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "parenthesized_expression"
               },
               {
                 "type": "ALIAS",
@@ -10601,6 +10675,14 @@
                     {
                       "type": "SYMBOL",
                       "name": "refvalue_expression"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "stackalloc_expression"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "implicit_stackalloc_expression"
                     },
                     {
                       "type": "SYMBOL",

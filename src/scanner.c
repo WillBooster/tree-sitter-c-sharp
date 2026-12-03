@@ -1086,9 +1086,9 @@ static bool assignment_ends_declaration(TSLexer *lexer) {
     return true;
 }
 
-// Whether the bracketed group after a spaced `?`, which the lexer is at, is a conditional element access, which only a
-// member access, another index, or the end of an expression follows, rather than a collection expression or attributes
-// starting the true arm of a conditional expression.
+// Whether the bracketed group after a spaced `?`, which the lexer is at, is a conditional element access rather than a
+// collection expression that a `:` follows or attributes that a lambda's parameters follow, which start the true arm of
+// a conditional expression.
 static bool element_access_follows(TSLexer *lexer) {
     unsigned depth = 0;
     for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
@@ -1096,7 +1096,7 @@ static bool element_access_follows(TSLexer *lexer) {
         if (c == '[') depth++;
         if (c == ']' && --depth == 0) {
             skip_ws_and_comments(lexer);
-            return at_eof(lexer) || is_ascii_in(lexer->lookahead, ".[;,)]}=!");
+            return !at_eof(lexer) && lexer->lookahead != ':' && lexer->lookahead != '(';
         }
     }
     return false;

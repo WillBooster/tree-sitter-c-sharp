@@ -944,16 +944,7 @@ module.exports = grammar({
     switch_section: ($) =>
       prec.left(
         seq(
-          choice(
-            seq(
-              'case',
-              choice(
-                $.expression,
-                seq(choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern)), optional($.when_clause))
-              )
-            ),
-            'default'
-          ),
+          choice(seq('case', choice($.expression, seq(delimitedPattern($), optional($.when_clause)))), 'default'),
           ':',
           repeat($.statement)
         )
@@ -1173,22 +1164,23 @@ module.exports = grammar({
     property_pattern_clause: ($) => prec(1, seq('{', commaSep($.subpattern), optional(','), '}')),
 
     subpattern: ($) =>
-      prec.right(
-        seq(
-          optional(choice(seq($.expression, ':'), seq($.identifier, ':'))),
-          choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern))
-        )
-      ),
+      prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), delimitedPattern($))),
 
     relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
 
-    negated_pattern: ($) => seq('not', $.pattern),
+    negated_pattern: ($) => seq('not', delimitedPattern($)),
 
     and_pattern: ($) =>
-      prec.left(PREC.AND, seq(field('left', $.pattern), field('operator', 'and'), field('right', $.pattern))),
+      prec.left(
+        PREC.AND,
+        seq(field('left', delimitedPattern($)), field('operator', 'and'), field('right', delimitedPattern($)))
+      ),
 
     or_pattern: ($) =>
-      prec.left(PREC.OR, seq(field('left', $.pattern), field('operator', 'or'), field('right', $.pattern))),
+      prec.left(
+        PREC.OR,
+        seq(field('left', delimitedPattern($)), field('operator', 'or'), field('right', delimitedPattern($)))
+      ),
 
     declaration_pattern: ($) => seq(field('type', $.type), $._simple_designation),
 
@@ -1280,6 +1272,8 @@ module.exports = grammar({
           choice(
             $.lvalue_expression,
             $.invocation_expression,
+            // A parenthesized conditional of refs is assignable (`(c ? ref a : ref b) = v`).
+            $.parenthesized_expression,
             alias($._assignment_pointer_expression, $.prefix_unary_expression)
           )
         ),
@@ -1557,13 +1551,7 @@ module.exports = grammar({
     switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
 
-    switch_expression_arm: ($) =>
-      seq(
-        choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern)),
-        optional($.when_clause),
-        '=>',
-        $.expression
-      ),
+    switch_expression_arm: ($) => seq(delimitedPattern($), optional($.when_clause), '=>', $.expression),
 
     // A delimited pattern (a case label, switch arm, subpattern, or list element), unlike the operand of `is`, may combine constants
     // with bitwise operators (`A | B => ...`).
@@ -2307,7 +2295,7 @@ function nonconstantPatterns($) {
  * The receiver of a member access: a primary expression. An operator of lower precedence, such as `is` in
  * `x is A.B && y`, would otherwise offer its whole expression as a receiver (`(x is A).B`), which GLR parsing may prefer.
  *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'typeof_expression' | 'unsafe_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'implicit_stackalloc_expression' | 'typeof_expression' | 'unsafe_expression'>} $
  */
 function memberAccessReceiver($) {
   return choice(
@@ -2328,9 +2316,20 @@ function memberAccessReceiver($) {
     $.makeref_expression,
     $.reftype_expression,
     $.refvalue_expression,
+    $.stackalloc_expression,
+    $.implicit_stackalloc_expression,
     $.lvalue_expression,
     $.invocation_expression,
     $.postfix_unary_expression,
     $.parenthesized_expression
   );
+}
+
+/**
+ * A pattern that may also be a constant combined with bitwise operators (`A | B`), which the operand of `is` excludes.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_bitwise_constant_pattern' | 'constant_pattern' | 'pattern'>} $
+ */
+function delimitedPattern($) {
+  return choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern));
 }

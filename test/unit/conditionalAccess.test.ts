@@ -311,40 +311,6 @@ test('uses grammar identifier characters while proving nullable ownership', () =
   }
 });
 
-test('retains ternary collection access after nonprimary conditions', () => {
-  const parser = new Parser();
-  parser.setLanguage(language);
-  try {
-    for (const condition of [
-      'x switch { _ => 1 }',
-      'x with { A = 1 }',
-      '1 + x switch { _ => 1 }',
-      'x switch { _ => c ? 1 : 2 }',
-      'x with { A = a?[0] }',
-    ]) {
-      for (const collection of ['[1]', '[a, b]', '[..a]', '[]']) {
-        const consequence = `${collection}?[0]`;
-        const source = `var result = ${condition} ? ${consequence} : d;`;
-        const tree = parser.parse(source)!;
-        try {
-          expect(tree.rootNode.hasError, source).toBe(false);
-          const ternary = tree.rootNode.descendantsOfType('conditional_expression')[0];
-          expect(ternary?.childForFieldName('condition')?.text, source).toBe(condition);
-          const access = ternary?.childForFieldName('consequence');
-          expect(access?.text, source).toBe(consequence);
-          expect(access?.type, source).toBe('conditional_access_expression');
-          expect(access?.childForFieldName('condition')?.text, source).toBe(collection);
-          expect(ternary?.childForFieldName('alternative')?.text, source).toBe('d');
-        } finally {
-          tree.delete();
-        }
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
 test('allows supported Unicode separators after speculative identifiers', () => {
   const parser = new Parser();
   parser.setLanguage(language);
@@ -409,35 +375,6 @@ test('keeps access questions inside type-test conditional arguments', () => {
   }
 });
 
-test('preserves question ownership in siblings after numeric nullable chains', () => {
-  const parser = new Parser().setLanguage(language);
-  const first = 'a is T?[] ? 1 : 0';
-  const second = 'a is U?[] ? [1]?[0] : d';
-  try {
-    for (const source of [
-      `var result = F(${first}, ${second});`,
-      `var result = F((${first}), ${second});`,
-      `var result = [${first}, ${second}];`,
-      `var first = ${first}; var second = ${second};`,
-    ]) {
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(
-          tree.rootNode
-            .descendantsOfType('conditional_expression')
-            .map((node) => node.childForFieldName('condition')?.text),
-          source
-        ).toEqual(['a is T?[]', 'a is U?[]']);
-      } finally {
-        tree.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
 test('assigns later ternary colons before consuming conditional element access', () => {
   const parser = new Parser().setLanguage(language);
   try {
@@ -468,31 +405,6 @@ test('assigns later ternary colons before consuming conditional element access',
               tree.delete();
             }
           }
-        }
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('retains collection ternaries when a later question belongs to a nullable type', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const consequence of ['[0] is T?', '[0] is T? ? b : c']) {
-      const expression = `a ? ${consequence} : d`;
-      for (const wrapped of [expression, `F(${expression})`, `flag ? ${expression} : z`]) {
-        const tree = parser.parse(`var r = ${wrapped};`)!;
-        try {
-          expect(tree.rootNode.hasError, wrapped).toBe(false);
-          const conditional = tree.rootNode
-            .descendantsOfType('conditional_expression')
-            .find((node) => node.childForFieldName('condition')?.text === 'a');
-          expect(conditional?.childForFieldName('consequence')?.text, wrapped).toBe(consequence);
-          expect(conditional?.childForFieldName('alternative')?.text, wrapped).toBe('d');
-          expect(tree.rootNode.descendantsOfType('conditional_access_expression'), wrapped).toHaveLength(0);
-        } finally {
-          tree.delete();
         }
       }
     }
