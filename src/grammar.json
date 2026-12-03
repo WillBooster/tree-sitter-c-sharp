@@ -12667,6 +12667,10 @@
         },
         {
           "type": "STRING",
+          "value": "with"
+        },
+        {
+          "type": "STRING",
           "value": "yield"
         }
       ]

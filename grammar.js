@@ -1905,6 +1905,7 @@ module.exports = grammar({
         'var',
         'when',
         'where',
+        'with',
         'yield'
       ),
 
