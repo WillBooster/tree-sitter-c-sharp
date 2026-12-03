@@ -789,3 +789,59 @@ var name = line != null ? calls ? [line.lineNumber - 1].eventBase : null;
                       (integer_literal)))))
               (identifier))
             (null_literal)))))))
+
+================================================================================
+Spaced nullable array ranks in lambda signatures
+================================================================================
+
+Func<DateOnly? []> f = DateOnly? [] () => null;
+var g = (DateOnly? [] x) => x;
+var h = c ? [] : fallback;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (generic_name
+          (identifier)
+          (type_argument_list
+            (array_type
+              (nullable_type
+                (identifier))
+              (array_rank_specifier))))
+        (variable_declarator
+          (identifier)
+          (lambda_expression
+            (array_type
+              (nullable_type
+                (identifier))
+              (array_rank_specifier))
+            (parameter_list)
+            (null_literal))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (lambda_expression
+            (parameter_list
+              (parameter
+                (array_type
+                  (nullable_type
+                    (identifier))
+                  (array_rank_specifier))
+                (identifier)))
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (conditional_expression
+            (identifier)
+            (collection_expression)
+            (identifier)))))))

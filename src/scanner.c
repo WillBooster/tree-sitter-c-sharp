@@ -988,9 +988,11 @@ static BracketFollower read_bracket_follower(TSLexer *lexer) {
 // number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
-static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation) {
+static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation, bool *empty_rank) {
     advance(lexer);
-    if (skip_ws_and_comments(lexer) || lexer->lookahead == ']' || lexer->lookahead == ',') return false;
+    if (skip_ws_and_comments(lexer)) return false;
+    *empty_rank = lexer->lookahead == ']' || lexer->lookahead == ',';
+    if (*empty_rank) return false;
     unsigned depth = 1;
     for (unsigned budget = 128; budget > 0; budget--) {
         // A division is no bracket or separator, so the slash it consumed needs no further look.
@@ -1020,6 +1022,16 @@ static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation) {
 }
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
+
+// Reads the role of a `?` that trivia separates from a following `[`, which the lexer is at: part of the element type in
+// an array creation (`new byte[]? [n]`), a nullable array type or an empty collection arm before an empty rank
+// (`DateOnly? []`, `c ? [] : x`), which only the parse context tells apart, or an index or a collection arm.
+static QuestionReading read_spaced_bracket(TSLexer *lexer, const bool *valid_symbols, bool *access) {
+    if (valid_symbols[CREATION_NULLABLE_QUESTION]) return NULLABLE;
+    bool empty_rank = false;
+    *access = spaced_index_follows(lexer, valid_symbols[INTERPOLATION_CLOSE_BRACE], &empty_rank);
+    return empty_rank ? NULLABLE_OR_TERNARY : TERNARY;
+}
 
 // Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
 static bool empty_rank_follows(TSLexer *lexer) {
@@ -1069,8 +1081,8 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             nullable = false;
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
-            nullable = valid_symbols[CREATION_NULLABLE_QUESTION];
-            access = !nullable && spaced_index_follows(lexer, valid_symbols[INTERPOLATION_CLOSE_BRACE]);
+            reading = read_spaced_bracket(lexer, valid_symbols, &access);
+            nullable = reading == NULLABLE;
         } else if (c == '(') {
             // A parameter list with a body after it is a lambda, which follows both a nullable return type
             // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
