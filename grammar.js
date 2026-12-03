@@ -1654,7 +1654,7 @@ module.exports = grammar({
       prec(
         PREC.DOT,
         seq(
-          field('expression', choice(postfixOperand($), $.predefined_type, $._name)),
+          field('expression', choice(memberAccessReceiver($), $.predefined_type, $._name)),
           choice('.', '->'),
           field('name', $._simple_name)
         )
@@ -2301,4 +2301,33 @@ function nonconstantPatterns($) {
     $.list_pattern,
     $.type_pattern,
   ];
+}
+
+/**
+ * The receiver of a member access: a primary expression. An operator of lower precedence, such as `is` in
+ * `x is A.B && y`, would otherwise offer its whole expression as a receiver (`(x is A).B`), which GLR parsing may prefer.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'unsafe_expression'>} $
+ */
+function memberAccessReceiver($) {
+  return choice(
+    'base',
+    $.literal,
+    $.interpolated_string_expression,
+    $.conditional_access_expression,
+    $.object_creation_expression,
+    $.array_creation_expression,
+    $.anonymous_object_creation_expression,
+    $.implicit_array_creation_expression,
+    $.implicit_object_creation_expression,
+    $.checked_expression,
+    $.unsafe_expression,
+    $.default_expression,
+    $.sizeof_expression,
+    $.typeof_expression,
+    $.lvalue_expression,
+    $.invocation_expression,
+    $.postfix_unary_expression,
+    $.parenthesized_expression
+  );
 }
