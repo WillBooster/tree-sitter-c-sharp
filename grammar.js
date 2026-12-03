@@ -1909,13 +1909,7 @@ module.exports = grammar({
           seq(repeat($.modifier), optional(conditionalModifiers())),
           prec.dynamic(
             1,
-            seq(
-              repeat($.modifier),
-              optional(conditionalModifiers()),
-              alias('partial', $.modifier),
-              repeat($.modifier),
-              optional(conditionalModifiers())
-            )
+            seq(repeat($.modifier), optional(conditionalModifiers()), alias('partial', $.modifier), repeat($.modifier))
           )
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
