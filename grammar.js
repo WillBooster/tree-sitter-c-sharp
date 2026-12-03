@@ -1437,7 +1437,8 @@ module.exports = grammar({
     // `_assignment_pointer_expression` path to preserve the shared read derivations and their query captures.
     // Dynamic precedences: an assignable dereference -2, a read-only one -4, a read-only cast +1, an assignable cast -1,
     // and a unary `+`, `-`, `^`, or `&` -2. C# reads a parenthesized name as a cast only when the token after `)` is
-    // `~`, `!`, `(`, an identifier, a literal, or a keyword (C# spec §12.9.8 Cast expressions), and these values keep
+    // `~`, `!`, `(`, an identifier, a literal, or a keyword other than `as` and `is` (C# spec §12.9.8 Cast expressions;
+    // the global reserved words keep those two out of a cast operand), and these values keep
     // that reading: `(a) * b`, `(a) - b`, and `(a) & b` are binary expressions (0), not casts of `*b`, `-b`, or `&b`
     // (+1 - 2); `*(p) + 1` and `*(p) & x` apply to a dereference of `(p)` (-2), not to a dereference of a cast of `+1`
     // or `&x` (-5); `*(b)[0]` dereferences an element access (-2), not a cast of `[0]` (-3). Where both casts fit, they
