@@ -134,6 +134,11 @@ module.exports = grammar({
     [$.modifier, $.unsafe_expression],
     [$.slice_pattern, $.range_expression],
     [$.pattern, $._nonconstant_pattern],
+    [$._name, $._is_constant_pattern],
+    [$._is_constant_pattern, $.lvalue_expression],
+    [$._is_constant_pattern, $.non_lvalue_expression],
+    [$._is_constant_pattern, $._expression_statement_expression],
+    [$._name, $._is_constant_pattern, $.lvalue_expression],
     [$.type, $.nullable_type],
     [$.nullable_type, $.array_creation_expression],
     [$.binary_expression, $._bitwise_constant_expression],
@@ -965,7 +970,7 @@ module.exports = grammar({
     switch_section: ($) =>
       prec.left(
         seq(
-          choice(seq('case', choice($.expression, seq(delimitedPattern($), optional($.when_clause)))), 'default'),
+          choice(seq('case', choice($.expression, seq($.pattern, optional($.when_clause)))), 'default'),
           ':',
           repeat($.statement)
         )
@@ -1055,25 +1060,29 @@ module.exports = grammar({
     _parenthesized_pattern_with_designation: ($) => seq('(', $._nonconstant_pattern, ')', $._simple_designation),
 
     constant_pattern: ($) =>
+      choice(alias($._bitwise_constant_expression, $.binary_expression), ...constantPatternExpressions($)),
+
+    // The pattern of `is` ends before a bitwise operator, which applies to the whole test (`x is A | B`) as in the C#
+    // compiler, while delimited patterns (case labels, switch arms, subpatterns, list elements) may combine constants
+    // with it (`A | B or C => ...`). Keeping `|` out of the `is` operand also keeps long `is ... |` chains linear.
+    _is_pattern: ($) =>
       choice(
-        alias($._constant_binary_expression, $.binary_expression),
-        $.default_expression,
-        $.interpolated_string_expression,
-        $.parenthesized_expression,
-        alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
-        $.postfix_unary_expression,
-        $.prefix_unary_expression,
-        $.sizeof_expression,
-        $.typeof_expression,
-        $.member_access_expression,
-        alias($._name_invocation_pattern, $.invocation_expression),
-        alias($._nameof_pattern, $.invocation_expression),
-        alias($._complex_invocation_expression, $.invocation_expression),
-        $.cast_expression,
-        $.checked_expression,
-        $._simple_name,
-        $.literal
+        alias($._is_constant_pattern, $.constant_pattern),
+        alias($._is_negated_pattern, $.negated_pattern),
+        alias($._is_and_pattern, $.and_pattern),
+        alias($._is_or_pattern, $.or_pattern),
+        ...nonconstantPatterns($, false)
       ),
+
+    _is_constant_pattern: ($) => choice(...constantPatternExpressions($)),
+
+    _is_negated_pattern: ($) => seq('not', $._is_pattern),
+
+    _is_and_pattern: ($) =>
+      prec.left(PREC.AND, seq(field('left', $._is_pattern), field('operator', 'and'), field('right', $._is_pattern))),
+
+    _is_or_pattern: ($) =>
+      prec.left(PREC.OR, seq(field('left', $._is_pattern), field('operator', 'or'), field('right', $._is_pattern))),
 
     // `nameof(x)` is a constant, unlike other names before a parenthesized list, which deconstruct a type.
     _nameof_pattern: ($) =>
@@ -1124,12 +1133,7 @@ module.exports = grammar({
       prec.left(
         seq(
           '[',
-          optional(
-            seq(
-              commaSep1(choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern), $.slice_pattern)),
-              optional(',')
-            )
-          ),
+          optional(seq(commaSep1(choice($.pattern, $.slice_pattern)), optional(','))),
           ']',
           optional($._simple_designation)
         )
@@ -1184,8 +1188,7 @@ module.exports = grammar({
 
     property_pattern_clause: ($) => prec(1, seq('{', commaSep($.subpattern), optional(','), '}')),
 
-    subpattern: ($) =>
-      prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), delimitedPattern($))),
+    subpattern: ($) => prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), $.pattern)),
 
     relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
 
@@ -1549,7 +1552,7 @@ module.exports = grammar({
       prec(PREC.REL, seq(field('left', $.expression), field('operator', 'is'), field('right', $.type))),
 
     is_pattern_expression: ($) =>
-      prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $.pattern))),
+      prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
 
     cast_expression: ($) =>
       prec(
@@ -1576,11 +1579,7 @@ module.exports = grammar({
     switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
 
-    switch_expression_arm: ($) => seq(delimitedPattern($), optional($.when_clause), '=>', $.expression),
-
-    // A delimited pattern (a case label, switch arm, subpattern, or list element), unlike the operand of `is`, may combine constants
-    // with bitwise operators (`A | B => ...`).
-    _bitwise_constant_pattern: ($) => alias($._bitwise_constant_expression, $.binary_expression),
+    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
 
     _bitwise_constant_expression: ($) =>
       choice(
@@ -2313,18 +2312,17 @@ function typeListOpen() {
 /**
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_parenthesized_pattern_with_designation' | 'and_pattern' | 'declaration_pattern' | 'discard' | 'list_pattern' | 'negated_pattern' | 'or_pattern' | 'parenthesized_pattern' | 'recursive_pattern' | 'relational_pattern' | 'type_pattern' | 'var_pattern'>} $
  */
-function nonconstantPatterns($) {
+function nonconstantPatterns($, combinators = true) {
   return [
     $.declaration_pattern,
     $.discard,
     $.recursive_pattern,
     $.var_pattern,
-    $.negated_pattern,
+    ...(combinators ? [$.negated_pattern] : []),
     prec.dynamic(1, alias($._parenthesized_pattern_with_designation, $.recursive_pattern)),
     $.parenthesized_pattern,
     $.relational_pattern,
-    $.or_pattern,
-    $.and_pattern,
+    ...(combinators ? [$.or_pattern, $.and_pattern] : []),
     $.list_pattern,
     $.type_pattern,
   ];
@@ -2364,10 +2362,26 @@ function memberAccessReceiver($) {
 }
 
 /**
- * A pattern that may also be a constant combined with bitwise operators (`A | B`), which the operand of `is` excludes.
- *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_bitwise_constant_pattern' | 'constant_pattern' | 'pattern'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'member_access_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
  */
-function delimitedPattern($) {
-  return choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern));
+function constantPatternExpressions($) {
+  return [
+    alias($._constant_binary_expression, $.binary_expression),
+    $.default_expression,
+    $.interpolated_string_expression,
+    $.parenthesized_expression,
+    alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
+    $.postfix_unary_expression,
+    $.prefix_unary_expression,
+    $.sizeof_expression,
+    $.typeof_expression,
+    $.member_access_expression,
+    alias($._name_invocation_pattern, $.invocation_expression),
+    alias($._nameof_pattern, $.invocation_expression),
+    alias($._complex_invocation_expression, $.invocation_expression),
+    $.cast_expression,
+    $.checked_expression,
+    $._simple_name,
+    $.literal,
+  ];
 }
