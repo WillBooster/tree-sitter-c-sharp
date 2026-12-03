@@ -51,6 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
     [$._simple_name, $._generic_cast_type],
@@ -1578,8 +1579,7 @@ module.exports = grammar({
         alias($._alias_qualified_generic_name, $.alias_qualified_name)
       ),
 
-    _qualified_generic_name: ($) =>
-      prec(PREC.DOT, seq(field('qualifier', $._name), '.', field('name', $.generic_name))),
+    _qualified_generic_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
     _alias_qualified_generic_name: ($) => seq(field('alias', $.identifier), '::', field('name', $.generic_name)),
 

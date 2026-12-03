@@ -5891,6 +5891,8 @@ Collection casts to generic types
 
 var mask = (System.ReadOnlySpan<ushort>)[0, 0xFFFF];
 var ones = (List<int>)[1];
+var span = (System.ReadOnlySpan<int>) items;
+var list = (global::System.Collections.Generic.IList<int>)(items);
 
 --------------------------------------------------------------------------------
 
@@ -5929,7 +5931,42 @@ var ones = (List<int>)[1];
             (collection_expression
               (collection_element
                 (expression_element
-                  (integer_literal))))))))))
+                  (integer_literal)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (identifier)
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (qualified_name
+              (qualified_name
+                (qualified_name
+                  (alias_qualified_name
+                    (identifier)
+                    (identifier))
+                  (identifier))
+                (identifier))
+              (generic_name
+                (identifier)
+                (type_argument_list
+                  (predefined_type))))
+            (parenthesized_expression
+              (identifier))))))))
 
 ================================================================================
 Arrays of nullable arrays
