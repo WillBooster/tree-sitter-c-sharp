@@ -51,6 +51,9 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._simple_designation, $.declaration_expression],
+    [$.parameter, $._simple_designation],
+    [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
     [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
@@ -1220,7 +1223,7 @@ module.exports = grammar({
         1,
         choice(
           $.discard,
-          field('name', $.identifier),
+          prec(0, field('name', $.identifier)),
           prec.dynamic(-2, field('name', alias(choice('and', 'or'), $.identifier)))
         )
       ),

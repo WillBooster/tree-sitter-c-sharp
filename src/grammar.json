@@ -7591,11 +7591,15 @@
             "name": "discard"
           },
           {
-            "type": "FIELD",
-            "name": "name",
+            "type": "PREC",
+            "value": 0,
             "content": {
-              "type": "SYMBOL",
-              "name": "identifier"
+              "type": "FIELD",
+              "name": "name",
+              "content": {
+                "type": "SYMBOL",
+                "name": "identifier"
+              }
             }
           },
           {
@@ -14867,6 +14871,20 @@
     }
   ],
   "conflicts": [
+    [
+      "_simple_designation",
+      "declaration_expression"
+    ],
+    [
+      "parameter",
+      "_simple_designation"
+    ],
+    [
+      "parameter",
+      "tuple_element",
+      "_simple_designation",
+      "declaration_expression"
+    ],
     [
       "_simple_name",
       "_qualified_generic_name"

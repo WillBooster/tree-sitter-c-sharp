@@ -6008,3 +6008,50 @@ var jagged = new byte[]?[n][];
                 (array_rank_specifier
                   (identifier)))
               (array_rank_specifier))))))))
+
+================================================================================
+Patterns of arrays of named tuples
+================================================================================
+
+switch (o) { case (string Source, string FileName)[] sources: break; }
+var b = o is (int Id, string Name)[] entries;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      (identifier)
+      (switch_body
+        (switch_section
+          (declaration_pattern
+            (array_type
+              (tuple_type
+                (tuple_element
+                  (predefined_type)
+                  (identifier))
+                (tuple_element
+                  (predefined_type)
+                  (identifier)))
+              (array_rank_specifier))
+            (identifier))
+          (break_statement)))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (declaration_pattern
+              (array_type
+                (tuple_type
+                  (tuple_element
+                    (predefined_type)
+                    (identifier))
+                  (tuple_element
+                    (predefined_type)
+                    (identifier)))
+                (array_rank_specifier))
+              (identifier))))))))
