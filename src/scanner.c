@@ -1094,6 +1094,20 @@ static bool arrow_follows(TSLexer *lexer) {
     return lexer->lookahead == '>';
 }
 
+typedef enum {
+    HEADER_NAME_LAMBDA,
+    HEADER_NAME_NOT_LAMBDA,
+    HEADER_NAME_TYPE,
+} HeaderName;
+
+// Reads what follows a top-level name in a lambda header, which the lexer is after: `=>` after a lone parameter
+// (`x =>`), which only a name before any return type can be, or the rest of a return type.
+static HeaderName read_header_name(TSLexer *lexer, bool typed) {
+    if (skip_ws_and_comments(lexer)) return HEADER_NAME_NOT_LAMBDA;
+    if (typed || lexer->lookahead != '=') return HEADER_NAME_TYPE;
+    return arrow_follows(lexer) ? HEADER_NAME_LAMBDA : HEADER_NAME_NOT_LAMBDA;
+}
+
 // Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, `static` or
 // `async`, then a parameter and `=>`, or an optional return type and a parameter list followed directly by `=>`. The
 // look stops after a bounded number of tokens.
@@ -1109,9 +1123,8 @@ static bool lambda_follows(TSLexer *lexer) {
         if (identifier) {
             advance_identifier(lexer);
             if (depth > 0) continue;
-            if (skip_ws_and_comments(lexer)) return false;
-            // A lone parameter (`x =>`) or a return type's name.
-            if (!typed && lexer->lookahead == '=') return arrow_follows(lexer);
+            HeaderName name = read_header_name(lexer, typed);
+            if (name != HEADER_NAME_TYPE) return name == HEADER_NAME_LAMBDA;
             typed = true;
         } else if (c == '(' || c == '[' || c == '<') {
             depth++;
