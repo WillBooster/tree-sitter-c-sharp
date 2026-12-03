@@ -1102,7 +1102,8 @@ static bool lambda_follows(TSLexer *lexer) {
     unsigned depth = 0;
     bool typed = false;
     for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
-        if (skip_ws_and_comments(lexer)) return false;
+        // A division inside a parameter or attribute group belongs to a default or argument value.
+        if (skip_ws_and_comments(lexer) && depth == 0) return false;
         bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
         int32_t c = advance_skipping_literal(lexer);
         if (identifier) {
