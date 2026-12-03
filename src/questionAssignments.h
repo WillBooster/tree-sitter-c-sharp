@@ -168,7 +168,14 @@ static bool question_completed_arm_rank(TSLexer *lexer, QuestionWalk *walk, Ques
 
 static bool question_ternary_operand(TSLexer *lexer, QuestionInput *input, int32_t first) {
     if (is_id_start(first)) return !question_type_keyword_follower(lexer, input);
-    return (first >= '0' && first <= '9') || (first > 0 && first < 128 && strchr("(@$'\"[", first));
+    QuestionCheckpoint start = question_input_checkpoint(input);
+    bool operand = question_expression_start(lexer, first);
+    if (operand && first > 0 && first < 128 && strchr("!&+-*^", first)) {
+        advance(lexer);
+        operand = lexer->lookahead != '=' && (first != '&' || lexer->lookahead != '&');
+    }
+    question_input_restore(input, start);
+    return operand;
 }
 
 static bool question_expression_continues(int32_t c) {
