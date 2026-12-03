@@ -10,8 +10,5 @@ examples/Newtonsoft.Json/Src/Newtonsoft.Json/Serialization/JsonSerializerInterna
 examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitTests/BookmarkResolverTests.Common.cs
 examples/PowerToys/src/settings-ui/Settings.UI/ViewModels/PowerLauncherViewModel.cs
 examples/nunit/src/NUnitFramework/framework/Internal/DisposeHelper.cs
-examples/nunit/src/NUnitFramework/framework/Internal/ExceptionHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/OSPlatform.cs
 examples/nunit/src/NUnitFramework/framework/Internal/OverloadResolutionPriorityAttribute.cs
-examples/nunit/src/NUnitFramework/framework/Internal/Reflect.cs
-examples/nunit/src/NUnitFramework/tests/Internal/EventQueueTests.cs
