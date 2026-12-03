@@ -1185,9 +1185,9 @@ static bool empty_rank_follows(TSLexer *lexer) {
 
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
 // Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
-// follows other than as an array rank specifier (`T?[]`, `T?[,]`); a `[` after trivia is an index only when no `:`
-// outside brackets follows before the expression ends (`items ? [0]`), since a ternary `?` is usually spaced from a
-// collection arm (`c ? [] : x`). In an array creation, `[` after `?` continues the element type (`new byte[]?[n]`).
+// follows other than as an array rank specifier (`T?[]`, `T?[,]`); a `[` after trivia, which usually starts the
+// collection arm of a ternary (`c ? [] : x`), is an index only when `spaced_index_follows` says so. In an array
+// creation, `[` after `?` continues the element type (`new byte[]?[n]`).
 // A chain may break the line between `?` and `.`. Otherwise, where both a
 // nullable type and a conditional expression fit, it ends the type unless the next token starts an expression, as the
 // C# compiler decides after `is` and `as`, except that an identifier that a declaration end or a local function body
