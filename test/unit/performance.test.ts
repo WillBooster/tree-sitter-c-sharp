@@ -361,7 +361,7 @@ function nullableRelationalSource(count: number): string {
 }
 
 test('bounds repeated collection arithmetic consequences after nullable types', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), 'unchecked');
+  expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), false);
 });
 
 function collectionArithmeticConsequences(count: number): string {
@@ -393,7 +393,7 @@ function ordinaryNullableChain(count: number): string {
 }
 
 test('bounds nullable rank chains before conditional colons', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(nullableChainBeforeColon(1000), nullableChainBeforeColon(10_000), 'unchecked');
+  expectBoundedGrowth(nullableChainBeforeColon(1000), nullableChainBeforeColon(10_000), false);
 });
 
 function nullableChainBeforeColon(count: number): string {
@@ -401,7 +401,7 @@ function nullableChainBeforeColon(count: number): string {
 }
 
 test('bounds nested nullable chains before binary conditional followers', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(nestedNullableBinaryFollower(1000), nestedNullableBinaryFollower(10_000), 'unchecked');
+  expectBoundedGrowth(nestedNullableBinaryFollower(1000), nestedNullableBinaryFollower(10_000), false);
 });
 
 function nestedNullableBinaryFollower(count: number): string {
@@ -726,12 +726,12 @@ test.each([
   ({ operator, completeGuard }) => {
     const source = (count: number): string =>
       `switch (x) { case y when ${`a is T?[] is T ${operator} `.repeat(count)}a ? [1] : b:${completeGuard ? Array.from({ length: count }, (_, index) => ` L${index}:`).join('') : ''} break; }`;
-    expectBoundedGrowth(source(100), source(1000), 'unchecked');
+    expectBoundedGrowth(source(100), source(1000), completeGuard ? false : 'unchecked');
   }
 );
 
 test('bounds repeated added nullable suffixes before later type operators', { timeout: 60_000 }, () => {
-  expectBoundedGrowth(addedSuffixGuardSource(100), addedSuffixGuardSource(1000), 'unchecked');
+  expectBoundedGrowth(addedSuffixGuardSource(100), addedSuffixGuardSource(1000), false);
 });
 
 function addedSuffixGuardSource(count: number): string {
@@ -755,7 +755,7 @@ test.each([
   ({ term, prefix = '', suffix = '', labels = '' }) => {
     const source = (count: number): string =>
       `switch(x){case y when ${prefix}${term.repeat(count)}${suffix}a ? [1] : b${labels}: break;} var following = a?[0];`;
-    expectBoundedGrowth(source(100), source(1000), 'unchecked');
+    expectBoundedGrowth(source(100), source(1000), labels ? false : 'unchecked');
   }
 );
 
@@ -778,7 +778,7 @@ test.each([
 ])('bounds mixed type-operator guards: $name', { timeout: 60_000 }, ({ term, labels, body }) => {
   const source = (count: number): string =>
     `switch(x){case y when ${term.repeat(count)}a ? [1] : b:${labels ? Array.from({ length: labels === 'half' ? Math.floor(count / 2) : count }, (_, index) => ` L${index}:`).join('') : ''} ${body}}`;
-  expectBoundedGrowth(source(100), source(1000), 'unchecked');
+  expectBoundedGrowth(source(100), source(1000), labels === true ? false : 'unchecked');
 });
 
 test.each(['call', 'array', 'collection'])(
