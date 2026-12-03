@@ -936,6 +936,37 @@ static bool local_function_body_follows(TSLexer *lexer) {
     return buf_equals(word, length, "where");
 }
 
+// Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
+static void skip_verbatim_string(TSLexer *lexer) {
+    while (!at_eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        advance(lexer);
+        if (c == '"' && lexer->lookahead != '"') return;
+        if (c == '"') advance(lexer);
+    }
+}
+
+// Skips the rest of a raw string after its opening run of `quotes` quotes, through a run of as many.
+static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
+    while (lexer->lookahead == '"') {
+        quotes++;
+        advance(lexer);
+    }
+    for (unsigned run = 0; !at_eof(lexer) && run < quotes;) {
+        run = lexer->lookahead == '"' ? run + 1 : 0;
+        advance(lexer);
+    }
+}
+
+// Skips the rest of a regular string or character literal closed by `quote` on the same line.
+static void skip_quoted_literal(TSLexer *lexer, int32_t quote) {
+    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != quote) {
+        if (lexer->lookahead == '\\') advance(lexer);
+        advance(lexer);
+    }
+    advance(lexer);
+}
+
 // Advances past a character, skipping a whole comment or string or character literal, whose punctuation does not count.
 // Returns the character, or 0 after a comment.
 static int32_t advance_skipping_literal(TSLexer *lexer) {
@@ -946,13 +977,18 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
         else skip_block_comment(lexer);
         return 0;
     }
-    if (c == '"' || c == '\'') {
-        while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != c) {
-            if (lexer->lookahead == '\\') advance(lexer);
-            advance(lexer);
-        }
+    if (c == '@' && lexer->lookahead == '"') {
         advance(lexer);
+        skip_verbatim_string(lexer);
+        return '"';
     }
+    if (c == '"' && lexer->lookahead == '"') {
+        advance(lexer);
+        // `""` is an empty string, and a third quote opens a raw string.
+        if (lexer->lookahead == '"') skip_raw_string(lexer, 2);
+        return c;
+    }
+    if (c == '"' || c == '\'') skip_quoted_literal(lexer, c);
     return c;
 }
 
@@ -1010,7 +1046,7 @@ static bool element_access_follows(TSLexer *lexer) {
         if (c == '[') depth++;
         if (c == ']' && --depth == 0) {
             skip_ws_and_comments(lexer);
-            return at_eof(lexer) || is_ascii_in(lexer->lookahead, ".[;,)]}");
+            return at_eof(lexer) || is_ascii_in(lexer->lookahead, ".[;,)]}=!");
         }
     }
     return false;

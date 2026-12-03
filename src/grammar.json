@@ -7504,6 +7504,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "alias_qualified_name"
+        },
+        {
+          "type": "SYMBOL",
           "name": "element_access_expression"
         },
         {

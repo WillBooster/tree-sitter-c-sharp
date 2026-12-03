@@ -1249,6 +1249,7 @@ module.exports = grammar({
         $.member_access_expression,
         $.tuple_expression,
         $._simple_name,
+        $.alias_qualified_name,
         $.element_access_expression,
         alias($.bracketed_argument_list, sym('element_binding_expression')),
         alias($._pointer_indirection_expression, $.prefix_unary_expression),

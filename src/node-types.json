@@ -142,6 +142,10 @@
     "named": true,
     "subtypes": [
       {
+        "type": "alias_qualified_name",
+        "named": true
+      },
+      {
         "type": "conditional_access_expression",
         "named": true
       },
@@ -3510,10 +3514,6 @@
         "required": true,
         "types": [
           {
-            "type": "alias_qualified_name",
-            "named": true
-          },
-          {
             "type": "cast_expression",
             "named": true
           },
@@ -3925,10 +3925,6 @@
         "multiple": false,
         "required": true,
         "types": [
-          {
-            "type": "alias_qualified_name",
-            "named": true
-          },
           {
             "type": "expression",
             "named": true
