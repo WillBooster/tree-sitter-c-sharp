@@ -4139,7 +4139,7 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_prefix', ($) => $._base_list_prefix, 0, false),
     ...preprocIf('_in_base_list_separator', ($) => $._base_list_separator_path, 0, false, true),
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
-    ...preprocIf('_in_catch_clauses', ($) => $.catch_clause),
+    ...preprocIfWithContent('_in_catch_clauses', ($) => repeat1($.catch_clause)),
     ...preprocIf('_in_catch_filter', ($) => $.catch_filter_clause, 0, false),
     ...preprocIfWithContent('', ($) =>
       seq(repeat($._base_list_trivia), choice($._ordinary_declaration, sym('preproc_if')), repeat($.declaration))
