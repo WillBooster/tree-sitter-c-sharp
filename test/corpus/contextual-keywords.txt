@@ -1136,3 +1136,33 @@ record R(int A);
       (parameter
         (predefined_type)
         (identifier)))))
+
+================================================================================
+Record declaration in a nested conditional top-level statement body
+================================================================================
+
+if (a)
+#if FOO
+#if BAR
+    M();
+    record R { }
+#endif
+#endif
+
+---
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      (identifier)
+      (preproc_if
+        (identifier)
+        (preproc_if
+          (identifier)
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list)))
+          (record_declaration
+            (identifier)
+            (declaration_list)))))))
