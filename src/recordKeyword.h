@@ -2,6 +2,7 @@
 #define TREE_SITTER_C_SHARP_RECORD_KEYWORD_H_
 
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols);
+static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_member_record_modifier(TSLexer *lexer);
 
 static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
@@ -9,38 +10,39 @@ static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid
     return record == QUESTION_NOT_STARTED ? scan_await_identifier(lexer, valid_symbols) : record;
 }
 
-// code-gauge-allow functionCognitiveComplexity -- Constructor and creation lookahead share one marked keyword token.
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols) {
-    if ((!valid_symbols[RECORD_KEYWORD] && !valid_symbols[MEMBER_RECORD_MODIFIER]) || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
-        valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY]) return QUESTION_NOT_STARTED;
+    bool member_modifier = valid_symbols[MEMBER_RECORD_MODIFIER];
+    // Directive ends must see the line break that skipped whitespace would hide, and pragma text must see its words.
+    if ((!valid_symbols[RECORD_KEYWORD] && !member_modifier) || valid_symbols[DIRECTIVE_NEWLINE] ||
+        valid_symbols[FILE_DIRECTIVE_NEWLINE] || valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY])
+        return QUESTION_NOT_STARTED;
     while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
     int32_t first = lexer->lookahead;
-    if (first != 'r' && !(valid_symbols[MEMBER_RECORD_MODIFIER] && (first == 'p' || first == 'f'))) return QUESTION_NOT_STARTED;
+    if (first != 'r' && !(member_modifier && (first == 'p' || first == 'f'))) return QUESTION_NOT_STARTED;
     char word[8];
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
     if (lexer->lookahead == '\\') return QUESTION_MISMATCHED;
-    if (valid_symbols[MEMBER_RECORD_MODIFIER] &&
+    if (member_modifier &&
         (buf_equals(word, length, "partial") || buf_equals(word, length, "file") || buf_equals(word, length, "required")))
         return scan_member_record_modifier(lexer);
     if (!valid_symbols[RECORD_KEYWORD] || !buf_equals(word, length, "record")) return QUESTION_MISMATCHED;
     lexer->mark_end(lexer);
-    if ((valid_symbols[CREATION_TYPE_START] || valid_symbols[RECORD_CONSTRUCTOR]) && skip_await_trivia(lexer)) {
-        int32_t next = lexer->lookahead;
-        if (valid_symbols[CREATION_TYPE_START] &&
-            (next == '(' || next == '[' || next == '<' || next == '.' || next == '{' || next == ':' || next == '?' || next == '*'))
-            return QUESTION_MISMATCHED;
-        if (valid_symbols[RECORD_CONSTRUCTOR] && (next == '=' || next == ';' || next == ',' || next == '{'))
-            return QUESTION_MISMATCHED;
-        if (next == ':') {
-            advance(lexer);
-            if (lexer->lookahead != ':') next = 0;
-        }
-        if ((next == '(' || next == '<' || next == '.' || next == ':') && valid_symbols[RECORD_CONSTRUCTOR]) {
-            lexer->result_symbol = RECORD_CONSTRUCTOR;
-            return QUESTION_MATCHED;
-        }
-    }
+    return scan_record_follower(lexer, valid_symbols);
+}
+
+static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = RECORD_KEYWORD;
+    bool constructor = valid_symbols[RECORD_CONSTRUCTOR];
+    if ((!valid_symbols[CREATION_TYPE_START] && !constructor) || !skip_await_trivia(lexer)) return QUESTION_MATCHED;
+    int32_t next = lexer->lookahead;
+    if (valid_symbols[CREATION_TYPE_START] && is_ascii_in(next, "([<.{:?*")) return QUESTION_MISMATCHED;
+    if (!constructor) return QUESTION_MATCHED;
+    if (is_ascii_in(next, "=;,{")) return QUESTION_MISMATCHED;
+    if (next == ':') {
+        advance(lexer);
+        if (lexer->lookahead != ':') return QUESTION_MATCHED;
+    }
+    if (is_ascii_in(next, "(<.:")) lexer->result_symbol = RECORD_CONSTRUCTOR;
     return QUESTION_MATCHED;
 }
 
