@@ -1081,8 +1081,9 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
+// Consumes the rest of an identifier, including Unicode escapes (`\u0061`), which appear nowhere else outside literals.
 static void advance_identifier(TSLexer *lexer) {
-    while (is_id_continue(lexer->lookahead)) advance(lexer);
+    while (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') advance(lexer);
 }
 
 // Whether `=>` follows after trivia.
@@ -1268,7 +1269,7 @@ typedef enum {
 static LessThanReading type_arguments_end(TSLexer *lexer) {
     if (skip_ws_and_comments(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
-    if (is_id_start(c) || c == '@') return TYPE_ARGUMENTS_OR_COMPARISON;
+    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
         advance(lexer);
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
@@ -1295,7 +1296,7 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
     for (unsigned budget = 128; budget > 0; budget--) {
         if (skip_ws_and_comments(lexer) || at_eof(lexer)) return COMPARISON;
         int32_t c = lexer->lookahead;
-        bool identifier = is_id_start(c) || c == '@';
+        bool identifier = is_id_start(c) || c == '@' || c == '\\';
         if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
         after_identifier = identifier || c == '?' || c == ']' || c == '>';
         advance(lexer);
