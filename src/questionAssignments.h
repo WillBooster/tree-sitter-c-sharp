@@ -138,27 +138,41 @@ static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint rank_start = question_input_checkpoint(walk->input);
     bool nullable = true;
     int32_t tail = question_walk_cached_suffix(lexer, walk, &nullable, true);
-    if (tail < -1) return walk->assignment.cast_type && tail == QUESTION_SUFFIX_SECOND_QUESTION;
-    if ((tail == '=' || tail == '!') && !walk->assignment.cast_type && walk->assignment.arm_complete) {
-        QuestionCheckpoint operator_start = question_input_checkpoint(walk->input);
-        advance(lexer);
-        bool equality = lexer->lookahead == '=';
-        question_input_restore(walk->input, operator_start);
-        if (equality) {
-            question_input_restore(walk->input, rank_start);
-            advance(lexer);
-            return question_skip_separators(lexer) == ',';
-        }
-    }
-    if (walk->assignment.cast_type &&
-        (nullable || tail == -1 || question_operator(tail) || tail == '*' || tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
-    if (!walk->assignment.arm_complete) {
+    if (walk->assignment.cast_type) {
+        if (tail < -1) return tail == QUESTION_SUFFIX_SECOND_QUESTION;
+        if (nullable || tail == -1 || tail == '*' || tail == '=' || question_operator(tail) ||
+            question_nullable_operator(lexer, walk->input)) return true;
+    } else if (walk->assignment.arm_complete) {
+        return question_completed_arm_rank(lexer, walk, rank_start, tail, nullable);
+    } else {
+        if (tail < -1) return false;
         if (nullable && (tail == '=' || question_nullable_operator(lexer, walk->input))) return true;
-        return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
     }
-    if (tail == -1 || tail == '%' || question_nullable_operator(lexer, walk->input))
-        return walk->assignment.cast_type || walk->assignment.target_bracket || walk->assignment.target_member;
     return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
+}
+
+// Mirrors Roslyn after `is T?[`: a comma-led rank or a second nullable marker makes an array type, while `[]` starts a
+// conditional consequence when the expression read from it continues (Roslyn then expects the conditional's colon).
+static bool question_completed_arm_rank(TSLexer *lexer, QuestionWalk *walk, QuestionCheckpoint rank_start, int32_t tail, bool nullable) {
+    QuestionCheckpoint tail_start = question_input_checkpoint(walk->input);
+    question_input_restore(walk->input, rank_start);
+    advance(lexer);
+    if (question_skip_separators(lexer) == ',' || tail == QUESTION_SUFFIX_SECOND_QUESTION) return true;
+    if (tail < -1) return false;
+    question_input_restore(walk->input, tail_start);
+    bool member_access = nullable && tail == '.';
+    if (nullable && !member_access) return !question_ternary_operand(lexer, walk->input, tail);
+    if (is_id_start(tail) ? question_type_keyword_follower(lexer, walk->input) : question_expression_continues(tail)) return false;
+    return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
+}
+
+static bool question_ternary_operand(TSLexer *lexer, QuestionInput *input, int32_t first) {
+    if (is_id_start(first)) return !question_type_keyword_follower(lexer, input);
+    return (first >= '0' && first <= '9') || (first > 0 && first < 128 && strchr("(@$'\"[", first));
+}
+
+static bool question_expression_continues(int32_t c) {
+    return c == ':' || c == '.' || c == '?' || c == '=' || c == '<' || c == '>' || c == '*' || question_operator(c);
 }
 
 static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, QuestionFollowing following) {
@@ -169,7 +183,7 @@ static bool question_assignment_nullable(TSLexer *lexer, QuestionWalk *walk, Que
     bool nullable;
     if (following.token == '[') nullable = question_assignment_rank(lexer, walk);
     else nullable = lexer->lookahead == '=' || question_nullable_operator(lexer, walk->input) ||
-        question_walk_proven_pattern_tail(lexer, walk, true);
+        question_type_keyword_follower(lexer, walk->input) || question_walk_proven_pattern_tail(lexer, walk, true);
     question_input_restore(walk->input, start);
     return nullable;
 }
