@@ -12,6 +12,5 @@ examples/PowerToys/src/settings-ui/Settings.UI/ViewModels/PowerLauncherViewModel
 examples/nunit/src/NUnitFramework/framework/Internal/DisposeHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/ExceptionHelper.cs
 examples/nunit/src/NUnitFramework/framework/Internal/OSPlatform.cs
-examples/nunit/src/NUnitFramework/framework/Internal/OverloadResolutionPriorityAttribute.cs
 examples/nunit/src/NUnitFramework/framework/Internal/Reflect.cs
 examples/nunit/src/NUnitFramework/tests/Internal/EventQueueTests.cs
