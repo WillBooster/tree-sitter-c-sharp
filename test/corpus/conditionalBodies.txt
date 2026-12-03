@@ -1,0 +1,441 @@
+================================================================================
+Conditional function bodies
+================================================================================
+
+class C {
+  C(int size) {}
+
+  C()
+#if FAST
+  : this(1)
+  { Start(); }
+#elif SLOW
+  { SlowStart(); }
+#else
+  => Fallback();
+#endif
+
+  C(bool fast)
+#if FAST
+    : this(1)
+#else
+    : this(2)
+#endif
+  {}
+
+  ~C()
+#if FAST
+  { Stop(); }
+#else
+  { SlowStop(); }
+#endif
+
+#if PUBLIC
+  public int Count()
+#else
+  private int Count()
+#endif
+#if FAST
+  => 1;
+#else
+  { return 2; }
+#endif
+
+  int Value
+  {
+    get
+#if FAST
+    { return 1; }
+#else
+    { return 2; }
+#endif
+  }
+
+  void M()
+  {
+    void Local()
+#if FAST
+    { Start(); }
+#else
+    { SlowStart(); }
+#endif
+    Local();
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (constructor_declaration
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block))
+      (constructor_declaration
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (preproc_if
+          condition: (identifier)
+          (constructor_initializer
+            (argument_list
+              (argument
+                (integer_literal))))
+          body: (block
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list))))
+          alternative: (preproc_elif
+            condition: (identifier)
+            body: (block
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list))))
+            alternative: (preproc_else
+              body: (arrow_expression_clause
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))))))
+      (constructor_declaration
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        (preproc_if
+          condition: (identifier)
+          (constructor_initializer
+            (argument_list
+              (argument
+                (integer_literal))))
+          alternative: (preproc_else
+            (constructor_initializer
+              (argument_list
+                (argument
+                  (integer_literal))))))
+        body: (block))
+      (destructor_declaration
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (preproc_if
+          condition: (identifier)
+          body: (block
+            (expression_statement
+              (invocation_expression
+                function: (identifier)
+                arguments: (argument_list))))
+          alternative: (preproc_else
+            body: (block
+              (expression_statement
+                (invocation_expression
+                  function: (identifier)
+                  arguments: (argument_list)))))))
+      (conditional_method_declaration
+        (preproc_if
+          condition: (identifier)
+          (method_signature
+            (modifier)
+            returns: (predefined_type)
+            name: (identifier)
+            parameters: (parameter_list))
+          alternative: (preproc_else
+            (method_signature
+              (modifier)
+              returns: (predefined_type)
+              name: (identifier)
+              parameters: (parameter_list))))
+        body: (preproc_if
+          condition: (identifier)
+          body: (arrow_expression_clause
+            (integer_literal))
+          alternative: (preproc_else
+            body: (block
+              (return_statement
+                (integer_literal))))))
+      (property_declaration
+        type: (predefined_type)
+        name: (identifier)
+        accessors: (accessor_list
+          (accessor_declaration
+            body: (preproc_if
+              condition: (identifier)
+              body: (block
+                (return_statement
+                  (integer_literal)))
+              alternative: (preproc_else
+                body: (block
+                  (return_statement
+                    (integer_literal))))))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block
+          (local_function_statement
+            type: (predefined_type)
+            name: (identifier)
+            parameters: (parameter_list)
+            body: (preproc_if
+              condition: (identifier)
+              body: (block
+                (expression_statement
+                  (invocation_expression
+                    function: (identifier)
+                    arguments: (argument_list))))
+              alternative: (preproc_else
+                body: (block
+                  (expression_statement
+                    (invocation_expression
+                      function: (identifier)
+                      arguments: (argument_list)))))))
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list))))))))
+
+================================================================================
+Conditional expression tails
+================================================================================
+
+class C {
+  int Read(bool ready, bool expired) {
+    if (ready) return expired ? -1 : ready ? 0 :
+#if DEBUG
+#if TRACE
+      ReadTraced();
+#else
+      ReadSlow();
+#endif
+#else
+      ReadFast();
+#endif
+    return
+#if DEBUG
+      1;
+#else
+      2;
+#endif
+  }
+
+  ref int Peek(bool ready, ref int a, ref int b) {
+    return ref ready ? ref a :
+#if FAST
+      ref b;
+#else
+      ref a;
+#endif
+  }
+
+  IEnumerable<int> Count(bool ready) {
+    yield return ready ? 0 :
+    #if FAST
+      1;
+    #else
+      2;
+    #endif
+    yield break;
+  }
+
+  string Name =>
+#if DEBUG
+    "debug";
+#else
+    "release";
+#endif
+
+  int this[int index] =>
+#if DEBUG
+    index;
+#else
+    0;
+#endif
+
+  void M() {
+    static string Redact(object data) =>
+#if DEBUG
+      data?.ToString();
+#else
+      "[Redacted]";
+#endif
+    Redact(null);
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (if_statement
+            condition: (identifier)
+            consequence: (return_statement
+              (conditional_expression
+                condition: (identifier)
+                consequence: (prefix_unary_expression
+                  (integer_literal))
+                alternative: (conditional_expression
+                  condition: (identifier)
+                  consequence: (integer_literal)
+                  alternative: (preproc_if
+                    condition: (identifier)
+                    (preproc_if
+                      condition: (identifier)
+                      (invocation_expression
+                        function: (identifier)
+                        arguments: (argument_list))
+                      alternative: (preproc_else
+                        (invocation_expression
+                          function: (identifier)
+                          arguments: (argument_list))))
+                    alternative: (preproc_else
+                      (invocation_expression
+                        function: (identifier)
+                        arguments: (argument_list))))))))
+          (return_statement
+            (preproc_if
+              condition: (identifier)
+              (integer_literal)
+              alternative: (preproc_else
+                (integer_literal))))))
+      (method_declaration
+        returns: (ref_type
+          type: (predefined_type))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            (modifier)
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (return_statement
+            (ref_expression
+              (conditional_expression
+                condition: (identifier)
+                consequence: (ref_expression
+                  (identifier))
+                alternative: (preproc_if
+                  condition: (identifier)
+                  (ref_expression
+                    (identifier))
+                  alternative: (preproc_else
+                    (ref_expression
+                      (identifier)))))))))
+      (method_declaration
+        returns: (generic_name
+          (identifier)
+          (type_argument_list
+            (predefined_type)))
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (yield_statement
+            (conditional_expression
+              condition: (identifier)
+              consequence: (integer_literal)
+              alternative: (preproc_if
+                condition: (identifier)
+                (integer_literal)
+                alternative: (preproc_else
+                  (integer_literal)))))
+          (yield_statement)))
+      (property_declaration
+        type: (predefined_type)
+        name: (identifier)
+        value: (arrow_expression_clause
+          (preproc_if
+            condition: (identifier)
+            (string_literal
+              (string_literal_content))
+            alternative: (preproc_else
+              (string_literal
+                (string_literal_content))))))
+      (indexer_declaration
+        type: (predefined_type)
+        parameters: (bracketed_parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        value: (arrow_expression_clause
+          (preproc_if
+            condition: (identifier)
+            (identifier)
+            alternative: (preproc_else
+              (integer_literal)))))
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block
+          (local_function_statement
+            (modifier)
+            type: (predefined_type)
+            name: (identifier)
+            parameters: (parameter_list
+              (parameter
+                type: (predefined_type)
+                name: (identifier)))
+            body: (arrow_expression_clause
+              (preproc_if
+                condition: (identifier)
+                (conditional_access_expression
+                  condition: (identifier)
+                  consequence: (invocation_expression
+                    function: (member_binding_expression
+                      name: (identifier))
+                    arguments: (argument_list)))
+                alternative: (preproc_else
+                  (string_literal
+                    (string_literal_content))))))
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list
+                (argument
+                  (null_literal))))))))))
+
+================================================================================
+A conditional constructor body after an initializer cannot select another
+:error
+================================================================================
+
+class C {
+  C(int n) {}
+  C() : this(0)
+#if A
+    : this(1)
+    {}
+#else
+    : this(2)
+    {}
+#endif
+}
+
+--------------------------------------------------------------------------------
