@@ -1113,9 +1113,19 @@ typedef enum {
     TYPE_ARGUMENTS_OR_COMPARISON,
 } LessThanReading;
 
+// Like `skip_ws_and_comments`, also skipping directive lines, with which source generators such as Razor map each type
+// argument (`#line`, `#nullable`).
+static bool skip_trivia_and_directives(TSLexer *lexer) {
+    while (!skip_ws_and_comments(lexer)) {
+        if (lexer->lookahead != '#') return false;
+        advance_to_line_end(lexer);
+    }
+    return true;
+}
+
 // Reads the token after the closing `>` of type arguments: a token that cannot continue a comparison closes them.
 static LessThanReading type_arguments_end(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return COMPARISON;
+    if (skip_trivia_and_directives(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
     if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
@@ -1130,16 +1140,6 @@ static LessThanReading type_arguments_end(TSLexer *lexer) {
 // follows one without a separator, and a tuple type never does, so `(` after one is a call.
 static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses) {
     return (identifier && parentheses == 0) || c == '(';
-}
-
-// Like `skip_ws_and_comments`, also skipping directive lines, with which source generators such as Razor map each type
-// argument (`#line`, `#nullable`).
-static bool skip_trivia_and_directives(TSLexer *lexer) {
-    while (!skip_ws_and_comments(lexer)) {
-        if (lexer->lookahead != '#') return false;
-        advance_to_line_end(lexer);
-    }
-    return true;
 }
 
 // Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by a token that a comparison

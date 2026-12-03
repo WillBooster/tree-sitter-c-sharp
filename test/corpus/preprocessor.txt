@@ -1289,6 +1289,9 @@ string?
 #line hidden
 #nullable disable
             >>(0);
+var value = Holder<int>
+#line 5 "x.cshtml"
+    .Value;
 
 --------------------------------------------------------------------------------
 
@@ -1323,4 +1326,20 @@ string?
                     (preproc_nullable)))))))
         (argument_list
           (argument
-            (integer_literal)))))))
+            (integer_literal))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (member_access_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (preproc_line
+              (integer_literal)
+              (string_literal
+                (string_literal_content)))
+            (identifier)))))))
