@@ -1,6 +1,11 @@
 #ifndef TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
 #define TREE_SITTER_C_SHARP_QUESTION_ASSIGNMENTS_H_
 
+static bool question_completed_arm_rank(TSLexer *, QuestionWalk *, QuestionCheckpoint, int32_t, bool);
+static bool question_comma_rank(TSLexer *);
+static bool question_ternary_operand(TSLexer *, QuestionInput *, int32_t);
+static bool question_expression_continues(int32_t);
+
 static void question_end_cast(QuestionWalk *walk) {
     if (walk->assignment.cast_type) walk->type_operand = false;
     walk->assignment.cast_type = false;
@@ -156,14 +161,27 @@ static bool question_assignment_rank(TSLexer *lexer, QuestionWalk *walk) {
 static bool question_completed_arm_rank(TSLexer *lexer, QuestionWalk *walk, QuestionCheckpoint rank_start, int32_t tail, bool nullable) {
     QuestionCheckpoint tail_start = question_input_checkpoint(walk->input);
     question_input_restore(walk->input, rank_start);
-    advance(lexer);
-    if (question_skip_separators(lexer) == ',' || tail == QUESTION_SUFFIX_SECOND_QUESTION) return true;
+    if (question_comma_rank(lexer) || tail == QUESTION_SUFFIX_SECOND_QUESTION) return true;
     if (tail < -1) return false;
     question_input_restore(walk->input, tail_start);
     bool member_access = nullable && tail == '.';
-    if (nullable && !member_access) return !question_ternary_operand(lexer, walk->input, tail);
+    if (nullable && !member_access)
+        return !question_ternary_operand(lexer, walk->input, tail) ||
+            (is_id_start(tail) && question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false));
     if (is_id_start(tail) ? question_type_keyword_follower(lexer, walk->input) : question_expression_continues(tail)) return false;
     return question_rank_tail_proof(lexer, walk, &walk->assignment_suffix, nullable, false);
+}
+
+static bool question_comma_rank(TSLexer *lexer) {
+    for (int32_t c = question_skip_separators(lexer); c == '[' || c == '?'; c = question_skip_separators(lexer)) {
+        advance(lexer);
+        if (c == '?') continue;
+        int32_t first = question_skip_separators(lexer);
+        if (first == ',') return true;
+        if (first != ']') return false;
+        advance(lexer);
+    }
+    return false;
 }
 
 static bool question_ternary_operand(TSLexer *lexer, QuestionInput *input, int32_t first) {

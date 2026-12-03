@@ -434,6 +434,7 @@ static void question_walk_type_operand(QuestionWalk *walk, bool future_identifie
         }
         if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with"))) {
             walk->as_operand = false;
+            question_end_cast(walk);
             walk->assignment.operator_body = walk->binding && walk->assignment.possible && !walk->assignment.arm_complete &&
                 question_skip_separators(&walk->input->lexer) == '{';
         }
