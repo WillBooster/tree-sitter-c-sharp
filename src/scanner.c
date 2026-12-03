@@ -1087,24 +1087,34 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
-// Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, modifiers, an
-// optional return type, and parameters, then `=>`. The look stops after a bounded number of tokens.
-// code-gauge-allow functionCognitiveComplexity -- Attribute, type, and parameter groups share one bounded forward scan.
+// Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, `static` or
+// `async`, then a parameter and `=>`, or an optional return type and a parameter list followed directly by `=>`. The
+// look stops after a bounded number of tokens.
+// code-gauge-allow functionCognitiveComplexity -- Attribute, modifier, type, and parameter groups share one bounded scan.
 static bool lambda_follows(TSLexer *lexer) {
     unsigned depth = 0;
+    bool typed = false;
     for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
         if (skip_ws_and_comments(lexer)) return false;
         bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
         int32_t c = advance_skipping_literal(lexer);
         if (identifier) {
             advance_identifier(lexer);
-        } else if (c == '(' || c == '[') {
+            if (depth > 0) continue;
+            if (skip_ws_and_comments(lexer)) return false;
+            // A lone parameter (`x =>`) or a return type's name.
+            if (!typed && lexer->lookahead == '=') {
+                advance(lexer);
+                return lexer->lookahead == '>';
+            }
+            typed = true;
+        } else if (c == '(' || c == '[' || c == '<') {
             depth++;
-        } else if (c == ')' || c == ']') {
+        } else if (c == ')' || c == ']' || c == '>') {
             if (depth-- == 0) return false;
-        } else if (depth == 0 && c == '=') {
-            return lexer->lookahead == '>';
-        } else if (depth == 0 && !is_ascii_in(c, ".<>,?*:")) {
+            // A parameter list ends the header; only `=>` may follow it.
+            if (depth == 0 && c == ')') return !skip_ws_and_comments(lexer) && lexer->lookahead == '=' && (advance(lexer), lexer->lookahead == '>');
+        } else if (depth == 0 && !is_ascii_in(c, ".?*,")) {
             return false;
         }
     }
