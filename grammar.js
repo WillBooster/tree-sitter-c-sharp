@@ -2307,7 +2307,7 @@ function nonconstantPatterns($) {
  * The receiver of a member access: a primary expression. An operator of lower precedence, such as `is` in
  * `x is A.B && y`, would otherwise offer its whole expression as a receiver (`(x is A).B`), which GLR parsing may prefer.
  *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'unsafe_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'typeof_expression' | 'unsafe_expression'>} $
  */
 function memberAccessReceiver($) {
   return choice(
@@ -2325,6 +2325,9 @@ function memberAccessReceiver($) {
     $.default_expression,
     $.sizeof_expression,
     $.typeof_expression,
+    $.makeref_expression,
+    $.reftype_expression,
+    $.refvalue_expression,
     $.lvalue_expression,
     $.invocation_expression,
     $.postfix_unary_expression,

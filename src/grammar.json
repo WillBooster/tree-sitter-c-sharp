@@ -10592,6 +10592,18 @@
                     },
                     {
                       "type": "SYMBOL",
+                      "name": "makeref_expression"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "reftype_expression"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "refvalue_expression"
+                    },
+                    {
+                      "type": "SYMBOL",
                       "name": "lvalue_expression"
                     },
                     {
