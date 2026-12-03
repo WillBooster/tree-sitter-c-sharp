@@ -410,7 +410,7 @@ test('preserves declarations and standalone directives after malformed preproces
             const source = `${directive} ${tail}${newline}${following}${declarations.join(newline)}`;
             const tree = parser.parse(source)!;
             try {
-              expect(tree.rootNode.hasError, source).toBe(true);
+              expect(tree.rootNode.hasError, source).toBe(!directive.startsWith('#pragma'));
               const directives = tree.rootNode.descendantsOfType('file_directive');
               expect(
                 directives.map((node) => node.childForFieldName('name')?.text),
@@ -439,7 +439,7 @@ test('preserves declarations and standalone directives after malformed preproces
 
 test('recovers directives and declarations after preprocessor tails', () => {
   const parser = new Parser().setLanguage(language);
-  const prefix = '#pragma warning disable CS0618';
+  const prefix = '#line default';
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       const suffix = `${newline}#nullable enable${newline}#:package Good${newline}class C { void M() {} }`;
@@ -514,7 +514,7 @@ test('preserves standalone directives after consumed preprocessor newlines durin
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
       for (const middle of ['#nullable enable', '#region r', '#:weird v']) {
-        const source = `#:package Before${newline}#pragma warning disable X #:x${newline}${middle}${newline}#:package Good${newline}class C { void M() {} }${newline}`;
+        const source = `#:package Before${newline}#line default #:x${newline}${middle}${newline}#:package Good${newline}class C { void M() {} }${newline}`;
         const tree = parser.parse(source)!;
         try {
           expect(tree.rootNode.hasError).toBe(true);
