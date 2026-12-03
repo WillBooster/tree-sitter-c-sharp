@@ -967,9 +967,52 @@ static void skip_quoted_literal(TSLexer *lexer, int32_t quote) {
     advance(lexer);
 }
 
+static int32_t advance_skipping_literal(TSLexer *lexer);
+static int32_t advance_plain_literal(TSLexer *lexer);
+
+// Skips the rest of an interpolated string after its `$`, through holes that may hold literals of their own. Literals
+// nested in a hole are read as plain strings, which bounds the recursion.
+// code-gauge-allow functionCognitiveComplexity -- Text, escapes, and hole depth share one forward scan.
+static void skip_interpolated_string(TSLexer *lexer) {
+    bool verbatim = false;
+    while (lexer->lookahead == '$' || lexer->lookahead == '@') {
+        verbatim |= lexer->lookahead == '@';
+        advance(lexer);
+    }
+    if (lexer->lookahead != '"') return;
+    advance(lexer);
+    unsigned depth = 0;
+    while (!at_eof(lexer)) {
+        int32_t c = depth > 0 ? advance_plain_literal(lexer) : lexer->lookahead;
+        if (depth > 0) {
+            if (c == '{') depth++;
+            if (c == '}') depth--;
+            continue;
+        }
+        advance(lexer);
+        if (c == '"' && !(verbatim && lexer->lookahead == '"')) return;
+        if (c == '"' || (c == '\\' && !verbatim) || (c == '{' && lexer->lookahead == '{')) {
+            advance(lexer);
+        } else if (c == '{') {
+            depth = 1;
+        } else if (!verbatim && is_line_terminator(c)) {
+            return;
+        }
+    }
+}
+
 // Advances past a character, skipping a whole comment or string or character literal, whose punctuation does not count.
 // Returns the character, or 0 after a comment.
 static int32_t advance_skipping_literal(TSLexer *lexer) {
+    if (lexer->lookahead == '$') {
+        skip_interpolated_string(lexer);
+        return '"';
+    }
+    return advance_plain_literal(lexer);
+}
+
+// Like advance_skipping_literal, except that it reads an interpolated string's `$` as a character.
+static int32_t advance_plain_literal(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
@@ -1052,9 +1095,28 @@ static bool element_access_follows(TSLexer *lexer) {
     return false;
 }
 
+// Whether a declaration ends after its name, which the lexer is after: with `;`, `,`, `)`, or an initializer.
+static bool declaration_end_follows(TSLexer *lexer) {
+    if (is_ascii_in(lexer->lookahead, ";,)")) return true;
+    if (lexer->lookahead != '=') return false;
+    advance(lexer);
+    return lexer->lookahead != '=' && lexer->lookahead != '>' && assignment_ends_declaration(lexer);
+}
+
+// Whether the tokens after a name, which the lexer is after, end a declaration or start a local function's or property's
+// body, so that the `?` before the name ends a nullable type.
+static bool name_ends_type(TSLexer *lexer) {
+    static const char *const operators[] = {"is", "as", "switch", "with"};
+    if (lexer->lookahead == '{' || lexer->lookahead == '@') return true;
+    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer);
+    if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
+    char word[7];
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    return length > sizeof word || !is_word(word, length, operators, sizeof operators / sizeof *operators);
+}
+
 // Whether a `?` after a type, followed by an identifier, ends the type: the identifier then names a declaration or a
 // local function, or is a keyword that continues a pattern or an expression after a type.
-// code-gauge-allow functionNcss -- Keyword lists and the declaration ends after the name share one forward scan.
 static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const char *const expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
@@ -1064,37 +1126,19 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
         "uint", "ulong", "ushort", "void",
     };
     static const char *const type_followers[] = {"and", "or", "when", "in", "where", "is", "as", "switch", "with"};
+    // Contextual keywords, which may also name a declaration (`DateTime? from = null;`) or an operand (`c ? when : d`).
+    static const char *const contextual[] = {"await", "async", "from", "not", "nameof", "and", "or", "when", "where", "with"};
     char word[11];
     size_t length = consume_identifier_into(lexer, word, sizeof word);
     // A verbatim identifier (`@await`) is never a keyword.
     bool keyword = !verbatim && length <= sizeof word;
-    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
-        return false;
-    }
-    if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) {
-        return true;
-    }
+    bool starts = keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts);
+    bool follows = keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers);
     skip_ws_and_comments(lexer);
-    switch (lexer->lookahead) {
-        case ';':
-        case ',':
-        case ')':
-        case '{':
-            return true;
-        case '(':
-        case '<':
-            return parameter_list_follows(lexer);
-        case '=':
-            advance(lexer);
-            return lexer->lookahead != '=' && lexer->lookahead != '>' && assignment_ends_declaration(lexer);
-        default: {
-            static const char *const operators[] = {"is", "as", "switch", "with"};
-            if (lexer->lookahead == '@') return true;
-            if (!is_id_start(lexer->lookahead)) return false;
-            length = consume_identifier_into(lexer, word, sizeof word);
-            return length > sizeof word || !is_word(word, length, operators, sizeof operators / sizeof *operators);
-        }
-    }
+    if (!starts && !follows) return name_ends_type(lexer);
+    if (!is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return follows;
+    if (lexer->lookahead == ':') return false;
+    return declaration_end_follows(lexer) || follows;
 }
 
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
