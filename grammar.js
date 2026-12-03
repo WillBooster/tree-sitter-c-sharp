@@ -8,10 +8,10 @@
 
 // @ts-check
 
-const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
+const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | 'attribute_list' | 'declaration' | 'enum_member_declaration' | 'expression' | 'method_signature' | 'statement'} PreprocContentRule */
+/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_constrained_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -48,11 +48,789 @@ const decimalDigitSequence = /([0-9][0-9_]*[0-9]|[0-9])/;
 
 const stringEncoding = /(u|U)8/;
 
+const unionCaseType = 1;
+const unionCaseComma = 2;
+const unionCaseStates = [unionCaseType, unionCaseComma, unionCaseType | unionCaseComma];
+const unionCaseStateNames = ['', 'type', 'comma', 'either'];
+
 // oxlint-disable-next-line unicorn/prefer-module -- This package is CommonJS, so tree-sitter loads grammar.js as CommonJS.
 module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.method_declaration, $.method_signature],
+    [sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if_in_if_alternative')],
+    [sym('preproc_else_in_top_level_if_alternative'), sym('preproc_else_in_if_alternative')],
+    [$._top_level_statement, $.statement],
+    [sym('preproc_elif_in_top_level_if_alternative'), sym('preproc_elif_in_if_alternative')],
+    [sym('preproc_if_in_top_level'), sym('preproc_if_in_statement')],
+    [sym('preproc_else_in_top_level'), sym('preproc_else_in_statement')],
+    [sym('preproc_elif_in_top_level'), sym('preproc_elif_in_statement')],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_top_level'), sym('preproc_if_in_statement')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_top_level'), sym('preproc_else_in_statement')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_top_level'), sym('preproc_elif_in_statement')],
+    [$._type_parameter_name, $.identifier],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement'), sym('preproc_else_in_initializer')],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_statement')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_statement')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement'), sym('preproc_elif_in_initializer')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_statement')],
+    [$.explicit_interface_specifier, $._record_interface_qualified],
+    [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_elif_in_collection')],
+    [$._collection_prefix, sym('preproc_elif_after_collection_separator_with_content')],
+    [$._collection_prefix, sym('preproc_else_after_collection_separator_with_content')],
+    [$._collection_prefix, sym('preproc_if_after_collection_separator')],
+    [$.declaration, $.conditional_indexer_declaration, $._indexer_signature],
+    [$.accessor_list, $._accessor_list_item, $.accessor_declaration],
+    [$.extension_body, $.conditional_indexer_declaration, $._indexer_signature],
+    [
+      $._accessor_list_item,
+      $.accessor_declaration,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_else_in_attribute_list_with_content')],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_if_in_accessors')],
+    [$._accessor_list_item, $.accessor_declaration, sym('preproc_else_in_accessors_with_content')],
+    [
+      $._accessor_list_item,
+      $.accessor_declaration,
+      sym('preproc_if_in_accessors'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._accessor_list_item,
+      $.accessor_declaration,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_accessors'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, $._collection_prefix],
+    [
+      $.operator_declaration,
+      $._method_signature,
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      $.property_declaration,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+    ],
+    [
+      $.operator_declaration,
+      $._method_signature,
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      $.property_declaration,
+      sym('preproc_elif_in_indexer_modifiers_with_content'),
+      sym('preproc_elif_in_method_modifiers'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $.operator_declaration,
+      $._method_signature,
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      $.property_declaration,
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+    ],
+    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_method_modifiers')],
+    [
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      sym('preproc_elif_in_indexer_modifiers_with_content'),
+      sym('preproc_elif_in_method_modifiers'),
+      sym('preproc_elif_in_empty_base'),
+      sym('preproc_elif_in_attribute_list_with_content'),
+    ],
+    [sym('preproc_elif_in_indexer_modifiers_with_content'), sym('preproc_elif_in_method_modifiers')],
+    [$._attribute_list, sym('preproc_elif_in_attribute_list_with_content')],
+    [
+      $._attribute_list,
+      sym('preproc_elif_in_indexer_modifiers_with_content'),
+      sym('preproc_elif_in_attribute_list_with_content'),
+    ],
+    [$._attribute_list, sym('preproc_elif_in_indexer_modifiers_with_content')],
+    [
+      $._class_declaration_initializer,
+      $._struct_declaration_initializer,
+      $._enum_declaration_initializer,
+      $._interface_declaration_initializer,
+      $._delegate_declaration_initializer,
+      $._record_declaration_initializer,
+      $._modified_member_record,
+      $.union_declaration,
+      $.operator_declaration,
+      $.conversion_operator_declaration,
+      $.field_declaration,
+      $._constructor_declaration_initializer,
+      $._method_signature,
+      $.event_declaration,
+      $.event_field_declaration,
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      $.property_declaration,
+      sym('preproc_elif_in_indexer_modifiers_with_content'),
+      sym('preproc_elif_in_method_modifiers'),
+    ],
+    [
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('preproc_else_in_indexer_modifiers_with_content'), sym('preproc_else_in_method_modifiers')],
+    [
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._class_declaration_initializer,
+      $._struct_declaration_initializer,
+      $._enum_declaration_initializer,
+      $._interface_declaration_initializer,
+      $._delegate_declaration_initializer,
+      $._record_declaration_initializer,
+      $._modified_member_record,
+      $.union_declaration,
+      $.operator_declaration,
+      $.conversion_operator_declaration,
+      $.field_declaration,
+      $._constructor_declaration_initializer,
+      $._method_signature,
+      $.event_declaration,
+      $.event_field_declaration,
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      $.property_declaration,
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_method_modifiers'),
+    ],
+    [
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $.conditional_indexer_declaration,
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+      sym('preproc_if_in_method_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_after_collection_value_with_content')],
+    [sym('preproc_else_in_collection'), sym('preproc_else_after_collection_value_with_content')],
+    [sym('preproc_elif_after_collection_value'), sym('preproc_elif_in_separated_collection')],
+    [sym('preproc_elif_after_collection_value_with_content'), sym('preproc_elif_in_separated_collection')],
+    [
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_after_collection_value'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_after_collection_value')],
+    [
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_after_collection_value_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [sym('preproc_else_after_collection_value'), sym('preproc_else_in_separated_collection')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_after_collection_value')],
+    [sym('preproc_if_after_collection_value'), sym('preproc_if_in_separated_collection')],
+    [sym('preproc_else_after_collection_value_with_content'), sym('preproc_else_in_separated_collection')],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_after_collection_value'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_after_collection_value_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [sym('preproc_else_in_collection'), sym('preproc_else_after_collection_value')],
+    [
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_after_collection_value'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [sym('preproc_if_in_collection'), sym('preproc_if_after_collection_value')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_after_collection_separator')],
+    [sym('preproc_elif_after_collection_separator_with_content'), sym('preproc_elif_in_separated_collection')],
+    [
+      $._collection_prefix,
+      sym('preproc_elif_after_collection_separator_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._collection_value, sym('preproc_elif_in_separated_collection')],
+    [sym('preproc_if_after_collection_separator'), sym('preproc_if_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_selected_collection_element_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._selected_collection_value, sym('preproc_elif_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [sym('preproc_else_in_collection'), sym('preproc_else_after_collection_separator')],
+    [sym('preproc_else_after_collection_separator_with_content'), sym('preproc_else_in_separated_collection')],
+    [
+      $._collection_prefix,
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._collection_prefix, sym('preproc_if_after_collection_separator'), sym('preproc_if_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_in_selected_collection_element_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [$._collection_prefix, sym('preproc_elif_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_separated_collection'),
+      $._preproc_elif_before_collection_element,
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_elif_in_separated_collection'),
+      $._preproc_elif_before_collection_element,
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_elif_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_else_in_separated_collection'),
+      $._preproc_else_before_collection_element,
+    ],
+    [$._collection_prefix, sym('preproc_else_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_separated_collection'),
+      $._preproc_else_before_collection_element,
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_else_in_separated_collection')],
+    [$._collection_value, $._selected_collection_value, sym('preproc_if_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [$._collection_prefix, sym('preproc_if_in_separated_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_in_collection_operand')],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection_operand'),
+    ],
+    [sym('preproc_else_in_collection'), sym('preproc_else_in_collection_operand')],
+    [sym('preproc_elif_in_collection_operand'), $._preproc_elif_before_collection_element],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_else_in_collection_operand'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_else_in_expression'),
+      sym('preproc_else_in_separated_collection'),
+      sym('preproc_else_in_collection_operand'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_else_in_expression'),
+      sym('preproc_else_in_separated_collection'),
+      sym('preproc_else_in_collection_operand'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_selected_collection_element'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_in_separated_collection'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $._collection_prefix,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_separated_collection'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, sym('preproc_else_in_separated_collection')],
+    [$._attribute_list, sym('preproc_if_in_indexer_modifiers')],
+    [$._attribute_list, sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_attribute_list')],
+    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_attribute_list')],
+    [$._attribute_list, sym('preproc_else_in_indexer_modifiers_with_content')],
+    [
+      $._attribute_list,
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_empty_base'), sym('preproc_if_in_attribute_list')],
+    [
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._indexer_signature,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_empty_base'),
+    ],
+    [sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_empty_base')],
+    [sym('preproc_else_in_indexer_modifiers_with_content'), sym('preproc_else_in_attribute_list_with_content')],
+    [
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('preproc_else_in_indexer_modifiers_with_content'), sym('preproc_else_in_empty_base')],
+    [$._selected_collection_value],
+    [$._selected_collection_value, sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_after_collection_separator_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._selected_collection_separator, $._collection_value],
+    [$._collection_value, sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [$.conditional_indexer_declaration, $._indexer_signature, sym('preproc_elif_in_indexer_modifiers_with_content')],
+    [$._selected_collection_separator],
+    [$.collection_element, sym('preproc_if_in_collection')],
+    [$.collection_element, sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
+    [sym('preproc_else_in_collection'), sym('preproc_else_in_selected_collection_element_with_content')],
+    [$._collection_value, sym('preproc_else_in_collection')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_in_selected_collection_element_with_content')],
+    [sym('preproc_else_in_collection'), sym('preproc_else_in_selected_collection_element')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_in_selected_collection_element')],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_expression_with_content'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [$._collection_value, $._selected_collection_value],
+    [$._collection_value, $._selected_collection_value, $._collection_prefix],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_if_after_collection_separator')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_if_in_selected_collection_element'),
+    ],
+    [
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      sym('preproc_if_in_empty_base'),
+      sym('preproc_if_after_collection_value'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      $._preproc_else_before_collection_element,
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_else_after_collection_separator_with_content')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_selected_collection_element_with_content'),
+    ],
+    [$._selected_collection_value, sym('preproc_if_in_selected_collection_element')],
+    [$._collection_value, $._selected_collection_value, sym('preproc_if_in_collection')],
+    [$._selected_collection_value, sym('preproc_else_in_selected_collection_element_with_content')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_selected_collection_element'),
+    ],
+    [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_else_in_collection')],
+    [$._collection_value, $._selected_collection_value, sym('preproc_else_in_collection')],
+    [$._selected_collection_value, sym('preproc_else_in_collection')],
+    [$._collection_value, $._selected_collection_value, $._collection_prefix, sym('preproc_if_in_collection')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_if_in_collection'),
+      sym('preproc_if_after_collection_separator'),
+      sym('preproc_if_in_separated_collection'),
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_elif_after_collection_separator_with_content')],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_selected_collection_element_with_content'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_after_collection_separator_with_content'),
+      sym('preproc_else_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_selected_collection_element'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [$._collection_value, $._selected_collection_value, sym('preproc_elif_in_collection')],
+    [$._collection_value, $._selected_collection_value, $._preproc_else_before_collection_element],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_after_collection_separator_with_content'),
+      sym('preproc_elif_in_separated_collection'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_else_in_collection'),
+      sym('preproc_else_in_selected_collection_element'),
+    ],
+    [
+      $._collection_value,
+      $._selected_collection_value,
+      $._collection_prefix,
+      sym('preproc_elif_in_collection'),
+      sym('preproc_elif_in_selected_collection_element'),
+    ],
+    [$._continued_collection_operand, $._collection_access_receiver],
+    [$._collection_operand, $._collection_access_receiver],
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_else_in_empty_base')],
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_empty_base')],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_expression'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [
+      sym('_attribute_list'),
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_attribute_list')],
+    [
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_if_in_expression'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [
+      sym('_attribute_list'),
+      sym('_lambda_expression_init'),
+      sym('_typed_lambda_expression_init'),
+      sym('preproc_if_in_attribute_list'),
+    ],
+    [sym('_attribute_list'), sym('_lambda_expression_init'), sym('_typed_lambda_expression_init')],
+    [
+      sym('enum_member_declaration'),
+      sym('preproc_else_in_empty_base'),
+      sym('preproc_else_in_attribute_list_with_content'),
+    ],
+    [sym('enum_member_declaration'), sym('preproc_else_in_attribute_list_with_content')],
+    [sym('enum_member_declaration'), sym('preproc_if_in_empty_base'), sym('preproc_if_in_attribute_list')],
+    [sym('enum_member_declaration'), sym('preproc_if_in_attribute_list')],
+    [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
+    [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
+    [sym('_attribute_list')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_enum_member_declaration')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_enum_member_declaration')],
+    [sym('preproc_if_in_attribute_list')],
+    [sym('preproc_else_in_attribute_list_with_content')],
+    ...['if', 'elif', 'else'].flatMap((directive) => {
+      const prefix = 'preproc_' + directive + '_in_';
+      const empty = sym(prefix + 'empty_base');
+      const top = sym(prefix + 'top_level');
+      const initializer = sym(prefix + 'initializer');
+      const object = sym(prefix + 'object_initializer');
+      return [
+        [empty, top],
+        [empty, sym(prefix + 'collection')],
+        [empty, initializer],
+        [empty, sym(prefix + 'argument_list')],
+        [empty, object],
+        [empty, sym(prefix + 'switch_expression')],
+        [empty, initializer, object],
+      ];
+    }),
+    [$._stackalloc_array_type, $.array_type],
+    [$._stackalloc_array_type, $._array_base_type],
+    [$._stackalloc_nullable_type, $.nullable_type],
     [$._simple_name, $._expression_simple_name, $._pattern_simple_identifier_name, $._ambiguous_cast_qualified_name],
     [$._expression_simple_name, $._ambiguous_cast_qualified_name],
     [$._simple_name, $._expression_simple_name, $._ambiguous_cast_qualified_name],
@@ -105,6 +883,32 @@ module.exports = grammar({
     [$._pattern_declaration_type, $._assignment_target_await_expression, $.await_expression],
     [$.recursive_pattern],
     [$.type, $._pattern_type, $.recursive_pattern],
+    [$.union_declaration, $._reserved_identifier],
+    [$.modifier, $.unsafe_expression],
+    [$.modifier, $.destructor_declaration],
+    [sym('_indexer_signature'), sym('preproc_if_in_indexer_modifiers'), sym('preproc_if_in_indexer_signature')],
+    [
+      sym('conditional_indexer_declaration'),
+      sym('_indexer_signature'),
+      sym('preproc_else_in_indexer_modifiers_with_content'),
+    ],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_extension')],
+    [sym('preproc_else_in_empty_base'), sym('preproc_else_in_extension')],
+    [sym('preproc_elif_in_empty_base'), sym('preproc_elif_in_extension')],
+    ...indexerMemberConflicts(),
+    [
+      sym('conditional_indexer_declaration'),
+      sym('_indexer_signature'),
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+    ],
+    [sym('conditional_indexer_declaration'), sym('_indexer_signature')],
+    [sym('preproc_elif_in_separated_collection'), sym('_preproc_elif_before_collection_element')],
+    [sym('collection_element'), sym('preproc_elif_in_separated_collection')],
+    [sym('preproc_else_in_separated_collection'), sym('_preproc_else_before_collection_element')],
+    [sym('preproc_elif_in_collection'), sym('preproc_elif_in_separated_collection')],
+    [sym('preproc_else_in_collection'), sym('preproc_else_in_separated_collection')],
+    [sym('preproc_if_in_collection'), sym('preproc_if_in_separated_collection')],
     [$.implicit_type, $._pattern_identifier, $.var_pattern, $._reserved_identifier],
     [$._pattern_primary_expression, $._pattern_non_name_primary_expression],
     [$._pattern_type, $._pattern_array_type],
@@ -143,6 +947,14 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [$._object_initializer_element, $.initializer_expression],
+    [$._object_initializer_element, sym('preproc_elif_in_initializer')],
+    [sym('preproc_elif_in_initializer'), sym('preproc_elif_in_object_initializer')],
+    [$._object_initializer_element, sym('preproc_else_in_initializer')],
+    [$._object_initializer_element, sym('preproc_if_in_initializer')],
+    [sym('preproc_else_in_initializer'), sym('preproc_else_in_object_initializer')],
+    [sym('preproc_if_in_initializer'), sym('preproc_if_in_object_initializer')],
+    [sym('preproc_if_in_statement'), sym('preproc_if_in_initializer')],
     [
       $._pattern_primary_expression,
       $._primary_no_conditional_access_expression,
@@ -175,6 +987,13 @@ module.exports = grammar({
     [$._pattern_identifier, $.from_clause, $._reserved_identifier],
     [$.scoped_type, $._pattern_identifier, $._reserved_identifier],
     [$._pattern_identifier, $._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
+    [
+      $._pattern_identifier,
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $.anonymous_method_expression,
+      $._reserved_identifier,
+    ],
     [$._pattern_identifier, $.identifier],
     [$.implicit_type, $._pattern_identifier, $._reserved_identifier],
     [$._pattern_primary_expression, $._conditional_access_receiver],
@@ -213,11 +1032,11 @@ module.exports = grammar({
     [$.modifier, $.anonymous_method_expression],
     [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
     [$._simple_name, $.generic_name],
-    [$._simple_name, $.type_parameter],
     [$.tuple_element, $.type_pattern],
     [$.type_pattern, $.declaration_pattern],
     [$.tuple_element, $.using_variable_declarator],
     [$.tuple_pattern, $.parameter],
+    [$.variable_declaration, $.type],
     [$.tuple_pattern, $._simple_name],
     [$.type, $.attribute],
     [$.type, $.nullable_type],
@@ -240,11 +1059,21 @@ module.exports = grammar({
     [$._reserved_identifier, $.modifier],
     [$._reserved_identifier],
     [$._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
     [$._lambda_expression_init, $._reserved_identifier],
+    [$._lambda_expression_init, $._typed_lambda_expression_init, $._reserved_identifier],
     [$.modifier, $._lambda_expression_init, $.anonymous_method_expression],
+    [$.modifier, $._lambda_expression_init, $._typed_lambda_expression_init, $.anonymous_method_expression],
     [$.modifier, $._lambda_expression_init],
     [$.modifier, $._lambda_expression_init, $._reserved_identifier],
     [$.modifier, $._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
+    [
+      $.modifier,
+      $._lambda_expression_init,
+      $._typed_lambda_expression_init,
+      $.anonymous_method_expression,
+      $._reserved_identifier,
+    ],
     [$._reserved_identifier, $.scoped_type],
     [$._reserved_identifier, $.implicit_type],
     [$._reserved_identifier, $.from_clause],
@@ -334,8 +1163,7 @@ module.exports = grammar({
     sym('_ambiguous_cast_type_end'),
     sym('_definite_cast_type_end'),
     sym('_range_cast_type_end'),
-    sym('_nonprimary_expression_end'),
-    sym('_pattern_paren_end'),
+    sym('_completed_operand_question'),
     sym('_pattern_bracket_end'),
     sym('_bang_operator'),
     sym('_conditional_alternative_start'),
@@ -347,6 +1175,17 @@ module.exports = grammar({
     sym('_pragma_text'),
     sym('_expression_generic_end'),
     sym('_definite_expression_generic_end'),
+    sym('_if_alternative_directive'),
+    sym('_conditional_consequence_start'),
+    sym('_expression_generic_start'),
+    sym('_stackalloc_context'),
+    sym('_case_guard_when'),
+    sym('_await_identifier'),
+    sym('_record_keyword'),
+    sym('_record_constructor'),
+    sym('_member_record_modifier'),
+    // This marker only exposes the parser state after `new` to the scanner.
+    sym('_creation_type_start'),
   ],
 
   extras: ($) => [
@@ -365,6 +1204,7 @@ module.exports = grammar({
   ],
 
   inline: ($) => [
+    $._collection_separated_prefix,
     $._base_list,
     $._base_list_head,
     $._base_list_separator,
@@ -406,6 +1246,78 @@ module.exports = grammar({
 
   word: ($) => $._identifier_token,
 
+  reserved: {
+    global: () => ['const'],
+    typeParameter: ($) => [
+      $.predefined_type,
+      '__arglist',
+      '__makeref',
+      '__reftype',
+      '__refvalue',
+      'abstract',
+      'as',
+      'base',
+      'break',
+      'case',
+      'catch',
+      'checked',
+      'class',
+      'const',
+      'continue',
+      'default',
+      'delegate',
+      'do',
+      'else',
+      'enum',
+      'event',
+      'explicit',
+      'extern',
+      'false',
+      'finally',
+      'fixed',
+      'for',
+      'foreach',
+      'goto',
+      'if',
+      'implicit',
+      'in',
+      'interface',
+      'internal',
+      'is',
+      'lock',
+      'namespace',
+      'new',
+      'null',
+      'operator',
+      'out',
+      'override',
+      'params',
+      'private',
+      'protected',
+      'public',
+      'readonly',
+      'ref',
+      'return',
+      'sealed',
+      'sizeof',
+      'stackalloc',
+      'static',
+      'struct',
+      'switch',
+      'this',
+      'throw',
+      'true',
+      'try',
+      'typeof',
+      'unchecked',
+      'unsafe',
+      'using',
+      'virtual',
+      'volatile',
+      'while',
+    ],
+  },
+
   rules: {
     compilation_unit: ($) => seq(optional($.shebang_directive), repeat($._top_level_item)),
 
@@ -421,9 +1333,42 @@ module.exports = grammar({
         $.file_scoped_namespace_declaration
       ),
 
-    global_statement: ($) => prec(1, $.statement),
+    global_statement: ($) => prec(1, $._top_level_statement),
 
-    extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), statementEnd()),
+    _top_level_statement: ($) => choice($._ordinary_statement, prec.dynamic(1, $._top_level_directive_statement)),
+
+    _top_level_directive_statement: ($) =>
+      choice(
+        alias($._top_level_if_with_directive, $.if_statement),
+        alias($._top_level_fixed, $.fixed_statement),
+        alias($._top_level_for, $.for_statement),
+        alias($._top_level_lock, $.lock_statement),
+        alias($._top_level_using, $.using_statement),
+        alias($._top_level_foreach, $.foreach_statement),
+        alias($._top_level_labeled, $.labeled_statement),
+        alias($._top_level_while, $.while_statement)
+      ),
+
+    _top_level_embedded_body: ($) =>
+      choice($._top_level_directive_statement, alias(sym('preproc_if_in_top_level_embedded'), sym('preproc_if'))),
+
+    _top_level_if_with_directive: ($) => {
+      const nested = $._top_level_embedded_body;
+      const directive = seq(
+        sym('_if_alternative_directive'),
+        alias(sym('preproc_if_in_top_level_if_alternative'), sym('preproc_if'))
+      );
+      const alternative = seq('else', field('alternative', choice($.statement, nested)));
+      return prec.right(
+        choice(
+          seq($._if_statement_head, repeat1(directive), optional(alternative)),
+          seq($._if_statement_head, 'else', field('alternative', nested)),
+          seq('if', $._parenthesized_condition, field('consequence', nested), repeat(directive), optional(alternative))
+        )
+      );
+    },
+
+    extern_alias_directive: ($) => prec(1, seq('extern', 'alias', field('name', $.identifier), statementEnd())),
 
     using_directive: ($) =>
       seq(
@@ -447,7 +1392,9 @@ module.exports = grammar({
 
     attribute_list: ($) => seq('[', optional($.attribute_target_specifier), commaSep1($.attribute), optional(','), ']'),
 
-    _attribute_list: ($) => choice($.attribute_list, sym('preproc_if_in_attribute_list')),
+    _attribute_list: ($) => seq($._nonempty_attribute_list, repeat($._base_list_trivia)),
+
+    _nonempty_attribute_list: ($) => choice($.attribute_list, prec.dynamic(1, sym('preproc_if_in_attribute_list'))),
 
     // Higher precedence than `_reserved_identifier`: when both interpretations
     // are valid (e.g. `[field :` could be `_reserved_identifier` followed by
@@ -475,8 +1422,16 @@ module.exports = grammar({
         choice($.extern_alias_directive, $.declaration, alias(sym('preproc_if_in_namespace'), sym('preproc_if')))
       ),
 
+    _file_namespace_member: ($) =>
+      choice(
+        $.extern_alias_directive,
+        $.using_directive,
+        $._namespace_member_declaration,
+        alias(sym('preproc_if_in_file_namespace'), sym('preproc_if'))
+      ),
+
     file_scoped_namespace_declaration: ($) =>
-      prec.right(seq('namespace', field('name', $._name), statementEnd(), repeat($._top_level_item_no_statement))),
+      prec.right(seq('namespace', field('name', $._name), statementEnd(), repeat($._file_namespace_member))),
 
     type_declaration: ($) =>
       choice(
@@ -485,7 +1440,8 @@ module.exports = grammar({
         $.enum_declaration,
         $.interface_declaration,
         $.delegate_declaration,
-        $.record_declaration
+        $.record_declaration,
+        $.union_declaration
       ),
 
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
@@ -543,7 +1499,11 @@ module.exports = grammar({
       ),
 
     enum_member_declaration: ($) =>
-      seq(repeat($._attribute_list), field('name', $.identifier), optional(seq('=', field('value', $.expression)))),
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        field('name', $.identifier),
+        optional(seq('=', field('value', $.expression)))
+      ),
 
     interface_declaration: ($) => seq($._interface_declaration_initializer, $._declaration_list_body),
 
@@ -574,11 +1534,20 @@ module.exports = grammar({
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) =>
+    _record_declaration_initializer: ($) => seq(repeat($._attribute_list), repeat($.modifier), $._record_header),
+
+    _modified_member_record: ($) =>
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
-        'record',
+        alias(sym('_member_record_modifier'), $.modifier),
+        $._record_header,
+        $._declaration_list_body
+      ),
+
+    _record_header: ($) =>
+      seq(
+        sym('_record_keyword'),
         optional(choice('class', 'struct')),
         field('name', $.identifier),
         optional($.type_parameter_list),
@@ -587,45 +1556,76 @@ module.exports = grammar({
         repeat($.type_parameter_constraints_clause)
       ),
 
+    union_declaration: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          repeat($._attribute_list),
+          repeat($.modifier),
+          'union',
+          field('name', $.identifier),
+          optional(field('type_parameters', $.type_parameter_list)),
+          field('cases', $.union_case_list),
+          optional($._base_list),
+          repeat($.type_parameter_constraints_clause),
+          $._declaration_list_body
+        )
+      ),
+
+    ...unionCaseFragments(),
+
+    union_case_list: () => seq('(', choice(sym('_union_type_to_comma'), sym('_union_type_to_either')), ')'),
+
     _declaration_list_body: ($) =>
       choice(seq(field('body', $.declaration_list), sym('_optional_semi')), statementEnd()),
 
     modifier: () =>
-      prec.right(
-        choice(
-          'abstract',
-          'async',
-          'const',
-          'extern',
-          'file',
-          'fixed',
-          'internal',
-          'new',
-          'override',
-          'partial',
-          'private',
-          'protected',
-          'public',
-          'readonly',
-          'required',
-          // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
-          // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
-          'sealed',
-          'static',
-          'unsafe',
-          'virtual',
-          'volatile'
+      choice(
+        'unsafe',
+        'extern',
+        prec.dynamic(1, 'safe'),
+        prec.right(
+          choice(
+            'abstract',
+            'async',
+            'closed',
+            'file',
+            'fixed',
+            'internal',
+            'new',
+            'override',
+            'partial',
+            'private',
+            'protected',
+            'public',
+            'readonly',
+            'required',
+            // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
+            // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
+            'sealed',
+            'static',
+            'virtual',
+            'volatile'
+          )
         )
       ),
 
     type_parameter_list: ($) =>
       seq(
-        '<',
+        genericStart(),
         commaSep1($.type_parameter),
         choice('>', alias(sym('_expression_generic_end'), '>'), alias(sym('_definite_expression_generic_end'), '>'))
       ),
 
-    type_parameter: ($) => seq(repeat($._attribute_list), optional(choice('in', 'out')), field('name', $.identifier)),
+    type_parameter: ($) =>
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        optional(choice('in', 'out')),
+        field('name', alias($._type_parameter_name, $.identifier))
+      ),
+
+    _type_parameter_name: ($) =>
+      choice(reserved('typeParameter', $._identifier_token), $._reserved_identifier, sym('_await_identifier')),
 
     _enum_base_clause: ($) => choice(alias($._enum_base_list, $.base_list), $._conditional_enum_base_clause),
 
@@ -716,8 +1716,10 @@ module.exports = grammar({
       choice(
         seq('class', optional(nullableQuestion())),
         'struct',
+        'default',
         'notnull',
         'unmanaged',
+        seq('allows', 'ref', 'struct'),
         $.constructor_constraint,
         field('type', $.type)
       ),
@@ -788,7 +1790,9 @@ module.exports = grammar({
 
     declaration_list: ($) => seq('{', repeat($.declaration), blockEnd()),
 
-    declaration: ($) =>
+    declaration: ($) => choice($._ordinary_declaration, sym('preproc_if'), $._base_list_trivia),
+
+    _ordinary_declaration: ($) =>
       choice(
         $.class_declaration,
         $.struct_declaration,
@@ -800,16 +1804,18 @@ module.exports = grammar({
         $.event_declaration,
         $.event_field_declaration,
         $.record_declaration,
+        alias($._modified_member_record, $.record_declaration),
+        $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
+        $.conditional_indexer_declaration,
         $.interface_declaration,
         $.namespace_declaration,
         $.operator_declaration,
         $.conversion_operator_declaration,
         $.property_declaration,
         $.using_directive,
-        sym('preproc_if'),
         $.extension_declaration
       ),
 
@@ -838,17 +1844,51 @@ module.exports = grammar({
 
     // The precedence reads the `ref` of `extension(ref int)` as a modifier rather than a ref_type.
     receiver_parameter: ($) =>
-      prec(1, seq(repeat($._attribute_list), $._parameter_type_with_modifiers, optional(field('name', $.identifier)))),
+      prec(
+        1,
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          $._parameter_type_with_modifiers,
+          optional(field('name', $.identifier))
+        )
+      ),
 
-    extension_body: ($) => seq('{', repeat($._extension_member_declaration), '}', optional(statementEnd())),
+    extension_body: ($) =>
+      seq('{', repeat(choice($._extension_member_declaration, $._base_list_trivia)), '}', optional(statementEnd())),
 
     _extension_member_declaration: ($) =>
-      choice($.method_declaration, $.conditional_method_declaration, $.property_declaration, $.operator_declaration),
+      choice(
+        $.method_declaration,
+        $.conditional_method_declaration,
+        $.property_declaration,
+        $.operator_declaration,
+        $.indexer_declaration,
+        $.conditional_indexer_declaration,
+        alias(sym('preproc_if_in_extension'), sym('preproc_if'))
+      ),
 
     field_declaration: ($) =>
-      seq(repeat($._attribute_list), repeat($.modifier), $.variable_declaration, statementEnd()),
+      seq(
+        repeat($._attribute_list),
+        repeat($.modifier),
+        optional(seq(alias('const', $.modifier), repeat($.modifier))),
+        $.variable_declaration,
+        statementEnd()
+      ),
 
-    constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
+    // A directive that selects the body after a constructor without an initializer may select an initializer as well.
+    constructor_declaration: ($) =>
+      seq(
+        $._constructor_declaration_initializer,
+        choice(
+          seq(
+            choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+            $._function_body
+          ),
+          $._unconditional_function_body,
+          field('body', alias(sym('preproc_if_in_constructor_body'), sym('preproc_if')))
+        )
+      ),
 
     _constructor_declaration_initializer: ($) =>
       seq(
@@ -857,25 +1897,26 @@ module.exports = grammar({
           repeat($.modifier),
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
-        field('name', $.identifier),
-        field('parameters', $.parameter_list),
-        optional($.constructor_initializer)
+        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
+        field('parameters', $.parameter_list)
       ),
 
-    destructor_declaration: ($) =>
-      seq(
+    destructor_declaration: ($) => {
+      const safety = alias(choice('safe', 'unsafe'), $.modifier);
+      return seq(
         repeat($._attribute_list),
-        optional('extern'),
+        optional(choice(seq('extern', optional(safety)), seq(safety, optional('extern')))),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
         $._function_body
-      ),
+      );
+    },
 
-    method_declaration: ($) => seq($._method_signature, $._function_body),
+    method_declaration: ($) => seq($._method_signature, $._generic_function_body),
 
     conditional_method_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._function_body),
+      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._constrained_function_body),
 
     method_signature: ($) => $._method_signature,
 
@@ -883,9 +1924,10 @@ module.exports = grammar({
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
+        optional(conditionalMethodModifiers()),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
-        field('name', $.identifier),
+        field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
         repeat($.type_parameter_constraints_clause)
@@ -908,26 +1950,49 @@ module.exports = grammar({
         seq(repeat($._attribute_list), repeat($.modifier), 'event', $.variable_declaration, statementEnd())
       ),
 
-    accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
+    accessor_list: ($) => seq('{', repeat($._accessor_list_item), repeat($._base_list_trivia), '}'),
+
+    _accessor_list_item: ($) =>
+      choice(
+        $.accessor_declaration,
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          alias(sym('preproc_if_in_accessors'), sym('preproc_if'))
+        )
+      ),
 
     accessor_declaration: ($) =>
       seq(
-        repeat($._attribute_list),
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         repeat($.modifier),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
         $._function_body
       ),
 
-    indexer_declaration: ($) =>
+    indexer_declaration: ($) => seq($._indexer_signature, $._indexer_body),
+
+    conditional_indexer_declaration: ($) =>
       seq(
         repeat($._attribute_list),
-        repeat($.modifier),
+        indexerModifiers($),
+        alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if')),
+        repeat($._base_list_trivia),
+        $._indexer_body
+      ),
+
+    indexer_signature: ($) => $._indexer_signature,
+
+    _indexer_signature: ($) =>
+      seq(
+        repeat($._attribute_list),
+        indexerModifiers($),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
-        field('parameters', $.bracketed_parameter_list),
-        choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), statementEnd()))
+        field('parameters', $.bracketed_parameter_list)
       ),
+
+    _indexer_body: ($) => choice(field('accessors', $.accessor_list), arrowBody($, 'value')),
 
     bracketed_parameter_list: ($) => seq('[', sep(choice($.parameter, $._parameter_array), ','), ']'),
 
@@ -938,13 +2003,28 @@ module.exports = grammar({
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
-        choice(
-          seq(field('accessors', $.accessor_list), optional(seq('=', field('value', $.expression), statementEnd()))),
-          seq(field('value', $.arrow_expression_clause), statementEnd())
-        )
+        choice(seq(field('accessors', $.accessor_list), optional($._property_default)), arrowBody($, 'value'))
       ),
 
-    explicit_interface_specifier: ($) => prec(PREC.DOT, seq($._name, '.')),
+    _property_default: ($) => seq('=', field('value', $.expression), statementEnd()),
+
+    explicit_interface_specifier: ($) => prec(PREC.DOT, seq(choice($._name, $._record_interface_name), '.')),
+
+    _record_interface_name: ($) =>
+      choice(
+        alias(sym('_record_constructor'), $.identifier),
+        alias($._record_interface_generic, $.generic_name),
+        alias($._record_interface_alias, $.alias_qualified_name),
+        alias($._record_interface_qualified, $.qualified_name)
+      ),
+
+    _record_interface_alias: ($) =>
+      seq(field('alias', alias(sym('_record_constructor'), $.identifier)), '::', field('name', $._simple_name)),
+
+    _record_interface_generic: ($) => seq(alias(sym('_record_constructor'), $.identifier), $.type_argument_list),
+
+    _record_interface_qualified: ($) =>
+      prec(PREC.DOT, seq(field('qualifier', $._record_interface_name), '.', field('name', $._simple_name))),
 
     parameter_list: ($) => seq('(', sep(choice($.parameter, $._parameter_array), ','), ')'),
 
@@ -965,27 +2045,36 @@ module.exports = grammar({
 
     parameter: ($) =>
       seq(
-        repeat($._attribute_list),
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
         optional($._parameter_type_with_modifiers),
         field('name', $.identifier),
-        optional(seq('=', $.expression))
+        optional($._variable_initializer)
       ),
 
     _parameter_array: ($) =>
-      seq(repeat($._attribute_list), 'params', field('type', $.type), field('name', $.identifier)),
+      seq(
+        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        'params',
+        field('type', $.type),
+        field('name', $.identifier)
+      ),
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
 
-    argument_list: ($) => seq('(', commaSep($.argument), ')'),
+    argument_list: ($) => seq('(', conditionalList($.argument, 'preproc_if_in_argument_list', false), ')'),
 
     tuple_pattern: ($) => seq('(', commaSep1(choice(field('name', $.identifier), $.discard, $.tuple_pattern)), ')'),
 
-    argument: ($) =>
+    argument: ($) => prec(1, seq(optional(seq(field('name', $.identifier), ':')), argumentValue($))),
+
+    // An argument that a directive branch cannot hold as a bare expression.
+    _modified_argument: ($) =>
       prec(
         1,
-        seq(
-          optional(seq(field('name', $.identifier), ':')),
-          choice(seq(optional(choice('ref', 'out', 'in')), $.expression), seq('out', $.declaration_expression))
+        choice(
+          seq(field('name', $.identifier), ':', argumentValue($)),
+          seq(choice('ref', 'out', 'in'), $.expression),
+          seq('out', $.declaration_expression)
         )
       ),
 
@@ -994,21 +2083,65 @@ module.exports = grammar({
     arrow_expression_clause: ($) => seq('=>', $.expression),
 
     _function_body: ($) =>
-      choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), statementEnd()), statementEnd()),
+      choice(
+        $._unconditional_function_body,
+        field('body', alias(sym('preproc_if_in_function_body'), sym('preproc_if')))
+      ),
 
-    variable_declaration: ($) => seq(field('type', $.type), commaSep1($.variable_declarator)),
+    // Directives after a generic header may also select constraints, either before a shared body or with each body.
+    _generic_function_body: ($) =>
+      choice(
+        $._unconditional_function_body,
+        field('body', alias(sym('preproc_if_in_generic_function_body'), sym('preproc_if'))),
+        seq(alias(sym('preproc_if_in_constraints'), sym('preproc_if')), $._constrained_function_body)
+      ),
+
+    _constrained_function_body: ($) => seq(repeat($.type_parameter_constraints_clause), $._generic_function_body),
+
+    _unconditional_function_body: ($) => choice(field('body', $.block), arrowBody($, 'body'), statementEnd()),
+
+    _conditional_arrow_expression_clause: ($) => seq('=>', $._conditional_value_tail),
+
+    _conditional_value_tail: ($) =>
+      choice($._conditional_expression_tail, alias($._ref_conditional_expression_tail, $.ref_expression)),
+
+    _conditional_expression_tail: ($) =>
+      choice(
+        alias(sym('preproc_if_in_expression_tail'), sym('preproc_if')),
+        alias($._conditional_expression_with_tail, $.conditional_expression)
+      ),
+
+    _conditional_expression_with_tail: ($) => conditionalExpression($, $.expression, $._conditional_expression_tail),
+
+    _expression_tail: ($) => choice(seq($.expression, statementEnd()), $._conditional_expression_tail),
+
+    variable_declaration: ($) =>
+      choice(
+        seq(field('type', $.type), commaSep1($.variable_declarator)),
+        seq(field('type', $.implicit_type), alias($._deconstruction_declarator, $.variable_declarator))
+      ),
+
+    _deconstruction_declarator: ($) =>
+      prec.dynamic(1, seq(alias($._deconstruction_tuple_pattern, $.tuple_pattern), '=', $.expression)),
+
+    _deconstruction_tuple_pattern: ($) =>
+      seq(
+        '(',
+        commaSep2(
+          choice(field('name', $.identifier), $.discard, alias($._deconstruction_tuple_pattern, $.tuple_pattern))
+        ),
+        ')'
+      ),
 
     using_variable_declaration: ($) =>
       seq(field('type', $.type), commaSep1(alias($.using_variable_declarator, $.variable_declarator))),
 
     variable_declarator: ($) =>
-      seq(
-        choice(field('name', $.identifier), prec.dynamic(-1, $.tuple_pattern)),
-        optional($.bracketed_argument_list),
-        optional(seq('=', $.expression))
-      ),
+      seq(field('name', $.identifier), optional($.bracketed_argument_list), optional($._variable_initializer)),
 
-    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $.expression))),
+    using_variable_declarator: ($) => seq(field('name', $.identifier), optional($._variable_initializer)),
+
+    _variable_initializer: ($) => seq('=', $.expression),
 
     bracketed_argument_list: ($) => bracketedArgumentList($, '['),
 
@@ -1026,7 +2159,7 @@ module.exports = grammar({
 
     type_argument_list: ($) =>
       seq(
-        '<',
+        genericStart(),
         choice(repeat(','), commaSep1($.type)),
         choice('>', alias(sym('_expression_generic_end'), '>'), alias(sym('_definite_expression_generic_end'), '>'))
       ),
@@ -1038,7 +2171,7 @@ module.exports = grammar({
 
     _expression_type_argument_list: ($) =>
       seq(
-        '<',
+        genericStart(),
         choice(
           seq(choice(repeat(','), commaSep1($.type)), alias(sym('_expression_generic_end'), '>')),
           seq(repeat(','), alias(sym('_definite_expression_generic_end'), '>')),
@@ -1100,7 +2233,7 @@ module.exports = grammar({
 
     _ambiguous_expression_arguments: ($) =>
       seq(
-        '<',
+        genericStart(),
         commaSep1(alias($._nongeneric_expression_type_argument, $.type)),
         choice('>', alias(sym('_expression_generic_end'), '>'), alias(sym('_definite_expression_generic_end'), '>'))
       ),
@@ -1133,7 +2266,7 @@ module.exports = grammar({
 
     _method_expression_arguments: ($) =>
       seq(
-        '<',
+        genericStart(),
         choice(
           repeat(','),
           seq(
@@ -1221,6 +2354,32 @@ module.exports = grammar({
 
     array_type: ($) => seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier)),
 
+    _stackalloc_array_type: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          field(
+            'type',
+            choice(
+              alias($._stackalloc_array_type, $.array_type),
+              $._name,
+              alias($._stackalloc_nullable_type, $.nullable_type),
+              $.pointer_type,
+              $.function_pointer_type,
+              $.predefined_type,
+              $.tuple_type
+            )
+          ),
+          field('rank', $.array_rank_specifier)
+        )
+      ),
+
+    _stackalloc_nullable_type: ($) =>
+      seq(
+        field('type', choice(alias($._stackalloc_array_type, $.array_type), $._name, $.predefined_type, $.tuple_type)),
+        nullableQuestion()
+      ),
+
     _array_base_type: ($) =>
       choice(
         $.array_type,
@@ -1248,7 +2407,7 @@ module.exports = grammar({
         'delegate',
         '*',
         optional($.calling_convention),
-        '<',
+        genericStart(),
         repeat(seq($.function_pointer_parameter, ',')),
         field('returns', $.type),
         '>'
@@ -1310,7 +2469,9 @@ module.exports = grammar({
 
     tuple_element: ($) => seq(field('type', $.type), field('name', optional($.identifier))),
 
-    statement: ($) =>
+    statement: ($) => choice($._ordinary_statement, alias(sym('preproc_if_in_statement'), sym('preproc_if'))),
+
+    _ordinary_statement: ($) =>
       prec(
         1,
         choice(
@@ -1337,44 +2498,65 @@ module.exports = grammar({
           $.if_statement,
           $.while_statement,
           $.local_declaration_statement,
-          $.local_function_statement,
-          alias(sym('preproc_if_in_top_level'), sym('preproc_if'))
+          $.local_function_statement
         )
       ),
 
-    break_statement: () => seq('break', statementEnd()),
+    break_statement: ($) => seq('break', optional(field('label', $.identifier)), statementEnd()),
 
     checked_statement: ($) => seq(choice('checked', 'unchecked'), $.block),
 
-    continue_statement: () => seq('continue', statementEnd()),
+    continue_statement: ($) => seq('continue', optional(field('label', $.identifier)), statementEnd()),
 
-    do_statement: ($) =>
-      seq('do', field('body', $.statement), 'while', '(', field('condition', $.expression), ')', statementEnd()),
+    do_statement: ($) => seq('do', field('body', $.statement), 'while', $._parenthesized_condition, statementEnd()),
 
     empty_statement: () => statementEnd(),
 
     expression_statement: ($) => seq($._expression_statement_expression, statementEnd()),
 
-    fixed_statement: ($) => seq('fixed', '(', $.variable_declaration, ')', $.statement),
+    fixed_statement: ($) => seq($._fixed_statement_head, $.statement),
+
+    _fixed_statement_head: ($) => seq('fixed', '(', $.variable_declaration, ')'),
+
+    _top_level_fixed: ($) => seq($._fixed_statement_head, $._top_level_embedded_body),
 
     for_statement: ($) => seq('for', $._for_statement_conditions, field('body', $.statement)),
+
+    _top_level_for: ($) => seq('for', $._for_statement_conditions, field('body', $._top_level_embedded_body)),
 
     _for_statement_conditions: ($) =>
       seq(
         '(',
-        field('initializer', optional(choice($.variable_declaration, commaSep1($.expression)))),
+        field('initializer', optional($._for_initializer)),
         statementEnd(),
         field('condition', optional($.expression)),
         statementEnd(),
-        field('update', optional(commaSep1($.expression))),
-        ')'
+        $._for_update
       ),
 
-    return_statement: ($) => seq('return', optional($.expression), statementEnd()),
+    _for_initializer: ($) => choice($.variable_declaration, commaSep1($.expression)),
 
-    lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
+    _for_update: ($) => seq(field('update', optional(commaSep1($.expression))), ')'),
 
-    yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), statementEnd()),
+    return_statement: ($) =>
+      seq('return', choice(seq(optional($.expression), statementEnd()), $._conditional_value_tail)),
+
+    _ref_conditional_expression_tail: ($) => seq('ref', $._conditional_expression_tail),
+
+    lock_statement: ($) => seq($._lock_statement_head, $.statement),
+
+    _lock_statement_head: ($) => seq('lock', '(', $.expression, ')'),
+
+    _top_level_lock: ($) => seq($._lock_statement_head, $._top_level_embedded_body),
+
+    yield_statement: ($) =>
+      seq(
+        'yield',
+        choice(
+          seq(choice(seq('return', $.expression), 'break'), statementEnd()),
+          seq('return', $._conditional_expression_tail)
+        )
+      ),
 
     switch_statement: ($) =>
       seq(
@@ -1383,16 +2565,21 @@ module.exports = grammar({
         field('body', $.switch_body)
       ),
 
-    switch_body: ($) => seq('{', repeat($.switch_section), blockEnd()),
+    switch_body: ($) => seq('{', optional(conditionalSectionRun($)), repeat($.switch_section), blockEnd()),
 
     switch_section: ($) =>
       prec.left(
         seq(
-          choice(seq('case', choice($.expression, seq($.pattern, optional($.when_clause)))), 'default'),
+          choice(
+            seq('case', choice($.expression, seq($.pattern, optional(alias($._case_when_clause, $.when_clause))))),
+            'default'
+          ),
           alias(sym('_case_label_colon'), ':'),
-          repeat($.statement)
+          repeat(choice($.statement, $._preproc_if_in_switch_body))
         )
       ),
+
+    _preproc_if_in_switch_body: () => alias(sym('preproc_if_in_switch_body'), sym('preproc_if')),
 
     throw_statement: ($) => seq('throw', optional($.expression), statementEnd()),
 
@@ -1409,17 +2596,22 @@ module.exports = grammar({
 
     unsafe_statement: ($) => seq('unsafe', $.block),
 
-    using_statement: ($) =>
+    using_statement: ($) => seq($._using_statement_head, field('body', $.statement)),
+
+    _using_statement_head: ($) =>
       seq(
         optional('await'),
         'using',
         '(',
         choice(alias($.using_variable_declaration, $.variable_declaration), $.expression),
-        ')',
-        field('body', $.statement)
+        ')'
       ),
 
+    _top_level_using: ($) => seq($._using_statement_head, field('body', $._top_level_embedded_body)),
+
     foreach_statement: ($) => seq($._foreach_statement_initializer, field('body', $.statement)),
+
+    _top_level_foreach: ($) => seq($._foreach_statement_initializer, field('body', $._top_level_embedded_body)),
 
     _foreach_statement_initializer: ($) =>
       seq(
@@ -1437,34 +2629,62 @@ module.exports = grammar({
 
     goto_statement: ($) => seq('goto', optional(choice('case', 'default')), optional($.expression), statementEnd()),
 
-    labeled_statement: ($) => seq($.identifier, ':', $.statement),
+    labeled_statement: ($) => seq($._labeled_statement_head, $.statement),
+
+    _labeled_statement_head: ($) => seq($.identifier, ':'),
+
+    _top_level_labeled: ($) => seq($._labeled_statement_head, $._top_level_embedded_body),
 
     if_statement: ($) =>
       prec.right(
         seq(
-          'if',
-          '(',
-          field('condition', $.expression),
-          ')',
-          field('consequence', $.statement),
+          $._if_statement_head,
+          repeat(seq(sym('_if_alternative_directive'), alias(sym('preproc_if_in_if_alternative'), sym('preproc_if')))),
           optional(seq('else', field('alternative', $.statement)))
         )
       ),
 
-    while_statement: ($) => seq('while', '(', field('condition', $.expression), ')', field('body', $.statement)),
+    _if_statement_head: ($) => seq('if', $._parenthesized_condition, field('consequence', $.statement)),
+
+    _parenthesized_condition: ($) => seq('(', field('condition', $.expression), ')'),
+
+    // An `else` directly before a conditional directive takes the statement after the directive as its body, which a
+    // tree cannot attach across the directive boundary.
+    _dangling_else_if_statement: ($) =>
+      seq(
+        $._if_statement_head,
+        'else',
+        optional(field('alternative', alias($._dangling_else_if_statement, $.if_statement)))
+      ),
+
+    while_statement: ($) => seq('while', $._parenthesized_condition, field('body', $.statement)),
+
+    _top_level_while: ($) => seq('while', $._parenthesized_condition, field('body', $._top_level_embedded_body)),
 
     local_declaration_statement: ($) =>
-      seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, statementEnd()),
+      seq(
+        optional('await'),
+        optional('using'),
+        repeat($.modifier),
+        optional(seq(alias('const', $.modifier), repeat($.modifier))),
+        $.variable_declaration,
+        statementEnd()
+      ),
 
     local_function_statement: ($) =>
-      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._function_body),
+      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._generic_function_body),
 
     _local_function_declaration: ($) =>
       seq(
         repeat($._attribute_list),
         repeat($.modifier),
-        field('type', $.type),
-        field('name', $.identifier),
+        choice(
+          seq(field('type', $.type), field('name', $.identifier)),
+          seq(
+            field('type', alias(choice('async', 'closed', 'file', 'required', 'safe'), $.identifier)),
+            field('name', alias(sym('_record_constructor'), $.identifier))
+          )
+        ),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list)
       ),
@@ -1521,7 +2741,7 @@ module.exports = grammar({
       choice($._pattern_primary_expression, $.prefix_unary_expression, $.cast_expression),
 
     _pattern_parenthesized_expression: ($) =>
-      seq('(', choice(...nestedConstantExpressionRoots($)), choice(')', alias(sym('_pattern_paren_end'), ')'))),
+      seq('(', choice(...nestedConstantExpressionRoots($)), completedOperandCloser(')')),
 
     _pattern_primary_expression: ($) =>
       choice(
@@ -1652,7 +2872,7 @@ module.exports = grammar({
 
     // Uses '(' pattern ')' to create direct conflict with parenthesized_pattern
     _parenthesized_pattern_with_designation: ($) =>
-      seq('(', $.pattern, choice(')', alias(sym('_pattern_paren_end'), ')')), $._simple_designation),
+      seq('(', $.pattern, completedOperandCloser(')'), $._simple_designation),
 
     constant_pattern: ($) => choice(...nestedConstantExpressionRoots($)),
 
@@ -1679,23 +2899,24 @@ module.exports = grammar({
 
     discard: () => '_',
 
-    parenthesized_pattern: ($) =>
-      seq('(', alias($._nonconstant_pattern, $.pattern), choice(')', alias(sym('_pattern_paren_end'), ')'))),
+    parenthesized_pattern: ($) => seq('(', alias($._nonconstant_pattern, $.pattern), completedOperandCloser(')')),
 
     // The implicit_type reading of `var` contributes dynamic precedence 1; its parenthesized designation needs more.
     var_pattern: ($) => prec.dynamic(2, seq('var', $.parenthesized_variable_designation)),
 
     // No associativity: tree-sitter 0.27 resolves a precedence tie with a right-associative reduce as a shift, which
     // makes `case int when x:` and `x is A or nameof(y)` read `when` and `(y)` as a variable designation.
-    // A name such as `A.B` in `R(A.B or C)` also parses as a constant pattern. Without the negative dynamic
-    // precedence, the reading depends on the other GLR stack versions alive at that point, so an incremental
-    // reparse can switch it without reporting a changed range.
+    // A name such as `A.B` in `R(A.B or C)` also parses as a constant pattern. The negative dynamic precedence makes
+    // that reading win whenever both survive; without it, the choice depends on the other GLR stack versions alive at
+    // that point, so unrelated surrounding text could switch it.
     type_pattern: ($) => prec.dynamic(-1, field('type', $._pattern_type)),
 
     list_pattern: ($) =>
       seq(
         '[',
         optional(seq(commaSep1($.pattern), optional(','))),
+        // The scanner's `]` before a `?` ends the list pattern, as in `x is [1] or [2] ? …`, where a collection expression
+        // could otherwise take the `]` and the `?` as a conditional access.
         choice(']', alias(sym('_pattern_bracket_end'), ']')),
         optional($._simple_designation)
       ),
@@ -1742,8 +2963,7 @@ module.exports = grammar({
         )
       ),
 
-    positional_pattern_clause: ($) =>
-      prec(1, seq('(', optional(commaSep($.subpattern)), choice(')', alias(sym('_pattern_paren_end'), ')')))),
+    positional_pattern_clause: ($) => prec(1, seq('(', optional(commaSep($.subpattern)), completedOperandCloser(')'))),
 
     _untyped_positional_pattern_clause: ($) =>
       prec(
@@ -1751,17 +2971,14 @@ module.exports = grammar({
         seq(
           '(',
           optional(choice(commaSep2($.subpattern), alias($._named_subpattern, $.subpattern))),
-          choice(')', alias(sym('_pattern_paren_end'), ')'))
+          completedOperandCloser(')')
         )
       ),
 
     _named_subpattern: ($) => subpattern($, true),
 
     property_pattern_clause: ($) =>
-      prec(
-        1,
-        seq('{', commaSep($.subpattern), optional(','), choice('}', alias(sym('_nonprimary_expression_end'), '}')))
-      ),
+      prec(1, seq('{', commaSep($.subpattern), optional(','), completedOperandCloser('}'))),
 
     subpattern: ($) => subpattern($),
 
@@ -1921,6 +3138,24 @@ module.exports = grammar({
         prec.right(
           PREC.COALESCING,
           seq(field('left', $.expression), field('operator', '??'), field('right', $.expression))
+        ),
+        ...binaryOperators().map(([operator, precedence]) =>
+          prec.left(
+            precedence,
+            seq(
+              field('left', $.expression),
+              field('operator', operator),
+              field('right', alias($._binary_typed_lambda_expression, $.lambda_expression))
+            )
+          )
+        ),
+        prec.right(
+          PREC.COALESCING,
+          seq(
+            field('left', $.expression),
+            field('operator', '??'),
+            field('right', alias($._binary_typed_lambda_expression, $.lambda_expression))
+          )
         )
       ),
 
@@ -1963,18 +3198,7 @@ module.exports = grammar({
 
     select_clause: ($) => seq('select', $.expression),
 
-    conditional_expression: ($) =>
-      prec.right(
-        PREC.CONDITIONAL,
-        seq(
-          field('condition', $.expression),
-          ternaryQuestion(),
-          field('consequence', $.expression),
-          ':',
-          sym('_conditional_alternative_start'),
-          field('alternative', $.expression)
-        )
-      ),
+    conditional_expression: ($) => conditionalExpression($, $.expression),
 
     conditional_access_expression: ($) =>
       choice(
@@ -2180,25 +3404,9 @@ module.exports = grammar({
         bangOperator()
       ),
 
-    as_expression: ($) =>
-      prec(
-        PREC.REL,
-        seq(
-          field('left', $.expression),
-          field('operator', alias(sym('_type_context_as'), 'as')),
-          field('right', $.type)
-        )
-      ),
+    as_expression: ($) => asExpression($, $.expression),
 
-    is_pattern_expression: ($) =>
-      prec(
-        PREC.REL,
-        seq(
-          field('expression', $.expression),
-          alias(sym('_type_context_is'), 'is'),
-          field('pattern', alias($._is_pattern, $.pattern))
-        )
-      ),
+    is_pattern_expression: ($) => isPatternExpression($, $.expression),
 
     // C# treats a non-generic terminal name followed by a nonempty collection as parenthesized indexing.
     cast_expression: ($) =>
@@ -2267,7 +3475,11 @@ module.exports = grammar({
 
     _definite_cast_qualified_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
-    checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
+    unsafe_expression: ($) => seq('unsafe', $._parenthesized_operand),
+
+    checked_expression: ($) => seq(choice('checked', 'unchecked'), $._parenthesized_operand),
+
+    _parenthesized_operand: ($) => seq('(', $.expression, ')'),
 
     invocation_expression: ($) =>
       choice(invocationExpression($, $._postfix_receiver), $._generic_invocation_expression),
@@ -2300,12 +3512,15 @@ module.exports = grammar({
     _switch_expression_body: ($) =>
       seq(
         '{',
-        commaSep($.switch_expression_arm),
-        optional(','),
-        choice('}', alias(sym('_nonprimary_expression_end'), '}'))
+        conditionalList($.switch_expression_arm, 'preproc_if_in_switch_expression'),
+        completedOperandCloser('}')
       ),
 
-    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
+    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), $._switch_expression_arm_tail),
+
+    _switch_expression_arm_tail: ($) => seq('=>', $.expression),
+
+    _case_when_clause: ($) => seq(alias(sym('_case_guard_when'), 'when'), $.expression),
 
     when_clause: ($) => seq('when', $.expression),
 
@@ -2326,13 +3541,13 @@ module.exports = grammar({
         seq(
           alias(sym('interpolation_verbatim_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), '"'),
-          repeat($._interpolated_verbatim_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), '"')
         ),
         seq(
           alias(sym('interpolation_raw_start'), sym('interpolation_start')),
           alias(sym('interpolation_start_quote'), sym('interpolation_quote')),
-          repeat($._interpolated_raw_string_content),
+          repeat($._unescaped_interpolated_string_content),
           alias(sym('interpolation_end_quote'), sym('interpolation_quote'))
         )
       ),
@@ -2340,13 +3555,7 @@ module.exports = grammar({
     _interpolated_string_content: ($) =>
       choice(alias(sym('interpolation_string_content'), sym('string_content')), $.escape_sequence, $.interpolation),
 
-    _interpolated_verbatim_string_content: ($) =>
-      choice(
-        alias(sym('interpolation_string_content'), sym('string_content')),
-        alias($._multiline_interpolation, $.interpolation)
-      ),
-
-    _interpolated_raw_string_content: ($) =>
+    _unescaped_interpolated_string_content: ($) =>
       choice(
         alias(sym('interpolation_string_content'), sym('string_content')),
         alias($._multiline_interpolation, $.interpolation)
@@ -2402,6 +3611,7 @@ module.exports = grammar({
       prec.right(
         seq(
           'new',
+          optional(sym('_creation_type_start')),
           field('type', $._object_creation_type),
           choice(
             seq(
@@ -2418,18 +3628,42 @@ module.exports = grammar({
     parenthesized_expression: ($) => seq('(', $.expression, ')'),
 
     lambda_expression: ($) =>
-      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $.expression)))),
+      prec(
+        -1,
+        choice(
+          seq($._lambda_expression_init, '=>', field('body', choice($.block, $.expression))),
+          seq($._typed_lambda_expression_init, '=>', field('body', choice($.block, $.expression)))
+        )
+      ),
+
+    _binary_typed_lambda_expression: ($) =>
+      prec(
+        1,
+        prec.dynamic(-1, seq($._typed_lambda_expression_init, '=>', field('body', choice($.block, $.expression))))
+      ),
 
     _lambda_expression_init: ($) =>
       prec(
         -1,
         seq(
-          repeat($._attribute_list),
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
           repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
           choice(
             field('parameters', prec(-1, alias($.identifier, sym('implicit_parameter')))),
-            seq(optional(field('type', $.type)), field('parameters', $._lambda_parameters))
+            prec(1, prec.dynamic(1, seq(field('type', $.ref_type), field('parameters', $._lambda_parameters)))),
+            field('parameters', $._lambda_parameters)
           )
+        )
+      ),
+
+    _typed_lambda_expression_init: ($) =>
+      prec(
+        -1,
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
+          field('type', $.type),
+          field('parameters', $._lambda_parameters)
         )
       ),
 
@@ -2493,26 +3727,166 @@ module.exports = grammar({
 
     implicit_stackalloc_expression: ($) => seq('stackalloc', '[', ']', $.initializer_expression),
 
-    collection_expression: ($) => seq('[', optional(seq(commaSep1($.collection_element), optional(','))), ']'),
+    collection_expression: ($) =>
+      seq(
+        '[',
+        repeat($._collection_prefix),
+        optional(choice($._collection_final, $._selected_collection_separator)),
+        ']'
+      ),
 
-    collection_element: ($) => choice($.expression_element, $.spread_element),
+    _selected_collection_separator: ($) =>
+      seq(
+        $._selected_collection_value,
+        alias(sym('preproc_if_after_collection_value_comma'), sym('preproc_if')),
+        repeat($._base_list_trivia)
+      ),
 
-    expression_element: ($) => prec(1, $.expression),
+    _collection_final: ($) => seq($._collection_value, repeat($._base_list_trivia)),
+
+    _collection_value: ($) =>
+      choice(
+        $.collection_element,
+        seq($.collection_element, alias(sym('preproc_if_in_collection'), sym('preproc_if'))),
+        $._selected_collection_value
+      ),
+
+    _selected_collection_value: ($) =>
+      seq(
+        choice(
+          $.collection_element,
+          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+          alias(sym('preproc_if_in_collection'), sym('preproc_if')),
+          seq(
+            $._selected_collection_separator,
+            choice(
+              $.collection_element,
+              alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+              alias(sym('preproc_if_in_selected_collection_element'), sym('preproc_if'))
+            )
+          )
+        ),
+        repeat(choice($._base_list_trivia, alias(sym('preproc_if_after_collection_value'), sym('preproc_if'))))
+      ),
+
+    _collection_prefix: ($) => choice($._base_list_trivia, $._collection_separated_prefix),
+
+    _collection_separated_prefix: ($) =>
+      choice(
+        seq($._selected_collection_separator, alias(sym('preproc_if_after_collection_separator'), sym('preproc_if'))),
+        seq($._collection_final, ','),
+        seq(optional($.collection_element), alias(sym('preproc_if_in_separated_collection'), sym('preproc_if')))
+      ),
+
+    with_element: ($) => prec(1, seq('with', field('arguments', $.argument_list))),
+
+    collection_element: ($) => choice($.expression_element, $._nonexpression_collection_element),
+
+    _nonexpression_collection_element: ($) => choice($.spread_element, $.with_element),
+
+    expression_element: ($) =>
+      prec(
+        1,
+        choice(
+          $.expression,
+          $._continued_collection_operand,
+          alias(sym('preproc_if_in_collection_operand'), sym('preproc_if'))
+        )
+      ),
+
+    _continued_collection_operand: ($) =>
+      choice(
+        alias($._collection_directive_assignment, $.assignment_expression),
+        alias($._collection_directive_binary, $.binary_expression),
+        alias($._collection_directive_range, $.range_expression),
+        alias($._collection_directive_access, $.conditional_access_expression),
+        alias($._collection_directive_postfix, $.postfix_unary_expression),
+        alias($._collection_directive_suppression, $.postfix_unary_expression),
+        alias($._collection_conditional_suppression, $.postfix_unary_expression),
+        alias($._collection_conditional_update, $.postfix_unary_expression),
+        alias($._collection_directive_with, $.with_expression),
+        alias($._collection_directive_switch, $.switch_expression),
+        alias($._collection_directive_member, $.member_access_expression),
+        alias($._collection_directive_call, $.invocation_expression),
+        alias($._collection_directive_index, $.element_access_expression),
+        alias($._collection_directive_as, $.as_expression),
+        alias($._collection_directive_is, $.is_pattern_expression),
+        alias($._collection_directive_conditional, $.conditional_expression)
+      ),
+
+    _collection_operand: ($) =>
+      choice(alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')), $._continued_collection_operand),
+    _collection_directive_assignment: ($) => assignmentExpression($, $._collection_access_receiver),
+    _collection_directive_switch: ($) => switchExpression($, $._collection_operand),
+    _collection_directive_with: ($) => withExpression($, $._collection_operand),
+    _collection_directive_postfix: ($) => postfixExpression($._collection_access_receiver, choice('++', '--')),
+    _collection_directive_suppression: ($) => postfixExpression($._collection_access_receiver, bangOperator()),
+    _collection_conditional_suppression: ($) =>
+      postfixExpression(
+        choice(
+          alias($._collection_directive_access, $.conditional_access_expression),
+          alias($._collection_conditional_suppression, $.postfix_unary_expression)
+        ),
+        bangOperator()
+      ),
+    _collection_conditional_update: ($) =>
+      postfixExpression(
+        choice(
+          alias($._collection_directive_access, $.conditional_access_expression),
+          alias($._collection_conditional_suppression, $.postfix_unary_expression)
+        ),
+        choice('++', '--')
+      ),
+    _collection_access_receiver: ($) =>
+      choice(
+        alias(sym('preproc_if_in_collection_operand'), sym('preproc_if')),
+        alias($._collection_directive_member, $.member_access_expression),
+        alias($._collection_directive_suppression, $.postfix_unary_expression),
+        alias($._collection_directive_call, $.invocation_expression),
+        alias($._collection_directive_index, $.element_access_expression),
+        alias($._collection_directive_postfix, $.postfix_unary_expression),
+        alias($._collection_conditional_update, $.postfix_unary_expression)
+      ),
+    _collection_directive_access: ($) =>
+      seq(
+        field('condition', $._collection_access_receiver),
+        accessQuestion(),
+        field('consequence', choice($._conditional_access_consequence, $._conditional_assignment_consequence))
+      ),
+    _collection_directive_range: ($) =>
+      prec.right(PREC.RANGE, seq($._collection_operand, '..', optional($.expression))),
+    _collection_directive_member: ($) => memberAccessExpression($, $._collection_access_receiver),
+    _collection_directive_call: ($) => invocationExpression($, $._collection_access_receiver),
+    _collection_directive_index: ($) => elementAccessExpression($, $._collection_access_receiver),
+
+    _collection_directive_as: ($) => asExpression($, $._collection_operand),
+
+    _collection_directive_is: ($) => isPatternExpression($, $._collection_operand),
+
+    _collection_conditional_receiver: ($) => $._collection_operand,
+    _collection_directive_conditional: ($) => conditionalExpression($, $._collection_conditional_receiver),
+
+    _collection_directive_binary: ($) => {
+      const left = $._collection_operand;
+      return choice(
+        ...binaryOperators().map(([operator, precedence]) =>
+          prec.left(precedence, seq(field('left', left), field('operator', operator), field('right', $.expression)))
+        ),
+        prec.right(PREC.COALESCING, seq(field('left', left), field('operator', '??'), field('right', $.expression)))
+      );
+    },
 
     spread_element: ($) => prec.dynamic(1, prec(PREC.RANGE, seq('..', $.expression))),
 
     _object_initializer_expression: ($) =>
-      seq(
-        '{',
-        commaSep(
-          choice(
-            alias($._object_index_initializer, $.assignment_expression),
-            alias($._object_member_initializer, $.assignment_expression),
-            $.expression
-          )
-        ),
-        optional(','),
-        '}'
+      seq('{', conditionalList($._object_initializer_element, 'preproc_if_in_object_initializer'), '}'),
+
+    _object_initializer_element: ($) => choice($._object_member_initializers, $.expression),
+
+    _object_member_initializers: ($) =>
+      choice(
+        alias($._object_index_initializer, $.assignment_expression),
+        alias($._object_member_initializer, $.assignment_expression)
       ),
 
     _object_initializer_value: ($) =>
@@ -2530,27 +3904,26 @@ module.exports = grammar({
 
     _object_member_initializer: ($) => assignmentExpression($, $.identifier, '=', $._object_initializer_value),
 
-    initializer_expression: ($) => seq('{', commaSep($.expression), optional(','), '}'),
+    initializer_expression: ($) => seq('{', conditionalList($.expression, 'preproc_if_in_initializer'), '}'),
 
     declaration_expression: ($) => prec.dynamic(1, seq(field('type', $.type), field('name', $.identifier))),
 
     default_expression: ($) => prec.right(seq('default', optional(seq('(', field('type', $.type), ')')))),
 
     with_expression: ($) => withExpression($, $.expression),
-    _with_body: ($) =>
-      seq('{', commaSep($.with_initializer), optional(','), choice('}', alias(sym('_nonprimary_expression_end'), '}'))),
+    _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), completedOperandCloser('}')),
 
-    with_initializer: ($) => seq($.identifier, '=', $.expression),
+    with_initializer: ($) => seq($.identifier, $._variable_initializer),
 
     sizeof_expression: ($) => seq('sizeof', '(', field('type', $.type), ')'),
 
     typeof_expression: ($) => seq('typeof', '(', field('type', $.type), ')'),
 
-    makeref_expression: ($) => seq('__makeref', '(', $.expression, ')'),
+    makeref_expression: ($) => seq('__makeref', $._parenthesized_operand),
 
     ref_expression: ($) => seq('ref', $.expression),
 
-    reftype_expression: ($) => seq('__reftype', '(', $.expression, ')'),
+    reftype_expression: ($) => seq('__reftype', $._parenthesized_operand),
 
     refvalue_expression: ($) => seq('__refvalue', '(', field('value', $.expression), ',', field('type', $.type), ')'),
 
@@ -2642,18 +4015,83 @@ module.exports = grammar({
           /(\p{XID_Start}|_|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})(\p{XID_Continue}|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*/u
         )
       ),
-    identifier: ($) => choice($._identifier_token, $._reserved_identifier),
+    identifier: ($) => choice($._identifier_token, $._reserved_identifier, sym('_await_identifier')),
 
     _reserved_identifier: () => choice(...reservedIdentifiers()),
 
+    ...preprocIfWithContent(
+      '_in_indexer_modifiers',
+      ($) =>
+        seq(
+          repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+          choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if'))),
+          repeat(
+            choice($.modifier, alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')), $._base_list_trivia)
+          )
+        ),
+      ($) => choice($._nonempty_attribute_list, $._base_list_trivia),
+      0
+    ),
     ...preprocIf(
-      '_in_method_signature',
-      ($) => choice($.method_signature, alias(sym('preproc_if_in_method_signature'), sym('preproc_if'))),
+      '_in_indexer_signature',
+      ($) =>
+        seq(
+          choice(
+            $.indexer_signature,
+            seq(
+              repeat($._attribute_list),
+              indexerModifiers($),
+              alias(sym('preproc_if_in_indexer_signature'), sym('preproc_if'))
+            )
+          ),
+          repeat($._base_list_trivia)
+        ),
       0,
       false,
       true
     ),
-    ...preprocIf('_in_namespace', ($) => $._namespace_body_item, 1),
+    ...preprocIf(
+      '_in_method_modifiers',
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          repeat($._attribute_list),
+          repeat(sym('modifier')),
+          optional(conditionalMethodModifiers())
+        ),
+      -1,
+      false,
+      true
+    ),
+    ...preprocIf(
+      '_in_method_signature',
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          choice($.method_signature, alias(sym('preproc_if_in_method_signature'), sym('preproc_if'))),
+          repeat($._base_list_trivia)
+        ),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf('_in_file_namespace', ($) => $._file_namespace_member, 1),
+    ...preprocIfWithContent(
+      '_in_namespace',
+      ($) =>
+        seq(
+          repeat($._base_list_trivia),
+          choice(
+            $.extern_alias_directive,
+            $._ordinary_declaration,
+            sym('preproc_if'),
+            alias(sym('preproc_if_in_namespace'), sym('preproc_if'))
+          ),
+          repeat($._namespace_body_item)
+        ),
+      undefined,
+      1
+    ),
     ...preprocIfWithMixedContent(
       '_in_mixed_base_type',
       ($) => $._base_list_type,
@@ -2684,11 +4122,182 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_prefix', ($) => $._base_list_prefix, 0, false),
     ...preprocIf('_in_base_list_separator', ($) => $._base_list_separator_path, 0, false, true),
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
-    ...preprocIf('', ($) => $.declaration),
-    ...preprocIf('_in_top_level', ($) => choice($._top_level_item_no_statement, $.statement)),
-    ...preprocIf('_in_expression', ($) => $.expression, -2, false),
+    ...preprocIfWithContent('', ($) =>
+      seq(repeat($._base_list_trivia), choice($._ordinary_declaration, sym('preproc_if')), repeat($.declaration))
+    ),
+    ...preprocIf('_in_extension', ($) => $._extension_member_declaration),
+    ...preprocIfWithContent(
+      '_in_accessors',
+      ($) => seq(repeat1(sym('_accessor_list_item')), repeat($._base_list_trivia)),
+      ($) => choice($._nonempty_attribute_list, $._base_list_trivia),
+      -1
+    ),
+    ...preprocIf(
+      '_in_top_level',
+      ($) => conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement'))),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf(
+      '_in_top_level_embedded',
+      ($) =>
+        seq(
+          choice($.statement, $._top_level_embedded_body),
+          conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement')))
+        ),
+      1,
+      false
+    ),
+    ...preprocIf('_in_statement', ($) => conditionalStatements($, $.statement), 0, false, true),
+    ...preprocIf(
+      '_in_top_level_if_alternative',
+      ($) =>
+        seq(
+          optional('else'),
+          conditionalStatements($, choice($._top_level_item_no_statement, sym('_top_level_statement')))
+        ),
+      0,
+      false
+    ),
+    ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($, $.statement)), 0, false),
+    ...preprocIf('_in_function_body', ($) => $._function_body, 0, false, true),
+    ...preprocIf('_in_generic_function_body', ($) => $._constrained_function_body, 0, false, true),
+    ...preprocIf('_in_constraints', ($) => repeat1($.type_parameter_constraints_clause), 0, false, true),
+    ...preprocIf(
+      '_in_constructor_initializer',
+      ($) => choice($.constructor_initializer, alias(sym('preproc_if_in_constructor_initializer'), sym('preproc_if'))),
+      0,
+      false
+    ),
+    ...preprocIf(
+      '_in_constructor_body',
+      ($) => seq(optional($.constructor_initializer), $._function_body),
+      0,
+      false,
+      true
+    ),
+    ...preprocIf('_in_expression_tail', ($) => $._expression_tail, 0, false, true),
+
+    // Alternatives start with any statements that continue the enclosing section. Nested directives precede the
+    // sections because a directive after a section belongs to that section's statements.
+    preproc_if_in_switch_body: ($) =>
+      conditionalDirective(
+        'if',
+        $,
+        choice(seq(conditionalSectionRun($), repeat($.switch_section)), repeat1($.switch_section)),
+        field('alternative', optional($._preproc_switch_body_alternative)),
+        preprocessor('endif')
+      ),
+    preproc_elif_in_switch_body: ($) =>
+      conditionalDirective(
+        'elif',
+        $,
+        repeat($.statement),
+        optional(conditionalSectionRun($)),
+        repeat($.switch_section),
+        field('alternative', optional($._preproc_switch_body_alternative))
+      ),
+    preproc_else_in_switch_body: ($) =>
+      seq(preprocessor('else'), repeat($.statement), optional(conditionalSectionRun($)), repeat($.switch_section)),
+    _preproc_switch_body_alternative: () =>
+      choice(
+        alias(sym('preproc_else_in_switch_body'), sym('preproc_else')),
+        alias(sym('preproc_elif_in_switch_body'), sym('preproc_elif'))
+      ),
+    ...preprocIfWithContent(
+      '_in_expression',
+      ($) => seq(repeat($._base_list_trivia), $.expression, repeat($._base_list_trivia)),
+      ($) => $._base_list_trivia,
+      -2
+    ),
+    ...conditionalListDirective('_in_initializer', ($) => $.expression),
+    ...conditionalListDirective(
+      '_in_object_initializer',
+      ($) => $._object_initializer_element,
+      ($) => $._object_member_initializers
+    ),
+    ...conditionalListDirective(
+      '_in_collection',
+      ($) => $.collection_element,
+      ($) => alias($._nonexpression_collection_element, $.collection_element)
+    ),
+    ...preprocIfWithContent('_after_collection_value', ($) =>
+      choice(
+        seq(repeat($._base_list_trivia), ',', repeat($._collection_prefix), optional(sym('_collection_final'))),
+        alias(sym('preproc_if_after_collection_value'), sym('preproc_if'))
+      )
+    ),
+    ...preprocIfWithContent('_in_selected_collection_element', ($) =>
+      seq(
+        repeat($._collection_prefix),
+        choice($.collection_element, alias(sym('preproc_if_in_selected_collection_element'), sym('preproc_if'))),
+        repeat($._base_list_trivia)
+      )
+    ),
+    ...preprocIfWithContent('_after_collection_separator', ($) =>
+      seq(
+        repeat($._base_list_trivia),
+        choice(
+          seq(
+            choice(seq(sym('_collection_final'), ','), sym('_selected_collection_separator')),
+            repeat($._collection_prefix)
+          ),
+          alias(sym('preproc_if_after_collection_separator'), sym('preproc_if'))
+        )
+      )
+    ),
+    ...preprocIfWithContent('_after_collection_value_comma', ($) =>
+      choice(
+        seq(repeat($._base_list_trivia), ',', repeat($._collection_prefix)),
+        alias(sym('preproc_if_after_collection_value_comma'), sym('preproc_if'))
+      )
+    ),
+    preproc_if_in_separated_collection: ($) =>
+      conditionalDirective('if', $, collectionDirectiveBranches($, true), preprocessor('endif')),
+    preproc_elif_in_separated_collection: ($) => conditionalDirective('elif', $, collectionDirectiveBranches($, true)),
+    preproc_else_in_separated_collection: ($) => seq(preprocessor('else'), collectionSeparatedBranch($)),
+    ...preprocIf('_in_collection_operand', collectionOperandBranch, 0, false, true),
+    preproc_elif_in_collection_operand: ($) =>
+      conditionalDirective(
+        'elif',
+        $,
+        collectionOperandAlternative($),
+        field(
+          'alternative',
+          optional(
+            choice(
+              alias(sym('preproc_else_in_collection_operand'), sym('preproc_else')),
+              alias(sym('preproc_elif_in_collection_operand'), sym('preproc_elif'))
+            )
+          )
+        )
+      ),
+    preproc_else_in_collection_operand: ($) => seq(preprocessor('else'), collectionOperandAlternative($)),
+    preproc_if_in_collection: ($) =>
+      conditionalDirective('if', $, collectionDirectiveBranches($, false), preprocessor('endif')),
+    _preproc_elif_before_collection_element: ($) =>
+      conditionalDirective('elif', $, collectionDirectiveBranches($, false)),
+    _preproc_else_before_collection_element: ($) => seq(preprocessor('else'), collectionOnlyBranch($)),
+    ...conditionalListDirective(
+      '_in_argument_list',
+      ($) => $.argument,
+      ($) => alias($._modified_argument, $.argument)
+    ),
+    ...conditionalListDirective(
+      '_in_switch_expression',
+      ($) => $.switch_expression_arm,
+      ($) => $.switch_expression_arm
+    ),
     ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
-    ...preprocIf('_in_attribute_list', ($) => $.attribute_list, -1, false),
+    ...preprocIfWithContent('_in_attribute_list', ($) =>
+      seq(
+        repeat($._base_list_trivia),
+        repeat1($._nonempty_attribute_list),
+        repeat(seq(repeat1($._base_list_trivia), repeat1($._nonempty_attribute_list))),
+        repeat($._base_list_trivia)
+      )
+    ),
 
     preproc_arg: ($) =>
       seq(
@@ -2702,6 +4311,7 @@ module.exports = grammar({
     _preproc_expression: ($) =>
       choice(
         $.identifier,
+        alias(choice('__arglist', 'as', 'const', 'is'), $.identifier),
         $.boolean_literal,
         $.integer_literal,
         $.character_literal,
@@ -2783,15 +4393,8 @@ module.exports = grammar({
         '"',
         repeat(
           choice(
-            $.string_literal_content,
-            sym('_file_directive_literal_context'),
-            alias(token.immediate(prec(-1, '\\')), $.string_literal_content),
-            alias(
-              token.immediate(
-                choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'\\?0]/)
-              ),
-              $.escape_sequence
-            )
+            alias(token.immediate(prec(1, /[^"\r\n\u0085\u2028\u2029]+/)), $.string_literal_content),
+            sym('_file_directive_literal_context')
           )
         ),
         token.immediate('"')
@@ -2803,7 +4406,11 @@ module.exports = grammar({
         sym('_pragma_boundary'),
         optional(
           choice(
-            seq('warning', choice('disable', 'restore'), commaSep(choice($.identifier, $.integer_literal))),
+            seq(
+              'warning',
+              choice('disable', 'restore'),
+              commaSep(choice($.identifier, alias('const', $.identifier), $.integer_literal))
+            ),
             seq('checksum', alias($._preproc_filename, $.string_literal), $.string_literal, $.string_literal),
             alias(sym('_pragma_text'), $.preproc_arg)
           )
@@ -2960,6 +4567,11 @@ function preprocessor(command) {
   return alias(new RegExp('#[ \t]*' + command), '#' + command);
 }
 
+function conditionalMethodModifiers() {
+  const group = alias(sym('preproc_if_in_method_modifiers'), sym('preproc_if'));
+  return seq(group, repeat(choice(sym('modifier'), group)));
+}
+
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} complete
@@ -3013,14 +4625,16 @@ function preprocIfWithMixedContent(suffix, complete, prefix, mixed) {
 /**
  * @param {string} suffix
  * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} content
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} [trivia]
+ * @param {number} [precedence]
  * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
  */
-function preprocIfWithContent(suffix, content) {
+function preprocIfWithContent(suffix, content, trivia = ($) => $._base_list_trivia, precedence = 0) {
   /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
   function contentOrAlternative($) {
     return choice(
       seq(content($), field('alternative', optional(alternativeBlock(false)))),
-      seq(repeat($._base_list_trivia), field('alternative', alternativeBlock(true)))
+      seq(repeat(trivia($)), field('alternative', alternativeBlock(true)))
     );
   }
 
@@ -3034,10 +4648,12 @@ function preprocIfWithContent(suffix, content) {
   }
 
   return {
-    ...preprocIf(suffix, ($) => choice(content($), repeat1($._base_list_trivia)), 0, false),
-    ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif')),
-    ['preproc_else' + suffix + '_with_content']: ($) => seq(preprocessor('else'), content($)),
-    ['preproc_elif' + suffix + '_with_content']: ($) => conditionalDirective('elif', $, contentOrAlternative($)),
+    ...preprocIf(suffix, ($) => choice(content($), repeat1(trivia($))), precedence, false),
+    ['preproc_if' + suffix]: ($) =>
+      prec(precedence, conditionalDirective('if', $, contentOrAlternative($), preprocessor('endif'))),
+    ['preproc_else' + suffix + '_with_content']: ($) => prec(precedence, seq(preprocessor('else'), content($))),
+    ['preproc_elif' + suffix + '_with_content']: ($) =>
+      prec(precedence, conditionalDirective('elif', $, contentOrAlternative($))),
   };
 }
 
@@ -3094,6 +4710,133 @@ function preprocIf(suffix, content, precedence = 0, rep = true, required = false
         conditionalDirective('elif', $, contentRule($), field('alternative', optional(alternativeBlock())))
       ),
   };
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'declaration_expression' | 'expression'>} $
+ */
+function argumentValue($) {
+  return choice(seq(optional(choice('ref', 'out', 'in')), $.expression), seq('out', $.declaration_expression));
+}
+
+/**
+ * Conditional switch sections followed by more of them or by the statements their conditional labels share.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_preproc_if_in_switch_body' | 'statement'>} $
+ */
+function conditionalSectionRun($) {
+  return seq($._preproc_if_in_switch_body, repeat(choice($._preproc_if_in_switch_body, $.statement)));
+}
+
+/**
+ * Statements of a conditional branch, where the last may be an if statement whose `else` body follows the directive.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} item
+ */
+function conditionalStatements($, item) {
+  return seq(repeat(item), optional(alias($._dangling_else_if_statement, $.if_statement)));
+}
+
+function indexerMemberConflicts() {
+  const declarations = [
+    sym('_class_declaration_initializer'),
+    sym('_struct_declaration_initializer'),
+    sym('_enum_declaration_initializer'),
+    sym('_interface_declaration_initializer'),
+    sym('_delegate_declaration_initializer'),
+    sym('_record_declaration_initializer'),
+    sym('_modified_member_record'),
+    sym('union_declaration'),
+    sym('operator_declaration'),
+    sym('conversion_operator_declaration'),
+    sym('field_declaration'),
+    sym('_constructor_declaration_initializer'),
+    sym('_method_signature'),
+    sym('event_declaration'),
+    sym('event_field_declaration'),
+    sym('conditional_indexer_declaration'),
+    sym('_indexer_signature'),
+    sym('property_declaration'),
+  ];
+  return [
+    [
+      ...declarations,
+      sym('preproc_if_in_indexer_modifiers'),
+      sym('preproc_if_in_indexer_signature'),
+      sym('preproc_if_in_method_modifiers'),
+    ],
+  ];
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'modifier'>} $ */
+function indexerModifiers($) {
+  const modifiers = repeat($.modifier);
+  return seq(
+    modifiers,
+    repeat(
+      seq(choice(alias(sym('preproc_if_in_indexer_modifiers'), sym('preproc_if')), sym('_base_list_trivia')), modifiers)
+    )
+  );
+}
+
+/**
+ * An arrow and its expression, whose terminator may instead end each branch of a directive after the arrow.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'arrow_expression_clause' | '_conditional_arrow_expression_clause'>} $
+ * @param {string} name
+ */
+function arrowBody($, name) {
+  return choice(
+    seq(field(name, $.arrow_expression_clause), statementEnd()),
+    field(name, alias($._conditional_arrow_expression_clause, $.arrow_expression_clause))
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} [alternative]
+ */
+function conditionalExpression($, left, alternative = $.expression) {
+  return prec.right(
+    PREC.CONDITIONAL,
+    seq(
+      field('condition', left),
+      ternaryQuestion(),
+      sym('_conditional_consequence_start'),
+      field('consequence', $.expression),
+      ':',
+      sym('_conditional_alternative_start'),
+      field('alternative', alternative)
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_is_pattern' | 'pattern'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ */
+function isPatternExpression($, left) {
+  return prec(
+    PREC.REL,
+    seq(
+      field('expression', left),
+      alias(sym('_type_context_is'), 'is'),
+      field('pattern', alias($._is_pattern, $.pattern))
+    )
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'type'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').Rule} left
+ */
+function asExpression($, left) {
+  return prec(
+    PREC.REL,
+    seq(field('left', left), field('operator', alias(sym('_type_context_as'), 'as')), field('right', $.type))
+  );
 }
 
 /**
@@ -3244,16 +4987,28 @@ function assignmentExpression(
  * @returns {import('@willbooster/web-tree-sitter/dsl').Rule}
  */
 function arrayCreationExpression($, initializer) {
-  return prec.dynamic(PREC.UNARY, seq('new', field('type', $.array_type), initializer));
+  return prec.dynamic(
+    PREC.UNARY,
+    seq('new', optional(sym('_creation_type_start')), field('type', $.array_type), initializer)
+  );
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'type'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_stackalloc_array_type' | 'array_type' | 'type'>} $
  * @param {import('@willbooster/web-tree-sitter/dsl').Rule} initializer
  * @returns {import('@willbooster/web-tree-sitter/dsl').Rule}
  */
 function stackallocExpression($, initializer) {
-  return prec.left(seq('stackalloc', field('type', $.type), initializer));
+  return choice(
+    prec.left(seq('stackalloc', field('type', $.type), initializer)),
+    prec.right(
+      seq(
+        alias(sym('_stackalloc_context'), 'stackalloc'),
+        field('type', alias($._stackalloc_array_type, $.array_type)),
+        initializer
+      )
+    )
+  );
 }
 
 /**
@@ -3262,6 +5017,17 @@ function stackallocExpression($, initializer) {
  */
 function bracketedArgumentList($, opener) {
   return seq(opener, commaSep1($.argument), optional(','), ']');
+}
+
+/**
+ * A `)` or `}` that completes a pattern or another nonprimary operand. The external scanner never emits the optional token:
+ * its validity tells the question scan that the operand before a following `?` is complete, without an external
+ * alternative to the closer that would split every parse state of the operand from those of ordinary expressions.
+ *
+ * @param {string} closer
+ */
+function completedOperandCloser(closer) {
+  return seq(closer, optional(sym('_completed_operand_question')));
 }
 
 function bangOperator() {
@@ -3290,6 +5056,214 @@ function ternaryQuestion() {
 
 function nullableQuestion() {
   return choice(alias(sym('_question_nullable'), '?'), alias(sym('_question_unknown'), '?'));
+}
+
+/**
+ * Comma-separated elements, optionally with a trailing comma, where conditional directives may enclose whole elements
+ * together with their commas.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} element
+ * @param {string} directive
+ * @param {boolean} trailingComma
+ */
+function conditionalList(element, directive, trailingComma = true) {
+  return trailingComma
+    ? seq(repeat(conditionalListItem(element, directive)), optional(element))
+    : optional(nonemptyConditionalList(element, directive));
+}
+
+/**
+ * Conditional branches can leave the next case expecting either a type or a comma. An absent
+ * else arm preserves the incoming expectations alongside the states reached by explicit arms.
+ */
+function unionCaseFragments() {
+  /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
+  const rules = {};
+  for (const start of unionCaseStates) {
+    for (const end of unionCaseStates) {
+      Object.assign(rules, unionCaseFragment(start, end));
+    }
+  }
+  return rules;
+}
+
+/**
+ * Rules that read union cases starting in the `start` expectation and ending in the `end` expectation.
+ *
+ * @param {number} start
+ * @param {number} end
+ */
+function unionCaseFragment(start, end) {
+  const suffix = unionFragmentName(start, end);
+  /** @param {number} state */
+  const tail = (state) =>
+    state === end ? optional(sym(unionFragmentName(state, end))) : sym(unionFragmentName(state, end));
+  /** @param {number} state */
+  const branch = (state) =>
+    state === start ? optional(sym(unionFragmentName(start, state))) : sym(unionFragmentName(start, state));
+  /** @param {number} accumulated */
+  const alternatives = (accumulated) =>
+    choice(
+      alias(sym('preproc_elif' + suffix + '_' + accumulated), sym('preproc_elif')),
+      alias(sym('preproc_else' + suffix + '_' + accumulated), sym('preproc_else'))
+    );
+  /** @param {number} accumulated */
+  const arms = (accumulated) =>
+    choice(
+      ...unionCaseStates
+        .filter((state) => ((accumulated | state) & ~end) === 0)
+        .map((state) => {
+          const provided = accumulated | state;
+          const next = field('alternative', alternatives(provided));
+          return seq(branch(state), (provided | start) === end ? optional(next) : next);
+        })
+    );
+  /** @type {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>} */
+  const rules = {
+    [suffix]: ($) =>
+      choice(
+        ...(start & unionCaseType ? [seq($.type, tail(unionCaseComma))] : []),
+        ...(start & unionCaseComma ? [seq(',', tail(unionCaseType))] : []),
+        ...unionCaseStates.map((after) =>
+          seq(alias(sym('preproc_if' + unionFragmentName(start, after)), sym('preproc_if')), tail(after))
+        )
+      ),
+    ['preproc_if' + suffix]: ($) => conditionalDirective('if', $, arms(0), preprocessor('endif')),
+  };
+  for (const accumulated of unionCaseStates.filter((state) => (state & ~end) === 0)) {
+    rules['preproc_elif' + suffix + '_' + accumulated] = ($) => conditionalDirective('elif', $, arms(accumulated));
+    rules['preproc_else' + suffix + '_' + accumulated] = () =>
+      seq(
+        preprocessor('else'),
+        choice(...unionCaseStates.filter((state) => (accumulated | state) === end).map(branch))
+      );
+  }
+  return rules;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ */
+function unionFragmentName(start, end) {
+  return '_union_' + unionCaseStateNames[start] + '_to_' + unionCaseStateNames[end];
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} element
+ * @param {string} directive
+ */
+function nonemptyConditionalList(element, directive) {
+  return seq(
+    repeat(conditionalListItem(element, directive)),
+    choice(element, seq(optional(element), alias(sym(directive), sym('preproc_if'))))
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} element
+ * @param {string} directive
+ */
+function conditionalListItem(element, directive) {
+  return choice(seq(element, ','), seq(optional(element), alias(sym(directive), sym('preproc_if')), optional(',')));
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ */
+function collectionSeparatedBranch($) {
+  const separator = seq(',', repeat($._base_list_trivia));
+  return seq(
+    repeat($._base_list_trivia),
+    choice(separator, seq(optional(separator), $._collection_separated_prefix, repeat($._collection_prefix)))
+  );
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+function collectionOperandBranch($) {
+  return seq(repeat($._collection_prefix), choice($.expression, $._collection_operand));
+}
+
+/**
+ * An alternative arm of an operand directive. An arm without a value leaves the group as a complete element group.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ */
+function collectionOperandAlternative($) {
+  return choice(collectionOperandBranch($), repeat($._base_list_trivia));
+}
+
+/** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+function collectionOnlyBranch($) {
+  return conditionalListContent(
+    $.collection_element,
+    'preproc_if_in_collection',
+    alias($._nonexpression_collection_element, $.collection_element)
+  );
+}
+
+/**
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $
+ * @param {boolean} needsSeparator
+ */
+function collectionDirectiveBranches($, needsSeparator) {
+  const complete = needsSeparator ? collectionSeparatedBranch($) : optional(collectionOnlyBranch($));
+  const pending = needsSeparator ? optional(choice(collectionOnlyBranch($), $.expression)) : $.expression;
+  const alternative = choice(
+    alias(sym('preproc_else_in_collection'), sym('preproc_else')),
+    alias(sym('preproc_elif_in_collection'), sym('preproc_elif'))
+  );
+  const pendingAlternative = needsSeparator
+    ? choice(
+        alias(sym('preproc_else_in_separated_collection'), sym('preproc_else')),
+        alias(sym('preproc_elif_in_separated_collection'), sym('preproc_elif'))
+      )
+    : choice(
+        alias(sym('_preproc_else_before_collection_element'), sym('preproc_else')),
+        alias(sym('_preproc_elif_before_collection_element'), sym('preproc_elif'))
+      );
+  return choice(
+    seq(complete, field('alternative', optional(alternative))),
+    seq(pending, field('alternative', pendingAlternative))
+  );
+}
+
+/**
+ * Conditional directive rules for a comma-separated list. The `#if` branch alone decides between this rule and the
+ * expression-level directive, so only `#elif` and `#else` branches may hold a single expression.
+ *
+ * @param {string} suffix
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} element
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>} [single]
+ * @returns {Record<string, import('@willbooster/web-tree-sitter/dsl').RuleBuilder<PreprocContentRule>>}
+ */
+function conditionalListDirective(suffix, element, single) {
+  const directive = 'preproc_if' + suffix;
+  const rules = preprocIf(suffix, ($) => conditionalListContent(element($), directive, single?.($)), 0, false);
+  /** @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<PreprocContentRule>} $ */
+  const alternativeContent = ($) => choice(conditionalListContent(element($), directive), element($));
+  const alternatives = Object.entries(preprocIf(suffix, alternativeContent, 0, false)).filter(
+    ([name]) => !name.startsWith('preproc_if')
+  );
+  return { ...rules, ...Object.fromEntries(alternatives) };
+}
+
+/**
+ * The elements of a conditional branch, which may start with the comma after the preceding element and contain nested
+ * conditional groups. A single expression without commas is left to the expression-level directive, which lets an
+ * operator after the directive continue it.
+ *
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} element
+ * @param {string} directive
+ * @param {import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral} [single] a single element without commas that cannot be an
+ * expression
+ */
+function conditionalListContent(element, directive, single) {
+  return choice(
+    seq(',', conditionalList(element, directive)),
+    seq(repeat1(conditionalListItem(element, directive)), optional(element)),
+    ...(single ? [single] : [])
+  );
 }
 
 /**
@@ -3368,7 +5342,7 @@ function binaryOperators() {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_assignment_suppression_expression' | '_conditional_update_expression' | '_nameof_expression' | 'anonymous_method_expression' | 'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'collection_expression' | 'default_expression' | 'element_access_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'implicit_stackalloc_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'tuple_expression' | 'typeof_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_conditional_assignment_suppression_expression' | '_conditional_update_expression' | '_nameof_expression' | 'anonymous_method_expression' | 'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'unsafe_expression' | 'collection_expression' | 'default_expression' | 'element_access_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'implicit_stackalloc_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'tuple_expression' | 'typeof_expression'>} $
  * @param {{name?: import('@willbooster/web-tree-sitter/dsl').Rule, member: import('@willbooster/web-tree-sitter/dsl').Rule, collection: boolean, element?: import('@willbooster/web-tree-sitter/dsl').Rule, invocation?: import('@willbooster/web-tree-sitter/dsl').Rule, parenthesized?: import('@willbooster/web-tree-sitter/dsl').Rule, tuple?: boolean, array?: import('@willbooster/web-tree-sitter/dsl').Rule, stackalloc?: import('@willbooster/web-tree-sitter/dsl').Rule, definite?: boolean}} options
  */
 function primaryAtoms(
@@ -3406,6 +5380,7 @@ function primaryAtoms(
     $.literal,
     $.interpolated_string_expression,
     $.checked_expression,
+    $.unsafe_expression,
     $.default_expression,
     $.sizeof_expression,
     $.typeof_expression,
@@ -3428,9 +5403,11 @@ function reservedIdentifiers() {
   return [
     prec(-1, '_'),
     'alias',
+    'allows',
     'async',
     'ascending',
     'by',
+    'closed',
     'descending',
     'equals',
     // attribute_target_specifier keywords — contextual only when followed
@@ -3458,15 +5435,19 @@ function reservedIdentifiers() {
     'param',
     'partial',
     'property',
+    prec(-1, 'record'),
     'required',
+    'safe',
     'scoped',
     'select',
     'type',
     'typevar',
+    'union',
     'unmanaged',
     'var',
     'when',
     'where',
+    'with',
     'yield',
   ];
 }
@@ -3613,4 +5594,8 @@ function blockEnd() {
 
 function ampersandOperator() {
   return alias(sym('_ampersand_operator'), '&');
+}
+
+function genericStart() {
+  return choice('<', alias(sym('_expression_generic_start'), '<'));
 }
