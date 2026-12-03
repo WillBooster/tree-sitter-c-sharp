@@ -989,8 +989,9 @@ static bool assignment_ends_declaration(TSLexer *lexer) {
         } else if (depth == 0 && (c == ';' || c == ',')) {
             return true;
         } else if (depth == 0 && c == '?') {
+            // `??`, `?.`, and `?[` are no conditional operators.
             if (lexer->lookahead == '?' || lexer->lookahead == '.') advance(lexer);
-            else questions++;
+            else if (lexer->lookahead != '[') questions++;
         } else if (depth == 0 && c == ':') {
             if (lexer->lookahead == ':') advance(lexer);
             else if (questions-- == 0) return false;

@@ -1103,7 +1103,12 @@ module.exports = grammar({
       prec.left(
         seq(
           '[',
-          optional(seq(commaSep1(choice($.pattern, $.slice_pattern)), optional(','))),
+          optional(
+            seq(
+              commaSep1(choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern), $.slice_pattern)),
+              optional(',')
+            )
+          ),
           ']',
           optional($._simple_designation)
         )
@@ -1550,7 +1555,8 @@ module.exports = grammar({
         $.expression
       ),
 
-    // A delimited pattern, unlike the operand of `is`, may combine constants with bitwise operators (`A | B => ...`).
+    // A delimited pattern (a switch arm, subpattern, or list element), unlike the operand of `is`, may combine constants
+    // with bitwise operators (`A | B => ...`).
     _bitwise_constant_pattern: ($) => alias($._bitwise_constant_expression, $.binary_expression),
 
     _bitwise_constant_expression: ($) =>
