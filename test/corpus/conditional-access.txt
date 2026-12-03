@@ -17,7 +17,7 @@ var element = a && b?[0];
             left: (identifier)
             right: (conditional_access_expression
               condition: (identifier)
-              consequence: (member_binding_expression
+              (member_binding_expression
                 name: (identifier))))))))
   (global_statement
     (local_declaration_statement
@@ -29,7 +29,7 @@ var element = a && b?[0];
             left: (identifier)
             right: (conditional_access_expression
               condition: (identifier)
-              consequence: (element_binding_expression
+              (element_binding_expression
                 (argument
                   (integer_literal))))))))))
 
@@ -55,7 +55,7 @@ var f = (x)?.y.z;
           (conditional_access_expression
             condition: (parenthesized_expression
               (identifier))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -68,7 +68,7 @@ var f = (x)?.y.z;
               (member_access_expression
                 expression: (identifier)
                 name: (identifier)))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -78,7 +78,7 @@ var f = (x)?.y.z;
           name: (identifier)
           (conditional_access_expression
             condition: (parenthesized_expression)
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -90,7 +90,7 @@ var f = (x)?.y.z;
             condition: (parenthesized_expression
               (parenthesized_expression
                 (identifier)))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -101,7 +101,7 @@ var f = (x)?.y.z;
           (conditional_access_expression
             condition: (parenthesized_expression
               (identifier))
-            consequence: (element_binding_expression
+            (element_binding_expression
               (argument
                 (integer_literal))))))))
   (global_statement
@@ -110,13 +110,13 @@ var f = (x)?.y.z;
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (conditional_access_expression
-            condition: (parenthesized_expression
-              (identifier))
-            consequence: (member_access_expression
-              expression: (member_binding_expression
-                name: (identifier))
-              name: (identifier))))))))
+          (member_access_expression
+            expression: (conditional_access_expression
+              condition: (parenthesized_expression
+                (identifier))
+              (member_binding_expression
+                name: (identifier)))
+            name: (identifier)))))))
 
 ================================================================================
 Intrinsic conditional receivers
@@ -138,7 +138,7 @@ var c = __reftype(tr)?.Name;
             condition: (refvalue_expression
               value: (identifier)
               type: (predefined_type))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -152,7 +152,7 @@ var c = __reftype(tr)?.Name;
               type: (array_type
                 type: (predefined_type)
                 rank: (array_rank_specifier)))
-            consequence: (element_binding_expression
+            (element_binding_expression
               (argument
                 (integer_literal))))))))
   (global_statement
@@ -164,7 +164,7 @@ var c = __reftype(tr)?.Name;
           (conditional_access_expression
             condition: (reftype_expression
               (identifier))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier))))))))
 
 ================================================================================
@@ -229,13 +229,12 @@ var result =
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
+          (preproc_if
+            condition: (identifier))
           (conditional_access_expression
-            condition: (preproc_if
-              condition: (identifier)
-              (identifier)
-              alternative: (preproc_else
-                (identifier)))
-            consequence: (member_binding_expression
+            condition: (identifier)
+            (preproc_inactive)
+            (member_binding_expression
               name: (identifier))))))))
 
 ================================================================================
@@ -254,14 +253,13 @@ var s = items?[0] is Foo?[] ? [1] : [2];
         (variable_declarator
           name: (identifier)
           (conditional_expression
-            condition: (is_pattern_expression
-              expression: (conditional_access_expression
+            condition: (is_expression
+              left: (conditional_access_expression
                 condition: (identifier)
-                consequence: (element_binding_expression
+                (element_binding_expression
                   (argument
                     (integer_literal))))
-              pattern: (constant_pattern
-                (identifier)))
+              right: (identifier))
             consequence: (collection_expression
               (collection_element
                 (expression_element
@@ -277,17 +275,16 @@ var s = items?[0] is Foo?[] ? [1] : [2];
         (variable_declarator
           name: (identifier)
           (conditional_expression
-            condition: (is_pattern_expression
-              expression: (conditional_access_expression
+            condition: (is_expression
+              left: (conditional_access_expression
                 condition: (identifier)
-                consequence: (element_binding_expression
+                (element_binding_expression
                   (argument
                     (integer_literal))))
-              pattern: (type_pattern
-                type: (array_type
-                  type: (nullable_type
-                    type: (identifier))
-                  rank: (array_rank_specifier))))
+              right: (array_type
+                type: (nullable_type
+                  type: (identifier))
+                rank: (array_rank_specifier)))
             consequence: (collection_expression
               (collection_element
                 (expression_element
@@ -318,18 +315,18 @@ class C { void M() { var a = base?.Foo(); var b = base?[i]; var c = __makeref(x)
               type: (implicit_type)
               (variable_declarator
                 name: (identifier)
-                (conditional_access_expression
-                  consequence: (invocation_expression
-                    function: (member_binding_expression
-                      name: (identifier))
-                    arguments: (argument_list))))))
+                (invocation_expression
+                  function: (conditional_access_expression
+                    (member_binding_expression
+                      name: (identifier)))
+                  arguments: (argument_list)))))
           (local_declaration_statement
             (variable_declaration
               type: (implicit_type)
               (variable_declarator
                 name: (identifier)
                 (conditional_access_expression
-                  consequence: (element_binding_expression
+                  (element_binding_expression
                     (argument
                       (identifier)))))))
           (local_declaration_statement
@@ -337,13 +334,13 @@ class C { void M() { var a = base?.Foo(); var b = base?[i]; var c = __makeref(x)
               type: (implicit_type)
               (variable_declarator
                 name: (identifier)
-                (conditional_access_expression
-                  condition: (makeref_expression
-                    (identifier))
-                  consequence: (invocation_expression
-                    function: (member_binding_expression
-                      name: (identifier))
-                    arguments: (argument_list))))))
+                (invocation_expression
+                  function: (conditional_access_expression
+                    condition: (makeref_expression
+                      (identifier))
+                    (member_binding_expression
+                      name: (identifier)))
+                  arguments: (argument_list)))))
           (local_declaration_statement
             (variable_declaration
               type: (implicit_type)
@@ -352,7 +349,7 @@ class C { void M() { var a = base?.Foo(); var b = base?[i]; var c = __makeref(x)
                 (conditional_access_expression
                   condition: (makeref_expression
                     (identifier))
-                  consequence: (element_binding_expression
+                  (element_binding_expression
                     (argument
                       (identifier))))))))))))
 
@@ -377,7 +374,7 @@ var d = &Get()?[0];
             (conditional_access_expression
               condition: (postfix_unary_expression
                 (identifier))
-              consequence: (member_binding_expression
+              (member_binding_expression
                 name: (identifier))))))))
   (global_statement
     (local_declaration_statement
@@ -389,7 +386,7 @@ var d = &Get()?[0];
             (conditional_access_expression
               condition: (postfix_unary_expression
                 (identifier))
-              consequence: (element_binding_expression
+              (element_binding_expression
                 (argument
                   (integer_literal)))))))))
   (global_statement
@@ -403,7 +400,7 @@ var d = &Get()?[0];
               condition: (invocation_expression
                 function: (identifier)
                 arguments: (argument_list))
-              consequence: (member_binding_expression
+              (member_binding_expression
                 name: (identifier))))))))
   (global_statement
     (local_declaration_statement
@@ -416,7 +413,7 @@ var d = &Get()?[0];
               condition: (invocation_expression
                 function: (identifier)
                 arguments: (argument_list))
-              consequence: (element_binding_expression
+              (element_binding_expression
                 (argument
                   (integer_literal))))))))))
 
@@ -444,7 +441,7 @@ var d = &Get() ? y : z;
               value: (conditional_access_expression
                 condition: (postfix_unary_expression
                   (identifier))
-                consequence: (member_binding_expression
+                (member_binding_expression
                   name: (identifier)))))))))
   (global_statement
     (local_declaration_statement
@@ -460,7 +457,7 @@ var d = &Get() ? y : z;
                 condition: (invocation_expression
                   function: (identifier)
                   arguments: (argument_list))
-                consequence: (member_binding_expression
+                (member_binding_expression
                   name: (identifier)))))))))
   (global_statement
     (local_declaration_statement
@@ -511,7 +508,7 @@ var d = *(T*)(x+y)?[0];
                 (invocation_expression
                   function: (identifier)
                   arguments: (argument_list)))
-              consequence: (member_binding_expression
+              (member_binding_expression
                 name: (identifier))))))))
   (global_statement
     (local_declaration_statement
@@ -525,7 +522,7 @@ var d = *(T*)(x+y)?[0];
                 (binary_expression
                   left: (identifier)
                   right: (identifier)))
-              consequence: (element_binding_expression
+              (element_binding_expression
                 (argument
                   (integer_literal)))))))))
   (global_statement
@@ -543,7 +540,7 @@ var d = *(T*)(x+y)?[0];
                   (invocation_expression
                     function: (identifier)
                     arguments: (argument_list)))
-                consequence: (member_binding_expression
+                (member_binding_expression
                   name: (identifier)))))))))
   (global_statement
     (local_declaration_statement
@@ -560,7 +557,7 @@ var d = *(T*)(x+y)?[0];
                   (binary_expression
                     left: (identifier)
                     right: (identifier)))
-                consequence: (element_binding_expression
+                (element_binding_expression
                   (argument
                     (integer_literal)))))))))))
 
@@ -588,7 +585,7 @@ var f = stackalloc[] {1}?[0];
               (block
                 (return_statement
                   (integer_literal))))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -601,7 +598,7 @@ var f = stackalloc[] {1}?[0];
               (block
                 (return_statement
                   (integer_literal))))
-            consequence: (element_binding_expression
+            (element_binding_expression
               (argument
                 (integer_literal))))))))
   (global_statement
@@ -610,28 +607,28 @@ var f = stackalloc[] {1}?[0];
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (member_access_expression
-            expression: (stackalloc_expression
-              type: (nullable_type
-                type: (array_type
-                  type: (predefined_type)
-                  rank: (array_rank_specifier
-                    (integer_literal)))))
-            name: (identifier))))))
+          (conditional_access_expression
+            condition: (stackalloc_expression
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier
+                  (integer_literal))))
+            (member_binding_expression
+              name: (identifier)))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (stackalloc_expression
-            type: (array_type
-              type: (nullable_type
-                type: (array_type
-                  type: (predefined_type)
-                  rank: (array_rank_specifier
-                    (integer_literal))))
-              rank: (array_rank_specifier
+          (conditional_access_expression
+            condition: (stackalloc_expression
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier
+                  (integer_literal))))
+            (element_binding_expression
+              (argument
                 (integer_literal))))))))
   (global_statement
     (local_declaration_statement
@@ -643,7 +640,7 @@ var f = stackalloc[] {1}?[0];
             condition: (implicit_stackalloc_expression
               (initializer_expression
                 (integer_literal)))
-            consequence: (member_binding_expression
+            (member_binding_expression
               name: (identifier)))))))
   (global_statement
     (local_declaration_statement
@@ -655,7 +652,7 @@ var f = stackalloc[] {1}?[0];
             condition: (implicit_stackalloc_expression
               (initializer_expression
                 (integer_literal)))
-            consequence: (element_binding_expression
+            (element_binding_expression
               (argument
                 (integer_literal)))))))))
 
@@ -686,14 +683,13 @@ switch (y) {
               (conditional_expression
                 (identifier)
                 (is_pattern_expression
-                  (is_pattern_expression
+                  (is_expression
                     (conditional_access_expression
                       (identifier)
                       (element_binding_expression
                         (argument
                           (integer_literal))))
-                    (constant_pattern
-                      (identifier)))
+                    (identifier))
                   (constant_pattern
                     (identifier)))
                 (boolean_literal))))
@@ -705,14 +701,13 @@ switch (y) {
           (when_clause
             (parenthesized_expression
               (is_pattern_expression
-                (is_pattern_expression
+                (is_expression
                   (conditional_access_expression
                     (identifier)
                     (element_binding_expression
                       (argument
                         (integer_literal))))
-                  (constant_pattern
-                    (identifier)))
+                  (identifier))
                 (constant_pattern
                   (identifier)))))
           (break_statement))))))
@@ -765,7 +760,7 @@ var s = x is [1] or [A<B>] ? [a]?[b] : c;
                   (constant_pattern
                     (integer_literal)))
                 (list_pattern
-                  (type_pattern
+                  (constant_pattern
                     (generic_name
                       (identifier)
                       (type_argument_list

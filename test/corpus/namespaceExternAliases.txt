@@ -18,4 +18,35 @@ class Following {}
 
 ---
 
-(compilation_unit (extern_alias_directive (identifier)) (namespace_declaration (identifier) (declaration_list (extern_alias_directive (identifier)) (preproc_if (identifier) (extern_alias_directive (identifier)) (preproc_else (extern_alias_directive (identifier)))) (using_directive (identifier) (alias_qualified_name (identifier) (identifier))) (class_declaration (identifier) (declaration_list)) (class_declaration (identifier) (declaration_list (method_declaration (modifier) (identifier) (identifier) (parameter_list)))))) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (extern_alias_directive
+    (identifier))
+  (namespace_declaration
+    (identifier)
+    (declaration_list
+      (extern_alias_directive
+        (identifier))
+      (preproc_if
+        (identifier))
+      (extern_alias_directive
+        (identifier))
+      (preproc_inactive)
+      (using_directive
+        (identifier)
+        (alias_qualified_name
+          (identifier)
+          (identifier)))
+      (class_declaration
+        (identifier)
+        (declaration_list))
+      (class_declaration
+        (identifier)
+        (declaration_list
+          (method_declaration
+            (modifier)
+            (identifier)
+            (identifier)
+            (parameter_list))))))
+  (class_declaration
+    (identifier)
+    (declaration_list)))

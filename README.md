@@ -31,11 +31,16 @@ Known gaps:
 
 ## Syntax trees
 
-Type tests use `is_pattern_expression`. The `expression` supertype covers its concrete expression nodes.
-Constant patterns can contain a direct `conditional_access_expression` child.
-Conditional access includes its complete dependent chain and, for conditional assignment, the assignment in its `consequence` field.
-Tuple-shaped patterns such as `x is (1, 2)` use `recursive_pattern` with a `positional_pattern_clause`.
+Type tests against a type (`x is T`) use `is_expression`, and other patterns use `is_pattern_expression`.
+A `conditional_access_expression` holds its receiver and the member or element binding after `?`; a member access,
+invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
+
+Preprocessor directives are extras, so they may appear between any two tokens. The scanner evaluates the conditions of
+`#if` and `#elif` as if every symbol were defined, and only the branches that this keeps are parsed: each other branch,
+through the next kept branch or the matching `#endif`, is one `preproc_inactive` node, like the disabled text of the C#
+compiler. Branches that each hold a different part of one construct therefore parse, while the declarations and
+statements of the dropped branches do not appear in the tree.
 
 ## Support Scope
 

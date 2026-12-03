@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { Language, Parser } from '@willbooster/web-tree-sitter';
@@ -12,14 +11,18 @@ beforeAll(async () => {
   language = await Language.load(path.join(root, 'tree-sitter-c_sharp.wasm'));
 });
 
-test('preserves conditional method signatures and shared bodies', () => {
+test('parses the kept branch of conditional method signatures with their shared body', () => {
   const parser = new Parser();
   parser.setLanguage(language);
   try {
     for (const body of ['{ return value; }', '=> value;']) {
-      const tree = parser.parse(`class C {
+      for (const [condition, attribute] of [
+        ['A', true],
+        ['!A', false],
+      ] as const) {
+        const tree = parser.parse(`class C {
 #if OUTER
-#if A
+#if ${condition}
 [System.Obsolete] public T M<T>(T value) where T : class
 #elif B
 public T M<T>(T value) where T : class
@@ -30,28 +33,18 @@ ${body}
 #endif
 void After() {}
 }`)!;
-      try {
-        expect(tree.rootNode.hasError).toBe(false);
-        const signatures = tree.rootNode.descendantsOfType('method_signature');
-        expect(signatures).toHaveLength(3);
-        for (const signature of signatures) {
-          expect(signature.childForFieldName('name')?.text).toBe('M');
-          expect(signature.childForFieldName('returns')?.text).toBe('T');
-          expect(signature.childForFieldName('type_parameters')?.text).toBe('<T>');
-          expect(signature.childForFieldName('parameters')?.text).toBe('(T value)');
-          expect(signature.descendantsOfType('type_parameter_constraints_clause').map((node) => node.text)).toEqual([
-            'where T : class',
-          ]);
+        try {
+          expect(tree.rootNode.hasError).toBe(false);
+          const methods = tree.rootNode.descendantsOfType('method_declaration');
+          expect(methods.map((method) => method.childForFieldName('name')?.text)).toEqual(['M', 'After']);
+          expect(methods[0]!.descendantsOfType('attribute_list')).toHaveLength(attribute ? 1 : 0);
+          expect(methods[0]!.childForFieldName('body')?.text).toBe(body.replace(/;$/, ''));
+          expect(tree.rootNode.descendantsOfType('preproc_inactive').map((node) => node.text.split('\n')[0])).toEqual(
+            attribute ? ['#elif B'] : [`#if ${condition}`, '#else']
+          );
+        } finally {
+          tree.delete();
         }
-        const methods = tree.rootNode.descendantsOfType('method_declaration');
-        expect(methods).toHaveLength(1);
-        assert.ok(methods[0]);
-        expect(methods[0].childForFieldName('name')?.text).toBe('After');
-        const conditional = tree.rootNode.descendantsOfType('conditional_method_declaration');
-        expect(conditional).toHaveLength(1);
-        expect(conditional[0]?.childForFieldName('body')?.text).toBe(body.replace(/;$/, ''));
-      } finally {
-        tree.delete();
       }
     }
   } finally {

@@ -12,7 +12,7 @@ enum NoBody;
   (enum_declaration
     name: (identifier)
     (base_list
-      underlying_type: (predefined_type))
+      (predefined_type))
     body: (enum_member_declaration_list
       (enum_member_declaration
         name: (identifier))
@@ -22,5 +22,5 @@ enum NoBody;
       (enum_member_declaration
         name: (identifier)
         value: (integer_literal))))
-(enum_declaration
-  name: (identifier)))
+  (enum_declaration
+    name: (identifier)))

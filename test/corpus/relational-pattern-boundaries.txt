@@ -15,8 +15,13 @@ var result = x is > 0 ? [1] : [2];
           (conditional_expression
             condition: (is_pattern_expression
               expression: (identifier)
-              pattern: (relational_pattern (integer_literal)))
+              pattern: (relational_pattern
+                (integer_literal)))
             consequence: (collection_expression
-              (collection_element (expression_element (integer_literal))))
+              (collection_element
+                (expression_element
+                  (integer_literal))))
             alternative: (collection_expression
-              (collection_element (expression_element (integer_literal))))))))))
+              (collection_element
+                (expression_element
+                  (integer_literal))))))))))

@@ -108,20 +108,14 @@ safe int Read() => unsafe(*p);
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (with_element
-                  (argument_list
-                    (argument
-                      (identifier)
-                      (identifier)))))
-              (preproc_else
-                (collection_element
-                  (with_element
-                    (argument_list
-                      (argument
-                        (identifier)
-                        (integer_literal)))))))
+              (identifier))
+            (collection_element
+              (with_element
+                (argument_list
+                  (argument
+                    (identifier)
+                    (identifier)))))
+            (preproc_inactive)
             (collection_element
               (spread_element
                 (identifier))))))))
@@ -186,18 +180,11 @@ with(capacity: 3), 2
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (integer_literal)
-              (preproc_elif
-                (identifier)
-                (integer_literal)
-                (preproc_else
-                  (collection_element
-                    (with_element
-                      (argument_list
-                        (argument
-                          (identifier)
-                          (integer_literal)))))))))))))
+              (identifier))
+            (collection_element
+              (expression_element
+                (integer_literal)))
+            (preproc_inactive))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -207,20 +194,13 @@ with(capacity: 3), 2
         (variable_declarator
           (identifier)
           (collection_expression
+            (preproc_if
+              (identifier))
             (collection_element
               (expression_element
                 (binary_expression
-                  (preproc_if
-                    (identifier)
-                    (integer_literal)
-                    (preproc_else
-                      (collection_element
-                        (with_element
-                          (argument_list
-                            (argument
-                              (identifier)
-                              (integer_literal)))))
-                      (integer_literal)))
+                  (integer_literal)
+                  (preproc_inactive)
                   (integer_literal))))))))))
 
 ================================================================================
@@ -255,39 +235,24 @@ with(3), "three"
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (with_element
-                  (argument_list
-                    (argument
-                      (integer_literal)))))
-              (collection_element
-                (expression_element
-                  (integer_literal)))
-              (preproc_else
-                (collection_element
-                  (expression_element
+              (identifier))
+            (collection_element
+              (with_element
+                (argument_list
+                  (argument
                     (integer_literal)))))
             (collection_element
               (expression_element
+                (integer_literal)))
+            (preproc_inactive)
+            (preproc_if
+              (identifier))
+            (collection_element
+              (expression_element
                 (member_access_expression
-                  (preproc_if
-                    (identifier)
-                    (string_literal
-                      (string_literal_content))
-                    (preproc_else
-                      (preproc_if
-                        (identifier)
-                        (string_literal
-                          (string_literal_content))
-                        (preproc_else
-                          (collection_element
-                            (with_element
-                              (argument_list
-                                (argument
-                                  (integer_literal)))))
-                          (string_literal
-                            (string_literal_content))))))
+                  (string_literal
+                    (string_literal_content))
+                  (preproc_inactive)
                   (identifier))))))))))
 
 ================================================================================
@@ -324,13 +289,15 @@ var w = [
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (expression_element
-                  (identifier)))
-              (preproc_if
-                (identifier)
-                (comment)))
+              (identifier))
+            (collection_element
+              (expression_element
+                (identifier)))
+            (preproc_if
+              (identifier))
+            (comment)
+            (preproc_endif)
+            (preproc_endif)
             (collection_element
               (expression_element
                 (identifier))))))))
@@ -342,15 +309,17 @@ var w = [
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (preproc_region
-                (preproc_arg))
-              (preproc_endregion)
-              (collection_element
-                (expression_element
-                  (identifier)))
-              (preproc_if
+              (identifier))
+            (preproc_region
+              (preproc_arg))
+            (preproc_endregion)
+            (collection_element
+              (expression_element
                 (identifier)))
+            (preproc_if
+              (identifier))
+            (preproc_endif)
+            (preproc_endif)
             (collection_element
               (spread_element
                 (identifier)))))))))
@@ -408,14 +377,14 @@ var d = [
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (expression_element
-                  (preproc_if
-                    (identifier)
-                    (identifier)
-                    (preproc_else
-                      (identifier))))))
+              (identifier))
+            (preproc_if
+              (identifier))
+            (collection_element
+              (expression_element
+                (identifier)))
+            (preproc_inactive)
+            (preproc_endif)
             (collection_element
               (expression_element
                 (identifier))))))))
@@ -426,14 +395,15 @@ var d = [
         (variable_declarator
           (identifier)
           (collection_expression
+            (preproc_if
+              (identifier))
+            (preproc_if
+              (identifier))
             (collection_element
               (expression_element
-                (preproc_if
-                  (identifier)
-                  (preproc_if
-                    (identifier)
-                    (integer_literal))
-                  (preproc_else)))))))))
+                (integer_literal)))
+            (preproc_endif)
+            (preproc_inactive))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -441,16 +411,15 @@ var d = [
         (variable_declarator
           (identifier)
           (collection_expression
+            (preproc_if
+              (identifier))
             (collection_element
               (expression_element
                 (postfix_unary_expression
                   (postfix_unary_expression
                     (conditional_access_expression
-                      (preproc_if
-                        (identifier)
-                        (identifier)
-                        (preproc_else
-                          (identifier)))
+                      (identifier)
+                      (preproc_inactive)
                       (member_binding_expression
                         (identifier))))))))))))
   (global_statement
@@ -460,19 +429,15 @@ var d = [
         (variable_declarator
           (identifier)
           (collection_expression
+            (preproc_if
+              (identifier))
             (collection_element
               (expression_element
-                (preproc_if
-                  (identifier)
-                  (integer_literal)
-                  (preproc_else
-                    (integer_literal)))))
+                (integer_literal)))
+            (preproc_inactive)
             (preproc_if
-              (identifier)
-              (preproc_else
-                (collection_element
-                  (expression_element
-                    (integer_literal)))))))))))
+              (identifier))
+            (preproc_inactive)))))))
 
 ================================================================================
 Value groups in every arm of a collection group
@@ -518,22 +483,14 @@ var b = [
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (expression_element
-                  (preproc_if
-                    (identifier)
-                    (identifier)
-                    (preproc_else
-                      (identifier)))))
-              (preproc_else
-                (collection_element
-                  (expression_element
-                    (preproc_if
-                      (identifier)
-                      (identifier)
-                      (preproc_else
-                        (identifier)))))))
+              (identifier))
+            (preproc_if
+              (identifier))
+            (collection_element
+              (expression_element
+                (identifier)))
+            (preproc_inactive)
+            (preproc_inactive)
             (collection_element
               (expression_element
                 (identifier))))))))
@@ -545,15 +502,8 @@ var b = [
           (identifier)
           (collection_expression
             (preproc_if
-              (identifier)
-              (collection_element
-                (expression_element
-                  (integer_literal)))
-              (preproc_else
-                (collection_element
-                  (expression_element
-                    (preproc_if
-                      (identifier)
-                      (integer_literal)
-                      (preproc_else
-                        (integer_literal)))))))))))))
+              (identifier))
+            (collection_element
+              (expression_element
+                (integer_literal)))
+            (preproc_inactive)))))))

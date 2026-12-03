@@ -21,18 +21,13 @@ class Following {}
         (predefined_type)
         (identifier)))
     (preproc_if
+      (identifier))
+    (base_list
       (identifier)
-      (base_list
-        (identifier)
-        (argument_list
-          (argument
-            (identifier))))
-      (preproc_else
-        (base_list
-          (identifier)
-          (argument_list
-            (argument
-              (identifier))))))
+      (argument_list
+        (argument
+          (identifier))))
+    (preproc_inactive)
     (declaration_list))
   (class_declaration
     (identifier)
@@ -62,16 +57,13 @@ class Following {}
         (identifier)))
     (base_list
       (preproc_if
-        (identifier)
+        (identifier))
+      (primary_constructor_base_type
         (identifier)
         (argument_list
           (argument
-            (identifier)))
-        (preproc_else
-          (identifier)
-          (argument_list
-            (argument
-              (identifier))))))
+            (identifier)))))
+    (preproc_inactive)
     (declaration_list))
   (class_declaration
     (identifier)
@@ -102,14 +94,12 @@ class Following {}
     (base_list
       (identifier)
       (preproc_if
-        (identifier)
-        (preproc_if
-          (identifier)
-          (identifier)
-          (preproc_else
-            (identifier)))
-        (preproc_else
-          (identifier))))
+        (identifier))
+      (preproc_if
+        (identifier))
+      (identifier))
+    (preproc_inactive)
+    (preproc_inactive)
     (declaration_list))
   (class_declaration
     (identifier)
@@ -134,9 +124,10 @@ class Following {}
     (identifier)
     (base_list
       (preproc_if
-        (identifier)
-        (identifier)
         (identifier))
+      (identifier)
+      (identifier)
+      (preproc_endif)
       (identifier))
     (declaration_list))
   (class_declaration
@@ -165,9 +156,9 @@ class Following {}
     (base_list
       (identifier)
       (preproc_if
-        (identifier)
-        (identifier)
-        (preproc_else))
+        (identifier))
+      (identifier)
+      (preproc_inactive)
       (identifier))
     (declaration_list))
   (class_declaration
@@ -194,12 +185,10 @@ class Following {}
     (identifier)
     (base_list
       (preproc_if
-        (identifier)
-        (identifier)
-        (identifier)
-        (preproc_else
-          (identifier)
-          (identifier))))
+        (identifier))
+      (identifier)
+      (identifier))
+    (preproc_inactive)
     (declaration_list))
   (class_declaration
     (identifier)
@@ -227,13 +216,13 @@ class Following {}
   (enum_declaration
     (identifier)
     (preproc_if
-      (identifier)
-      (base_list
-        (preproc_if
-          (identifier)
-          (predefined_type)
-          (preproc_else
-            (predefined_type)))))
+      (identifier))
+    (base_list
+      (preproc_if
+        (identifier))
+      (predefined_type))
+    (preproc_inactive)
+    (preproc_endif)
     (enum_member_declaration_list))
   (class_declaration
     (identifier)
@@ -257,7 +246,22 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (preproc_if (identifier) (base_list (identifier)) (preproc_else (base_list (identifier)))) (preproc_if (identifier) (identifier)) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (preproc_if
+      (identifier))
+    (base_list
+      (identifier)
+      (preproc_inactive)
+      (preproc_if
+        (identifier))
+      (identifier))
+    (preproc_endif)
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Complementary whole conditional clauses
@@ -275,7 +279,19 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (preproc_if (identifier) (base_list (identifier))) (preproc_if (unary_expression (identifier)) (base_list (identifier))) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (preproc_if
+      (identifier))
+    (base_list
+      (identifier))
+    (preproc_endif)
+    (preproc_inactive)
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Complementary enum underlying clauses
@@ -294,7 +310,21 @@ class Following {}
 
 ---
 
-(compilation_unit (preproc_define (preproc_arg)) (enum_declaration (identifier) (preproc_if (identifier) (base_list (predefined_type))) (preproc_if (unary_expression (identifier)) (base_list (predefined_type))) (enum_member_declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (preproc_define
+    (preproc_arg))
+  (enum_declaration
+    (identifier)
+    (preproc_if
+      (identifier))
+    (base_list
+      (predefined_type))
+    (preproc_endif)
+    (preproc_inactive)
+    (enum_member_declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Complementary conditional types after a shared class base colon
@@ -314,7 +344,19 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (base_list (preproc_if (identifier) (identifier) (preproc_elif (identifier) (identifier))) (preproc_if (binary_expression (unary_expression (identifier)) (unary_expression (identifier))) (identifier))) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (identifier))
+    (preproc_inactive)
+    (preproc_inactive)
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Complementary conditional types after a shared enum base colon
@@ -336,7 +378,23 @@ class Following {}
 
 ---
 
-(compilation_unit (preproc_define (preproc_arg)) (preproc_define (preproc_arg)) (enum_declaration (identifier) (base_list (preproc_if (identifier) (predefined_type) (preproc_elif (identifier) (predefined_type))) (preproc_if (binary_expression (unary_expression (identifier)) (unary_expression (identifier))) (predefined_type))) (enum_member_declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (preproc_define
+    (preproc_arg))
+  (preproc_define
+    (preproc_arg))
+  (enum_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (predefined_type))
+    (preproc_inactive)
+    (preproc_inactive)
+    (enum_member_declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ==================
 Inheritance complementary types with empty alternatives
@@ -361,15 +419,10 @@ class Following {}
     (identifier)
     (base_list
       (preproc_if
-        (identifier)
-        (identifier)
-        (preproc_elif
-          (identifier)
-          (preproc_else)))
-      (preproc_if
-        (unary_expression
-          (identifier))
-        (identifier)))
+        (identifier))
+      (identifier))
+    (preproc_inactive)
+    (preproc_inactive)
     (declaration_list))
   (class_declaration
     (identifier)
@@ -398,15 +451,10 @@ class Following {}
     (identifier)
     (base_list
       (preproc_if
-        (identifier)
-        (predefined_type)
-        (preproc_elif
-          (identifier)
-          (preproc_else)))
-      (preproc_if
-        (unary_expression
-          (identifier))
-        (predefined_type)))
+        (identifier))
+      (predefined_type))
+    (preproc_inactive)
+    (preproc_inactive)
     (enum_member_declaration_list))
   (class_declaration
     (identifier)
@@ -431,7 +479,22 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (base_list (preproc_if (identifier) (identifier) (preproc_else (identifier))) (preproc_if (identifier)) (identifier)) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_inactive)
+      (preproc_if
+        (identifier))
+      (preproc_endif)
+      (identifier))
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Nested mixed conditional inheritance suffix
@@ -456,7 +519,28 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (base_list (identifier) (preproc_if (identifier) (preproc_if (identifier) (identifier) (preproc_else (identifier))) (preproc_else (identifier))) (preproc_if (binary_expression (identifier) (identifier))) (identifier)) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (identifier)
+      (preproc_if
+        (identifier))
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_inactive)
+      (preproc_inactive)
+      (preproc_if
+        (binary_expression
+          (identifier)
+          (identifier)))
+      (preproc_endif)
+      (identifier))
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Empty conditionals around complementary enum types
@@ -483,7 +567,31 @@ class Following {}
 
 ---
 
-(compilation_unit (enum_declaration (identifier) (base_list (preproc_if (identifier)) (preproc_if (identifier) (predefined_type)) (preproc_if (identifier) (preproc_if (identifier)) (preproc_else)) (preproc_if (unary_expression (identifier)) (predefined_type)) (preproc_if (identifier))) (enum_member_declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (enum_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (preproc_endif)
+      (preproc_if
+        (identifier))
+      (predefined_type))
+    (preproc_endif)
+    (preproc_if
+      (identifier))
+    (preproc_if
+      (identifier))
+    (preproc_endif)
+    (preproc_inactive)
+    (preproc_inactive)
+    (preproc_if
+      (identifier))
+    (preproc_endif)
+    (enum_member_declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Mixed conditional branch tail after a type prefix
@@ -509,7 +617,29 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (base_list (preproc_if (identifier) (identifier) (preproc_if (identifier) (identifier) (preproc_else (identifier))) (preproc_else (identifier))) (preproc_if (binary_expression (unary_expression (identifier)) (identifier))) (identifier)) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_inactive)
+      (preproc_inactive)
+      (preproc_if
+        (binary_expression
+          (unary_expression
+            (identifier))
+          (identifier)))
+      (preproc_endif)
+      (identifier))
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Mixed conditional branch tail after an interface suffix
@@ -536,7 +666,30 @@ class Following {}
 
 ---
 
-(compilation_unit (class_declaration (identifier) (base_list (identifier) (preproc_if (identifier) (identifier) (preproc_if (identifier) (identifier) (preproc_else (identifier))) (preproc_else (identifier))) (preproc_if (binary_expression (unary_expression (identifier)) (identifier))) (identifier)) (declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (identifier)
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_inactive)
+      (preproc_inactive)
+      (preproc_if
+        (binary_expression
+          (unary_expression
+            (identifier))
+          (identifier)))
+      (preproc_endif)
+      (identifier))
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))
 
 ================================================================================
 Enum empty-only alternative with sibling conditional trivia
@@ -559,4 +712,24 @@ class Following {}
 
 ---
 
-(compilation_unit (enum_declaration (identifier) (base_list (preproc_if (identifier) (preproc_if (identifier)) (preproc_if (identifier)) (preproc_else (predefined_type))) (preproc_if (identifier) (predefined_type))) (enum_member_declaration_list)) (class_declaration (identifier) (declaration_list)))
+(compilation_unit
+  (enum_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (preproc_if
+        (identifier))
+      (preproc_endif)
+      (preproc_if
+        (identifier))
+      (preproc_endif)
+      (preproc_inactive)
+      (preproc_if
+        (identifier))
+      (predefined_type))
+    (preproc_endif)
+    (enum_member_declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list)))

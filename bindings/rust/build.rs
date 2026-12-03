@@ -27,24 +27,7 @@ fn main() {
         println!("cargo:rerun-if-changed={}", scanner_path.to_str().unwrap());
     }
 
-    for header in [
-        "awaitIdentifier.h",
-        "genericExpressions.h",
-        "identifierCharacters.h",
-        "ifAlternativeDirective.h",
-        "nullableRank.h",
-        "nullableRankMemo.h",
-        "nullableTypes.h",
-        "questionContext.h",
-        "questionGuard.h",
-        "questionLiterals.h",
-        "questionOperands.h",
-        "questionProof.h",
-        "questionState.h",
-        "questionSuffix.h",
-    ] {
-        println!("cargo:rerun-if-changed=src/{header}");
-    }
+    println!("cargo:rerun-if-changed=src/identifierCharacters.h");
 
     c_config.compile("tree-sitter-c-sharp");
 }

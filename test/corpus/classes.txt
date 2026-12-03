@@ -102,9 +102,9 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
     (modifier)
     name: (identifier)
     (base_list
-      base: (predefined_type)
-      base: (identifier)
-      base: (identifier))
+      (predefined_type)
+      (identifier)
+      (identifier))
     body: (declaration_list))
   (class_declaration
     (modifier)
@@ -397,7 +397,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      base: (identifier)
+      (identifier)
       (argument_list
         (argument
           (identifier))
@@ -406,8 +406,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
     body: (declaration_list))
   (class_declaration
     (modifier)
-    name: (identifier)
-  )
+    name: (identifier))
   (class_declaration
     (modifier)
     name: (identifier)
@@ -417,8 +416,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
         name: (identifier))
       (parameter
         type: (predefined_type)
-        name: (identifier)))
-  )
+        name: (identifier))))
   (class_declaration
     (modifier)
     name: (identifier)
@@ -427,7 +425,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      base: (identifier)
+      (identifier)
       (argument_list
         (argument
           (identifier))))))

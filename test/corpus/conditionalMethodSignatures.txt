@@ -26,25 +26,17 @@ namespace TestNs {
         (identifier)
         (declaration_list
           (preproc_if
+            (identifier))
+          (preproc_if
+            (identifier))
+          (method_declaration
+            (modifier)
+            (predefined_type)
             (identifier)
-            (conditional_method_declaration
-              (preproc_if
-                (identifier)
-                (method_signature
-                  (modifier)
-                  (predefined_type)
-                  (identifier)
-                  (parameter_list))
-                (preproc_else
-                  (method_signature
-                    (modifier)
-                    (predefined_type)
-                    (identifier)
-                    (parameter_list
-                      (parameter
-                        (predefined_type)
-                        (identifier))))))
-              (block))))))))
+            (parameter_list)
+            (preproc_inactive)
+            (block))
+          (preproc_endif))))))
 
 ==================
 Conditional generic and expression-bodied method headers
@@ -68,59 +60,28 @@ void After() {}
   (class_declaration
     (identifier)
     (declaration_list
-      (conditional_method_declaration
-        (preproc_if
+      (preproc_if
+        (identifier))
+      (method_declaration
+        (attribute_list
+          (attribute
+            (qualified_name
+              (identifier)
+              (identifier))))
+        (modifier)
+        (identifier)
+        (identifier)
+        (type_parameter_list
+          (type_parameter
+            (identifier)))
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (type_parameter_constraints_clause
           (identifier)
-          (method_signature
-            (attribute_list
-              (attribute
-                (qualified_name
-                  (identifier)
-                  (identifier))))
-            (modifier)
-            (identifier)
-            (identifier)
-            (type_parameter_list
-              (type_parameter
-                (identifier)))
-            (parameter_list
-              (parameter
-                (identifier)
-                (identifier)))
-            (type_parameter_constraints_clause
-              (identifier)
-              (type_parameter_constraint)))
-          (preproc_elif
-            (identifier)
-            (method_signature
-              (modifier)
-              (identifier)
-              (identifier)
-              (type_parameter_list
-                (type_parameter
-                  (identifier)))
-              (parameter_list
-                (parameter
-                  (identifier)
-                  (identifier)))
-              (type_parameter_constraints_clause
-                (identifier)
-                (type_parameter_constraint)))
-            (preproc_else
-              (method_signature
-                (modifier)
-                (identifier)
-                (identifier)
-                (type_parameter_list
-                  (type_parameter
-                    (identifier)))
-                (parameter_list
-                  (parameter
-                    (identifier)
-                    (identifier)))
-                (type_parameter_constraints_clause
-                  (identifier)
-                  (type_parameter_constraint))))))
+          (type_parameter_constraint))
+        (preproc_inactive)
         (arrow_expression_clause
           (identifier)))
       (method_declaration
@@ -149,21 +110,13 @@ void After();
   (interface_declaration
     (identifier)
     (declaration_list
-      (conditional_method_declaration
-        (preproc_if
-          (identifier)
-          (method_signature
-            (predefined_type)
-            (identifier)
-            (parameter_list))
-          (preproc_else
-            (method_signature
-              (predefined_type)
-              (identifier)
-              (parameter_list
-                (parameter
-                  (predefined_type)
-                  (identifier)))))))
+      (preproc_if
+        (identifier))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (preproc_inactive))
       (method_declaration
         (predefined_type)
         (identifier)

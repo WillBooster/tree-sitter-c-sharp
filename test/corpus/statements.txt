@@ -309,14 +309,12 @@ int Sample9(int a) {
               (identifier)))
           (switch_body
             (switch_section
-              (recursive_pattern
-                (positional_pattern_clause
-                  (subpattern
-                    (constant_pattern
-                      (integer_literal)))
-                  (subpattern
-                    (constant_pattern
-                      (integer_literal)))))
+              (constant_pattern
+                (tuple_expression
+                  (argument
+                    (integer_literal))
+                  (argument
+                    (integer_literal))))
               (return_statement
                 (integer_literal)))
             (switch_section
@@ -966,24 +964,22 @@ var(a) = (1);
         (identifier))
       body: (block)))
   (global_statement
-    (expression_statement
-      (invocation_expression
-        function: (identifier)
-        arguments: (argument_list
-          (argument
-            (identifier))
-          (argument
-            (identifier))))))
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          (tuple_pattern
+            name: (identifier)
+            name: (identifier))))))
   (global_statement
-    (expression_statement
-      (assignment_expression
-        left: (invocation_expression
-          function: (identifier)
-          arguments: (argument_list
-            (argument
-              (identifier))))
-        right: (parenthesized_expression
-          (integer_literal))))))
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          (tuple_pattern
+            name: (identifier))
+          (parenthesized_expression
+            (integer_literal)))))))
 
 ================================================================================
 Function with contextually reserved identifiers

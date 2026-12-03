@@ -14,7 +14,7 @@ test('retains namespace extern aliases and their name ranges', async () => {
     ],
     [
       'namespace N {\n#if X\nextern alias External;\n#else\nextern alias Other;\n#endif\nclass C {} } class Following {}',
-      ['External', 'Other'],
+      ['External'],
     ],
     ['extern alias External; namespace N { extern alias Other; class C {} } class Following {}', ['External', 'Other']],
     ['namespace N; extern alias External; class C {} class Following {}', ['External']],
