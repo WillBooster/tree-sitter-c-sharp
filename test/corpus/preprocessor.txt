@@ -1281,6 +1281,75 @@ class C {
         body: (block)))))
 
 ================================================================================
+Catch clauses and filters inside conditional directives
+================================================================================
+
+try {
+  A();
+}
+#if X
+catch (ThreadAbortException) {
+}
+#endif
+catch (Exception e)
+#if Y
+  when (e is not IOException)
+#endif
+{
+}
+finally {
+}
+try {
+} catch {
+}
+#if Z
+B();
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (try_statement
+      body: (block
+        (expression_statement
+          (invocation_expression
+            function: (identifier)
+            arguments: (argument_list))))
+      (preproc_if
+        condition: (identifier)
+        (catch_clause
+          (catch_declaration
+            type: (identifier))
+          body: (block)))
+      (catch_clause
+        (catch_declaration
+          type: (identifier)
+          name: (identifier))
+        (preproc_if
+          condition: (identifier)
+          (catch_filter_clause
+            (is_pattern_expression
+              expression: (identifier)
+              pattern: (negated_pattern
+                (constant_pattern
+                  (identifier))))))
+        body: (block))
+      (finally_clause
+        (block))))
+  (global_statement
+    (try_statement
+      body: (block)
+      (catch_clause
+        body: (block))))
+  (preproc_if
+    condition: (identifier)
+    (expression_statement
+      (invocation_expression
+        function: (identifier)
+        arguments: (argument_list)))))
+
+================================================================================
 Modifiers inside conditional directives
 ================================================================================
 

@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_constrained_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
+/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'catch_clause' | 'catch_filter_clause' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_constrained_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -963,6 +963,7 @@ module.exports = grammar({
       sym('preproc_if_in_expression'),
       sym('preproc_if_in_attribute_list'),
     ],
+    [$.try_statement],
     [$._object_initializer_element, $.initializer_expression],
     [$._object_initializer_element, sym('preproc_elif_in_initializer')],
     [sym('preproc_elif_in_initializer'), sym('preproc_elif_in_object_initializer')],
@@ -2615,10 +2616,26 @@ module.exports = grammar({
 
     throw_statement: ($) => seq('throw', optional($.expression), statementEnd()),
 
-    try_statement: ($) => seq('try', field('body', $.block), repeat($.catch_clause), optional($.finally_clause)),
+    try_statement: ($) =>
+      seq(
+        'try',
+        field('body', $.block),
+        repeat(choice($.catch_clause, alias(sym('preproc_if_in_catch_clauses'), sym('preproc_if')))),
+        optional($.finally_clause)
+      ),
 
     catch_clause: ($) =>
-      seq('catch', repeat(choice($.catch_declaration, $.catch_filter_clause)), field('body', $.block)),
+      seq(
+        'catch',
+        repeat(
+          choice(
+            $.catch_declaration,
+            $.catch_filter_clause,
+            alias(sym('preproc_if_in_catch_filter'), sym('preproc_if'))
+          )
+        ),
+        field('body', $.block)
+      ),
 
     catch_declaration: ($) => seq('(', field('type', $.type), optional(field('name', $.identifier)), ')'),
 
@@ -4154,6 +4171,8 @@ module.exports = grammar({
     ...preprocIf('_in_base_list_prefix', ($) => $._base_list_prefix, 0, false),
     ...preprocIf('_in_base_list_separator', ($) => $._base_list_separator_path, 0, false, true),
     ...preprocIf('_in_base_list_suffix', ($) => $._base_list_suffix, 0, false),
+    ...preprocIfWithContent('_in_catch_clauses', ($) => repeat1($.catch_clause)),
+    ...preprocIf('_in_catch_filter', ($) => $.catch_filter_clause, 0, false),
     ...preprocIfWithContent('', ($) =>
       seq(repeat($._base_list_trivia), choice($._ordinary_declaration, sym('preproc_if')), repeat($.declaration))
     ),
