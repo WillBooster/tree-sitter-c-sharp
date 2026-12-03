@@ -44,6 +44,14 @@ typedef struct {
   bool immediate;
 } TSSymbolMetadata;
 
+#define TS_SYMBOL_METADATA_VISIBLE 0x01u
+#define TS_SYMBOL_METADATA_NAMED 0x02u
+#define TS_SYMBOL_METADATA_SUPERTYPE 0x04u
+#define TS_SYMBOL_METADATA_IMMEDIATE 0x08u
+
+#define TS_LANGUAGE_FLAG_WASM 0x01u
+#define TS_LANGUAGE_FLAG_UNPARSEABLE 0x02u
+
 typedef struct TSLexer TSLexer;
 
 typedef struct {
@@ -51,6 +59,14 @@ typedef struct {
   uint32_t row;
   uint32_t column;
 } TSLexerPosition;
+
+/**
+ * Checkpoints may only restore marks during the lex invocation that captured them.
+ * Their contents must not be inspected or serialized as scanner state.
+ */
+typedef struct {
+  uint32_t _opaque[3];
+} TSLexerCheckpoint;
 
 struct TSLexer {
   int32_t lookahead;
@@ -62,10 +78,26 @@ struct TSLexer {
   bool (*eof)(const TSLexer *);
   void (*log)(const TSLexer *, const char *, ...);
   void (*get_position)(const TSLexer *, TSLexerPosition *);
-  void (*mark_start)(TSLexer *, const TSLexerPosition *);
-  void (*mark_end_at)(TSLexer *, const TSLexerPosition *);
+  void (*mark_start)(TSLexer *, const TSLexerCheckpoint *);
+  void (*mark_end_at)(TSLexer *, const TSLexerCheckpoint *);
   void (*get_mark_end)(const TSLexer *, TSLexerPosition *);
   uint32_t (*get_display_column)(TSLexer *, uint32_t tab_width);
+  void (*get_checkpoint)(const TSLexer *, TSLexerCheckpoint *);
+  void (*get_mark_end_checkpoint)(const TSLexer *, TSLexerCheckpoint *);
+  /**
+   * Returns the input from the lookahead on as code units of `*size` bytes (1 for UTF-8, 2 for UTF-16) in the host's
+   * byte order, and sets `*count` to the number of them that `advance_units` may consume, which is 0 where the input
+   * cannot be read this way. The address may be unaligned, so read a 2-byte unit with `memcpy`. The units and
+   * `count` hold until the next call of `advance`, `advance_units`, `get_column` or `get_display_column`, each of
+   * which may read the input again; peek again after one of them.
+   */
+  const void *(*peek_units)(const TSLexer *, uint32_t *count, uint32_t *size);
+  /**
+   * Consumes the next `count` units that `peek_units` returned, each of which must be an ASCII character.
+   * `line_feeds` is the number of `\n` among them and `tail` the number of units after the last `\n`, which is
+   * not read when there is none.
+   */
+  void (*advance_units)(TSLexer *, uint32_t count, uint32_t line_feeds, uint32_t tail);
 };
 
 typedef enum {
@@ -81,7 +113,6 @@ typedef union {
     uint8_t type;
     TSStateId state;
     bool extra;
-    bool repetition;
   } shift;
   struct {
     uint8_t type;
@@ -101,20 +132,22 @@ typedef struct {
   uint16_t reserved_word_set_id;
 } TSLexerMode;
 
-typedef union {
-  TSParseAction action;
-  struct {
-    uint8_t count;
-    bool reusable;
-  } entry;
-} TSParseActionEntry;
+// `parse_actions` packs each action list into one word per action. Every word holds an action's type in bits
+// 0-2, a shift's `extra` flag in bit 3, and in bits 8-23 a shift's state or the word index of a reduce's record.
+// The first word of a list also holds its action count in bits 25-31; an empty list is a single zero word.
+// Terminal parse-table cells store the action list index in bits 0-14 and `reusable` in bit 15. A reduce record
+// is two words: the symbol and child count, then the dynamic precedence and production id.
+#define TS_PARSE_ACTION_TYPE_MASK 0x7u
+#define TS_PARSE_ACTION_EXTRA 0x8u
+#define TS_PARSE_ACTION_MASK 0xffffffu
+#define TS_PARSE_ACTION_COUNT_SHIFT 25
+#define TS_PARSE_TABLE_REUSABLE_FLAG 0x8000u
+#define TS_PARSE_TABLE_ACTION_MASK 0x7fffu
 
 typedef struct {
   int32_t start;
   int32_t end;
 } TSCharacterRange;
-
-#define TS_KEYWORD_PREFIX 0x10000u
 
 struct TSLanguage {
   uint32_t abi_version;
@@ -127,22 +160,29 @@ struct TSLanguage {
   uint32_t production_id_count;
   uint32_t field_count;
   uint16_t max_alias_sequence_length;
+  uint16_t max_reserved_word_set_size;
   const uint16_t *parse_table;
   const uint16_t *small_parse_table;
   const uint32_t *small_parse_table_map;
-  const TSParseActionEntry *parse_actions;
-  const char * const *symbol_names;
-  const char * const *field_names;
+  const uint32_t *parse_actions;
+  const char *string_data;
+  uint32_t string_data_size;
+  const uint32_t *symbol_name_offsets;
+  const uint32_t *field_name_offsets;
   const TSMapSlice *field_map_slices;
   const TSFieldMapEntry *field_map_entries;
-  const TSSymbolMetadata *symbol_metadata;
+  const uint8_t *symbol_metadata;
   const TSSymbol *public_symbol_map;
-  const uint16_t *alias_map;
   const TSSymbol *alias_sequences;
+  const uint32_t *alias_sequence_offsets;
+  uint32_t alias_sequence_count;
   const TSLexerMode *lex_modes;
-  bool (*lex_fn)(TSLexer *, TSStateId);
-  bool (*keyword_lex_fn)(TSLexer *, TSStateId);
+  const void *lex_mode_ids;
+  uint32_t lex_mode_count;
+  const uint16_t *lex_table;
+  const uint16_t *keyword_lex_table;
   TSSymbol keyword_capture_token;
+  uint8_t flags;
   struct {
     const bool *states;
     const TSSymbol *symbol_map;
@@ -152,22 +192,15 @@ struct TSLanguage {
     unsigned (*serialize)(void *, char *);
     void (*deserialize)(void *, const char *, unsigned);
   } external_scanner;
-  const TSStateId *primary_state_ids;
+  uint32_t external_state_stride;
   const char *name;
   const TSSymbol *reserved_words;
-  uint16_t max_reserved_word_set_size;
+  const TSMapSlice *reserved_word_slices;
   uint32_t supertype_count;
   const TSSymbol *supertype_symbols;
   const TSMapSlice *supertype_map_slices;
   const TSSymbol *supertype_map_entries;
   TSLanguageMetadata metadata;
-  const uint32_t *alias_sequence_offsets;
-  uint32_t alias_sequence_count;
-  const uint16_t *lex_mode_ids;
-  uint32_t lex_mode_count;
-  const TSMapSlice *reserved_word_slices;
-  uint32_t external_state_stride;
-  uint32_t (*keyword_lookup_fn)(const char *, uint32_t);
 };
 
 static inline bool set_contains(const TSCharacterRange *ranges, uint32_t len, int32_t lookahead) {
@@ -188,59 +221,11 @@ static inline bool set_contains(const TSCharacterRange *ranges, uint32_t len, in
   return (lookahead >= range->start && lookahead <= range->end);
 }
 
-/*
- *  Lexer Macros
- */
-
 #ifdef _MSC_VER
 #define UNUSED __pragma(warning(suppress : 4101))
 #else
 #define UNUSED __attribute__((unused))
 #endif
-
-#define START_LEXER()           \
-  bool result = false;          \
-  bool skip = false;            \
-  UNUSED                        \
-  bool eof = false;             \
-  int32_t lookahead;            \
-  goto start;                   \
-  next_state:                   \
-  lexer->advance(lexer, skip);  \
-  start:                        \
-  skip = false;                 \
-  lookahead = lexer->lookahead;
-
-#define ADVANCE(state_value) \
-  {                          \
-    state = state_value;     \
-    goto next_state;         \
-  }
-
-#define ADVANCE_MAP(...)                                              \
-  {                                                                   \
-    static const uint16_t map[] = { __VA_ARGS__ };                    \
-    for (uint32_t i = 0; i < sizeof(map) / sizeof(map[0]); i += 2) {  \
-      if (map[i] == lookahead) {                                      \
-        state = map[i + 1];                                           \
-        goto next_state;                                              \
-      }                                                               \
-    }                                                                 \
-  }
-
-#define SKIP(state_value) \
-  {                       \
-    skip = true;          \
-    state = state_value;  \
-    goto next_state;      \
-  }
-
-#define ACCEPT_TOKEN(symbol_value)     \
-  result = true;                       \
-  lexer->result_symbol = symbol_value; \
-  lexer->mark_end(lexer);
-
-#define END_STATE() return result;
 
 /*
  *  Parse Table Macros
@@ -252,57 +237,23 @@ static inline bool set_contains(const TSCharacterRange *ranges, uint32_t len, in
 
 #define ACTIONS(id) id
 
-#define SHIFT(state_value)            \
-  {{                                  \
-    .shift = {                        \
-      .type = TSParseActionTypeShift, \
-      .state = (state_value)          \
-    }                                 \
-  }}
+#define ACTION_LIST(count) ((uint32_t)(count) << TS_PARSE_ACTION_COUNT_SHIFT)
 
-#define SHIFT_REPEAT(state_value)     \
-  {{                                  \
-    .shift = {                        \
-      .type = TSParseActionTypeShift, \
-      .state = (state_value),         \
-      .repetition = true              \
-    }                                 \
-  }}
+#define SHIFT(state_value) (TSParseActionTypeShift | ((uint32_t)(state_value) << 8))
 
-#define SHIFT_EXTRA()                 \
-  {{                                  \
-    .shift = {                        \
-      .type = TSParseActionTypeShift, \
-      .extra = true                   \
-    }                                 \
-  }}
+#define SHIFT_EXTRA() (TSParseActionTypeShift | TS_PARSE_ACTION_EXTRA)
 
-#define REDUCE_ACTION(action_type, symbol_name, children, precedence, prod_id)\
-  {{                                                                          \
-    .reduce = {                                                               \
-      .type = action_type,                                                    \
-      .symbol = symbol_name,                                                  \
-      .child_count = children,                                                \
-      .dynamic_precedence = precedence,                                       \
-      .production_id = prod_id                                                \
-    },                                                                        \
-  }}
+#define REDUCE(record) (TSParseActionTypeReduce | ((uint32_t)(record) << 8))
 
-#define REDUCE(symbol_name, children, precedence, prod_id) \
-  REDUCE_ACTION(TSParseActionTypeReduce, symbol_name, children, precedence, prod_id)
+#define REDUCE_EXTRA(record) (TSParseActionTypeReduceExtra | ((uint32_t)(record) << 8))
 
-#define REDUCE_EXTRA(symbol_name, children, precedence, prod_id) \
-  REDUCE_ACTION(TSParseActionTypeReduceExtra, symbol_name, children, precedence, prod_id)
+#define RECOVER() TSParseActionTypeRecover
 
-#define RECOVER()                    \
-  {{                                 \
-    .type = TSParseActionTypeRecover \
-  }}
+#define ACCEPT_INPUT() TSParseActionTypeAccept
 
-#define ACCEPT_INPUT()              \
-  {{                                \
-    .type = TSParseActionTypeAccept \
-  }}
+#define REDUCE_RECORD(symbol_name, children, precedence, prod_id)       \
+  (uint32_t)(symbol_name) | ((uint32_t)(children) << 16),               \
+  (uint32_t)(uint16_t)(precedence) | ((uint32_t)(prod_id) << 16)
 
 #ifdef __cplusplus
 }

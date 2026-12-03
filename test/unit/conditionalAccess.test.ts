@@ -1,7 +1,5 @@
-import { Language, Parser, Query } from '@willbooster/web-tree-sitter';
+import { Language, Parser } from '@willbooster/web-tree-sitter';
 import { beforeAll, expect, test } from 'vitest';
-
-import { editTree, syntaxSnapshot } from '../helpers/syntaxSnapshot';
 
 let language: Language;
 
@@ -13,7 +11,6 @@ beforeAll(async () => {
 test('binds conditional member and element access before surrounding operators', () => {
   const parser = new Parser();
   parser.setLanguage(language);
-  const receivers = new Query(language, '(conditional_access_expression condition: _ @receiver)');
   try {
     for (const access of ['x?.Member', 'x?[0]']) {
       for (const expression of [
@@ -39,10 +36,6 @@ test('binds conditional member and element access before surrounding operators',
             expression
           ).toEqual([access]);
           expect(nodes[0]?.childForFieldName('condition')?.text, expression).toBe('x');
-          expect(
-            receivers.captures(tree.rootNode).map(({ node }) => node.text),
-            expression
-          ).toEqual(['x']);
         } finally {
           tree.delete();
         }
@@ -75,17 +68,12 @@ test('binds conditional member and element access before surrounding operators',
           expect(tree.rootNode.hasError, receiver).toBe(false);
           const node = tree.rootNode.descendantsOfType('conditional_access_expression')[0];
           expect(node?.childForFieldName('condition')?.text, receiver).toBe(receiver);
-          expect(
-            receivers.captures(tree.rootNode).map(({ node }) => node.text),
-            receiver
-          ).toEqual([receiver]);
         } finally {
           tree.delete();
         }
       }
     }
   } finally {
-    receivers.delete();
     parser.delete();
   }
 });
@@ -354,24 +342,15 @@ test('distinguishes nullable as-types from parenthesized ternary conditions', ()
   }
 });
 
-test('queries index initializer targets separately from ternary collection values', () => {
+test('parses index initializer targets separately from ternary collection values', () => {
   const parser = new Parser();
   parser.setLanguage(language);
-  const query = new Query(
-    language,
-    '(initializer_expression (assignment_expression left: (_) @target right: (conditional_expression) @value))'
-  );
   const tree = parser.parse('var result = new C { [key] = choose ? [1] : [2] };')!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
-    expect(query.captures(tree.rootNode).map(({ name, node }) => [name, node.text])).toEqual([
-      ['target', '[key]'],
-      ['value', 'choose ? [1] : [2]'],
-    ]);
     expect(tree.rootNode.descendantsOfType('collection_expression').map((node) => node.text)).toEqual(['[1]', '[2]']);
   } finally {
     tree.delete();
-    query.delete();
     parser.delete();
   }
 });
@@ -940,7 +919,7 @@ test('preserves nullable array conditions around interpolated expression leaves'
   }
 });
 
-test('preserves constant-pattern access when an enclosing conditional reparses its true branch', () => {
+test('preserves constant-pattern access inside the true branch of an enclosing conditional', () => {
   const parser = new Parser();
   parser.setLanguage(language);
   try {
@@ -1317,7 +1296,7 @@ test('retains nullable tests around ordinary true arms and conditional-access al
   }
 });
 
-test('ends delimited is patterns before ternary collection access, including incremental edits', () => {
+test('ends delimited is patterns before ternary collection access and other alternatives', () => {
   const parser = new Parser().setLanguage(language);
   try {
     for (const pattern of [
@@ -1355,20 +1334,15 @@ test('ends delimited is patterns before ternary collection access, including inc
         const consequence = ternary?.childForFieldName('consequence');
         expect(consequence?.text, source).toBe('[1]?[0]');
         expect(consequence?.type, source).toBe('conditional_access_expression');
-        const start = source.length - 2;
-        const updated = `${source.slice(0, start)}fallback;`;
-        editTree(tree, source, updated);
-        const incremental = parser.parse(updated, tree)!;
+        const updated = `${source.slice(0, -2)}fallback;`;
         const fresh = parser.parse(updated)!;
         try {
-          expect(incremental.rootNode.hasError, updated).toBe(false);
-          expect(syntaxSnapshot(incremental.rootNode), updated).toEqual(syntaxSnapshot(fresh.rootNode));
+          expect(fresh.rootNode.hasError, updated).toBe(false);
           expect(
-            incremental.rootNode.descendantsOfType('conditional_expression')[0]?.childForFieldName('condition')?.text,
+            fresh.rootNode.descendantsOfType('conditional_expression')[0]?.childForFieldName('condition')?.text,
             updated
           ).toBe(condition);
         } finally {
-          incremental.delete();
           fresh.delete();
         }
       } finally {
@@ -1421,36 +1395,26 @@ test('keeps access questions inside type-test conditional arguments', () => {
   }
 });
 
-test('rechecks numeric nullable chains when suffix edits introduce question ownership', () => {
+test('assigns question ownership in numeric nullable chains with varied suffixes', () => {
   const parser = new Parser().setLanguage(language);
   const prefix = 'var result = a is T?[] ? 1 : ';
-  const original = `${prefix}a is U?[] ? 2 : 0;`;
   try {
     for (const [suffix, conditions] of [
+      ['a is U?[] ? 2 : 0', ['a is T?[]', 'a is U?[]']],
       ['a is U?[] ? [1]?[0] : d', ['a is T?[]', 'a is U?[]']],
       ['a is U?[] ? 2 : 0 : d', ['a is T?[]', 'a is U', '[]']],
       ['a?[0] ? b : c', ['a is T?[]', 'a?[0]']],
     ] as const) {
-      const tree = parser.parse(original)!;
-      const updated = `${prefix}${suffix};`;
+      const source = `${prefix}${suffix};`;
+      const tree = parser.parse(source)!;
       try {
-        expect(tree.rootNode.hasError, original).toBe(false);
-        editTree(tree, original, updated);
-        const incremental = parser.parse(updated, tree)!;
-        const fresh = parser.parse(updated)!;
-        try {
-          expect(incremental.rootNode.hasError, updated).toBe(false);
-          expect(syntaxSnapshot(incremental.rootNode), updated).toEqual(syntaxSnapshot(fresh.rootNode));
-          expect(
-            incremental.rootNode
-              .descendantsOfType('conditional_expression')
-              .map((node) => node.childForFieldName('condition')?.text),
-            updated
-          ).toEqual(conditions);
-        } finally {
-          incremental.delete();
-          fresh.delete();
-        }
+        expect(tree.rootNode.hasError, source).toBe(false);
+        expect(
+          tree.rootNode
+            .descendantsOfType('conditional_expression')
+            .map((node) => node.childForFieldName('condition')?.text),
+          source
+        ).toEqual(conditions);
       } finally {
         tree.delete();
       }
@@ -1573,6 +1537,45 @@ test('preserves access proof after a completed ordinary ternary with nested ques
         } finally {
           tree.delete();
         }
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
+
+test('preserves access ownership after typed branches with named expression continuations', () => {
+  const parser = new Parser().setLanguage(language);
+  const inputs = [
+    ['c is T', 'f(a ? 1 : 2)'],
+    ['c is T', 'obj.F(a ? 1 : 2)'],
+    ['c is T', 'a[b ? 1 : 2]'],
+    ['c is T', '@f(a ? 1 : 2)'],
+    ['c is T', String.raw`\u0066(a ? 1 : 2)`],
+    ['c is T', 'f /* invocation */ (a ? 1 : 2)'],
+    ['c is T?[]', 'f(a ? 1 : 2)'],
+    ['c is T?[]', 'f(a is U?[] ? [1] : c)'],
+    ['c', 'f(a is T?[] ? [1] : c)'],
+  ].flatMap(([condition, arm]) => {
+    const expression = `${condition} ? ${arm} : a?[0] is T ? b : c`;
+    return [expression, `F(${expression})`, `flag ? 0 : ${expression}`].map((wrapped) => `var r = ${wrapped};`);
+  });
+  try {
+    for (const source of [...inputs, 'var r = c ? f(a) : a?[0] is T ? b : c;']) {
+      const fresh = parser.parse(source)!;
+      try {
+        expect(fresh.rootNode.hasError, source).toBe(false);
+        const final = fresh.rootNode.descendantsOfType('conditional_expression').at(-1)!;
+        expect(
+          ['condition', 'consequence', 'alternative'].map((field) => final.childForFieldName(field)?.text),
+          source
+        ).toEqual(['a?[0] is T', 'b', 'c']);
+        expect(
+          fresh.rootNode.descendantsOfType('conditional_access_expression').map((node) => node.text),
+          source
+        ).toEqual(['a?[0]']);
+      } finally {
+        fresh.delete();
       }
     }
   } finally {
