@@ -1,11 +1,17 @@
 #ifndef TREE_SITTER_C_SHARP_PRAGMA_DIRECTIVES_H_
 #define TREE_SITTER_C_SHARP_PRAGMA_DIRECTIVES_H_
 
+typedef enum {
+    PRAGMA_GAP_TOKEN,
+    PRAGMA_GAP_END,
+    PRAGMA_GAP_STRAY,
+} PragmaGap;
+
 static bool is_structured_pragma_warning(TSLexer *lexer);
 static bool is_structured_pragma_warning_list(TSLexer *lexer);
 static bool is_structured_pragma_checksum(TSLexer *lexer);
-static bool skip_pragma_space(TSLexer *lexer);
-static bool is_pragma_tail(TSLexer *lexer);
+static PragmaGap skip_pragma_gap(TSLexer *lexer);
+static bool is_pragma_end(TSLexer *lexer);
 
 static bool scan_pragma_boundary(TSLexer *lexer) {
     if (is_directive_identifier_continue(lexer->lookahead)) return false;
@@ -36,7 +42,7 @@ static bool scan_pragma_text(TSLexer *lexer) {
 // Roslyn reports malformed `warning` and `checksum` pragmas as warnings and ignores them, so only well-formed ones keep
 // their structured children; the rest become opaque text like unknown pragmas.
 static bool is_structured_pragma_warning(TSLexer *lexer) {
-    if (!skip_pragma_space(lexer)) return false;
+    if (skip_pragma_gap(lexer) != PRAGMA_GAP_TOKEN) return false;
     char action[8];
     size_t length = 0;
     while (length < sizeof(action) && lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
@@ -45,8 +51,9 @@ static bool is_structured_pragma_warning(TSLexer *lexer) {
     }
     if (!buf_equals(action, length, "disable") && !buf_equals(action, length, "restore")) return false;
     if (lexer->lookahead == '\\' || is_directive_identifier_continue(lexer->lookahead)) return false;
-    skip_pragma_space(lexer);
-    if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead) || lexer->lookahead == '/') return is_pragma_tail(lexer);
+    PragmaGap gap = skip_pragma_gap(lexer);
+    if (gap != PRAGMA_GAP_TOKEN) return gap == PRAGMA_GAP_END;
+    if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead)) return true;
     return is_structured_pragma_warning_list(lexer);
 }
 
@@ -56,17 +63,17 @@ static bool is_structured_pragma_warning_list(TSLexer *lexer) {
         if (!is_directive_identifier_continue(lexer->lookahead)) return lexer->lookahead == '\\';
         while (is_directive_identifier_continue(lexer->lookahead)) advance(lexer);
         if (lexer->lookahead == '\\') return true;
-        skip_pragma_space(lexer);
-        if (lexer->lookahead != ',') return is_pragma_tail(lexer);
+        PragmaGap gap = skip_pragma_gap(lexer);
+        if (gap != PRAGMA_GAP_TOKEN) return gap == PRAGMA_GAP_END;
+        if (lexer->lookahead != ',') return lexer->eof(lexer) || is_line_terminator(lexer->lookahead);
         advance(lexer);
-        skip_pragma_space(lexer);
+        if (skip_pragma_gap(lexer) != PRAGMA_GAP_TOKEN) return false;
     }
 }
 
 static bool is_structured_pragma_checksum(TSLexer *lexer) {
     for (int i = 0; i < 3; i++) {
-        skip_pragma_space(lexer);
-        if (lexer->lookahead != '"') return false;
+        if (skip_pragma_gap(lexer) != PRAGMA_GAP_TOKEN || lexer->lookahead != '"') return false;
         advance(lexer);
         while (lexer->lookahead != '"') {
             if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead)) return false;
@@ -74,22 +81,34 @@ static bool is_structured_pragma_checksum(TSLexer *lexer) {
         }
         advance(lexer);
     }
-    skip_pragma_space(lexer);
-    return is_pragma_tail(lexer);
+    return is_pragma_end(lexer);
 }
 
-static bool skip_pragma_space(TSLexer *lexer) {
-    bool skipped = false;
-    for (; is_directive_horizontal(lexer->lookahead); skipped = true) advance(lexer);
-    return skipped;
+// The grammar reads comments as extras anywhere on the line, so this skips horizontal space and delimited comments closed
+// on the line. A line comment or an unclosed delimited comment ends the checked part of the line (END), and a `/` that
+// starts neither is STRAY. TOKEN leaves the lookahead at the next character, which may end the line.
+static PragmaGap skip_pragma_gap(TSLexer *lexer) {
+    for (;;) {
+        while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead != '/') return PRAGMA_GAP_TOKEN;
+        advance(lexer);
+        if (lexer->lookahead == '/') return PRAGMA_GAP_END;
+        if (lexer->lookahead != '*') return PRAGMA_GAP_STRAY;
+        advance(lexer);
+        for (;;) {
+            if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead)) return PRAGMA_GAP_END;
+            bool star = lexer->lookahead == '*';
+            advance(lexer);
+            if (star && lexer->lookahead == '/') break;
+        }
+        advance(lexer);
+    }
 }
 
-// A delimited comment keeps the structured reading because the grammar already handles comments as extras.
-static bool is_pragma_tail(TSLexer *lexer) {
-    if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead)) return true;
-    if (lexer->lookahead != '/') return false;
-    advance(lexer);
-    return lexer->lookahead == '/' || lexer->lookahead == '*';
+static bool is_pragma_end(TSLexer *lexer) {
+    PragmaGap gap = skip_pragma_gap(lexer);
+    if (gap != PRAGMA_GAP_TOKEN) return gap == PRAGMA_GAP_END;
+    return lexer->eof(lexer) || is_line_terminator(lexer->lookahead);
 }
 
 #endif // TREE_SITTER_C_SHARP_PRAGMA_DIRECTIVES_H_
