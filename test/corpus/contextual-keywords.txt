@@ -903,3 +903,35 @@ class C { void M() { var a = new Gate(async _ => await W()); Use(async _ => awai
                     (invocation_expression
                       function: (identifier)
                       arguments: (argument_list))))))))))))
+
+================================================================================
+Record declaration in a nested conditional top-level statement body
+================================================================================
+
+if (a)
+#if FOO
+#if BAR
+    M();
+    record R { }
+#endif
+#endif
+
+---
+
+(compilation_unit
+  (global_statement
+    (if_statement
+      (identifier)
+      (preproc_if
+        (identifier))
+      (preproc_if
+        (identifier))
+      (expression_statement
+        (invocation_expression
+          (identifier)
+          (argument_list)))))
+  (record_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_endif)
+  (preproc_endif))
