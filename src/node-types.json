@@ -178,6 +178,10 @@
         "named": true
       },
       {
+        "type": "refvalue_expression",
+        "named": true
+      },
+      {
         "type": "this",
         "named": false
       },
@@ -321,10 +325,6 @@
       },
       {
         "type": "reftype_expression",
-        "named": true
-      },
-      {
-        "type": "refvalue_expression",
         "named": true
       },
       {
@@ -3995,10 +3995,6 @@
           },
           {
             "type": "reftype_expression",
-            "named": true
-          },
-          {
-            "type": "refvalue_expression",
             "named": true
           },
           {

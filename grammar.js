@@ -1228,7 +1228,6 @@ module.exports = grammar({
         alias($._address_of_expression, $.prefix_unary_expression),
         alias($._value_indirection_expression, $.prefix_unary_expression),
         $.reftype_expression,
-        $.refvalue_expression,
         $.stackalloc_expression,
         $.range_expression,
         $.array_creation_expression,
@@ -1249,6 +1248,8 @@ module.exports = grammar({
         $._simple_name,
         $.alias_qualified_name,
         $.element_access_expression,
+        // `__refvalue` denotes a storage location (`__refvalue(r, int) = 4`).
+        $.refvalue_expression,
         alias($.bracketed_argument_list, sym('element_binding_expression')),
         alias($._pointer_indirection_expression, $.prefix_unary_expression),
         alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
@@ -2307,7 +2308,7 @@ function nonconstantPatterns($) {
  * The receiver of a member access: a primary expression. An operator of lower precedence, such as `is` in
  * `x is A.B && y`, would otherwise offer its whole expression as a receiver (`(x is A).B`), which GLR parsing may prefer.
  *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'refvalue_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'implicit_stackalloc_expression' | 'typeof_expression' | 'unsafe_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'implicit_stackalloc_expression' | 'typeof_expression' | 'unsafe_expression'>} $
  */
 function memberAccessReceiver($) {
   return choice(
@@ -2327,7 +2328,6 @@ function memberAccessReceiver($) {
     $.typeof_expression,
     $.makeref_expression,
     $.reftype_expression,
-    $.refvalue_expression,
     $.stackalloc_expression,
     $.implicit_stackalloc_expression,
     $.lvalue_expression,

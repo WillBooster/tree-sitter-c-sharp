@@ -7493,10 +7493,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "refvalue_expression"
-        },
-        {
-          "type": "SYMBOL",
           "name": "stackalloc_expression"
         },
         {
@@ -7563,6 +7559,10 @@
         {
           "type": "SYMBOL",
           "name": "element_access_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "refvalue_expression"
         },
         {
           "type": "ALIAS",
@@ -10669,10 +10669,6 @@
                     {
                       "type": "SYMBOL",
                       "name": "reftype_expression"
-                    },
-                    {
-                      "type": "SYMBOL",
-                      "name": "refvalue_expression"
                     },
                     {
                       "type": "SYMBOL",
