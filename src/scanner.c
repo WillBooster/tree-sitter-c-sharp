@@ -931,7 +931,7 @@ static bool parameter_list_follows(TSLexer *lexer) {
 
 // Whether a `?` after a type, followed by an identifier, ends the type: the identifier then names a declaration or a
 // local function, or is a keyword that continues a pattern or an expression after a type.
-static bool identifier_follows_type(TSLexer *lexer) {
+static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const char *const expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
         "await", "throw", "nameof", "stackalloc", "delegate", "ref", "static", "async", "from", "not",
@@ -939,10 +939,12 @@ static bool identifier_follows_type(TSLexer *lexer) {
     static const char *const type_followers[] = {"and", "or", "when", "in", "where", "is", "as", "switch", "with"};
     char word[11];
     size_t length = consume_identifier_into(lexer, word, sizeof word);
-    if (length <= sizeof word && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
+    // A verbatim identifier (`@await`) is never a keyword.
+    bool keyword = !verbatim && length <= sizeof word;
+    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
         return false;
     }
-    if (length <= sizeof word && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) {
+    if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) {
         return true;
     }
     skip_ws_and_comments(lexer);
@@ -959,6 +961,7 @@ static bool identifier_follows_type(TSLexer *lexer) {
             return lexer->lookahead != '=' && lexer->lookahead != '>';
         default: {
             static const char *const operators[] = {"is", "as", "switch", "with"};
+            if (lexer->lookahead == '@') return true;
             if (!is_id_start(lexer->lookahead)) return false;
             length = consume_identifier_into(lexer, word, sizeof word);
             return length > sizeof word || !is_word(word, length, operators, sizeof operators / sizeof *operators);
@@ -1000,7 +1003,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             nullable = lexer->lookahead == (c == '&' ? '&' : '=');
         } else if (c == '@' || is_id_start(c)) {
             if (c == '@') advance(lexer);
-            nullable = identifier_follows_type(lexer);
+            nullable = identifier_follows_type(lexer, c == '@');
         } else {
             nullable = at_eof(lexer) || is_ascii_in(c, ")]},;:=><|^?{%");
         }
@@ -1023,33 +1026,45 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
 // code-gauge-allow functionCognitiveComplexity -- Bracket depth and the token after the closing `>` share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depth and the token after the closing `>` share one bounded forward scan.
 static bool type_arguments_follow(TSLexer *lexer) {
-    unsigned depth = 1;
+    unsigned angles = 1;
+    unsigned parentheses = 0;
+    bool after_identifier = false;
     for (unsigned budget = 128; budget > 0; budget--) {
         skip_ws_and_comments(lexer);
         int32_t c = lexer->lookahead;
         if (at_eof(lexer)) return false;
         if (is_id_start(c) || c == '@') {
+            // Only a tuple element name follows a type without a separator.
+            if (after_identifier && parentheses == 0) return false;
             advance(lexer);
             while (is_id_continue(lexer->lookahead)) advance(lexer);
+            after_identifier = true;
             continue;
         }
+        after_identifier = false;
         if (c == '>') {
             advance(lexer);
-            if (--depth > 0) continue;
+            if (--angles > 0) continue;
+            if (parentheses > 0) return false;
             skip_ws_and_comments(lexer);
             c = lexer->lookahead;
             if (c == '!' || c == '=') {
                 advance(lexer);
                 return lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
             }
-            return at_eof(lexer) || is_id_start(c) || is_ascii_in(c, "()]}:;,.?|^&[>{*");
+            return at_eof(lexer) || is_id_start(c) || is_ascii_in(c, "@()]}:;,.?|^&[>{*");
         }
         if (c == '<') {
-            depth++;
+            angles++;
+        } else if (c == '(') {
+            parentheses++;
+        } else if (c == ')') {
+            if (parentheses == 0) return false;
+            parentheses--;
         } else if (c == ':') {
             advance(lexer);
             if (lexer->lookahead != ':') return false;
-        } else if (!is_ascii_in(c, ".,?*[]()")) {
+        } else if (!is_ascii_in(c, ".,?*[]")) {
             return false;
         }
         advance(lexer);
