@@ -1009,9 +1009,7 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
 }
 
 // Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
-// constraint after them. The look stops after 1024 steps to keep parsing linear: in the value-parameter list a step is
-// one character or a whole comment or literal, in the type-parameter list a step is one character or literal after
-// skipped whitespace and comments, and trivia between the lists and before the body costs nothing.
+// constraint after them. A shared step budget bounds the look to keep parsing linear.
 static bool parameter_list_follows(TSLexer *lexer) {
     unsigned budget = 1024;
     if (lexer->lookahead == '<') {
