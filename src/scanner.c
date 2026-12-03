@@ -979,8 +979,14 @@ static void skip_interpolated_string(TSLexer *lexer) {
         verbatim |= lexer->lookahead == '@';
         advance(lexer);
     }
-    if (lexer->lookahead != '"') return;
-    advance(lexer);
+    unsigned quotes = 0;
+    while (lexer->lookahead == '"') {
+        quotes++;
+        advance(lexer);
+    }
+    // `$""` is empty, and a raw string's holes hold no unbalanced run of its quotes.
+    if (quotes >= 3) skip_raw_string(lexer, quotes);
+    if (quotes != 1) return;
     unsigned depth = 0;
     while (!at_eof(lexer)) {
         int32_t c = depth > 0 ? advance_plain_literal(lexer) : lexer->lookahead;
