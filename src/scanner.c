@@ -1083,7 +1083,8 @@ static bool spaced_index_follows(TSLexer *lexer) {
             return true;
         }
     }
-    return true;
+    // An inconclusive look keeps the more common ternary reading.
+    return at_eof(lexer);
 }
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
