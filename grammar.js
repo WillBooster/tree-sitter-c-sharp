@@ -649,12 +649,6 @@ module.exports = grammar({
     [
       $._lambda_expression_init,
       $._typed_lambda_expression_init,
-      sym('preproc_else_in_expression_with_content'),
-      sym('preproc_else_in_attribute_list_with_content'),
-    ],
-    [
-      $._lambda_expression_init,
-      $._typed_lambda_expression_init,
       sym('preproc_else_in_empty_base'),
       sym('preproc_else_in_expression_with_content'),
       sym('preproc_else_in_attribute_list_with_content'),
@@ -784,12 +778,6 @@ module.exports = grammar({
       sym('preproc_else_in_attribute_list_with_content'),
     ],
     [sym('_lambda_expression_init'), sym('_typed_lambda_expression_init'), sym('preproc_if_in_attribute_list')],
-    [
-      sym('_lambda_expression_init'),
-      sym('_typed_lambda_expression_init'),
-      sym('preproc_if_in_expression'),
-      sym('preproc_if_in_attribute_list'),
-    ],
     [
       sym('_attribute_list'),
       sym('_lambda_expression_init'),

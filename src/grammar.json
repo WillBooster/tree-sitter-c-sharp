@@ -52254,12 +52254,6 @@
     [
       "_lambda_expression_init",
       "_typed_lambda_expression_init",
-      "preproc_else_in_expression_with_content",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
       "preproc_else_in_empty_base",
       "preproc_else_in_expression_with_content",
       "preproc_else_in_attribute_list_with_content"
@@ -52459,12 +52453,6 @@
     [
       "_lambda_expression_init",
       "_typed_lambda_expression_init",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "_lambda_expression_init",
-      "_typed_lambda_expression_init",
-      "preproc_if_in_expression",
       "preproc_if_in_attribute_list"
     ],
     [
