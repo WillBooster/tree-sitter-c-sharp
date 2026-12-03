@@ -1185,7 +1185,16 @@ module.exports = grammar({
 
     // C# admits a parenthesized designation in a pattern only after `var`; elsewhere `T (x)` and `nameof(x)` are
     // positional patterns or invocations.
-    _simple_designation: ($) => prec(1, choice($.discard, field('name', $.identifier))),
+    // `and` and `or` also name a designation where the pattern ends after them (`case string or:`).
+    _simple_designation: ($) =>
+      prec(
+        1,
+        choice(
+          $.discard,
+          field('name', $.identifier),
+          prec.dynamic(-2, field('name', alias(choice('and', 'or'), $.identifier)))
+        )
+      ),
 
     parenthesized_variable_designation: ($) => seq('(', commaSep($._variable_designation), ')'),
 
