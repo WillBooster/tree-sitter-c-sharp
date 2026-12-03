@@ -973,6 +973,7 @@ static int32_t advance_plain_literal(TSLexer *lexer);
 // Skips the rest of an interpolated string after its `$`, through holes that may hold literals of their own. Literals
 // nested in a hole are read as plain strings, which bounds the recursion.
 // code-gauge-allow functionCognitiveComplexity -- Text, escapes, and hole depth share one forward scan.
+// code-gauge-allow functionNcss -- Text, escapes, and hole depth share one forward scan.
 static void skip_interpolated_string(TSLexer *lexer) {
     bool verbatim = false;
     while (lexer->lookahead == '$' || lexer->lookahead == '@') {
