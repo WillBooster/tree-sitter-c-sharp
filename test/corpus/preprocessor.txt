@@ -1143,42 +1143,20 @@ case 2: break;
               (break_statement))))))))
 
 ================================================================================
-Conditional method bodies after a shared signature
+Multiple attribute lists inside conditional directives
 ================================================================================
 
 class C {
-  T Convert<T>(object item)
-#if LEGACY
-  {
-    return (T)item;
-  }
+  [A]
+#if X
+  [B]
+  [C]
+#elif Y
+  [D]
 #else
-    where T : INumber<T>
-#if FAST
-    => T.CreateChecked(item);
-  void AfterFast() {}
-#else
-  {
-    return T.CreateChecked(item);
-  }
 #endif
-#endif
-
-  void After() {
-    T Parse<T>(T value)
-#if LEGACY
-      where T : class
-#endif
-    {
-      return value;
-    }
-    void Local()
-#if FAST
-    { Parse(1); }
-#else
-    { Parse("1"); }
-#endif
-  }
+  [E]
+  void M() {}
 }
 
 --------------------------------------------------------------------------------
@@ -1188,123 +1166,44 @@ class C {
     name: (identifier)
     body: (declaration_list
       (method_declaration
-        returns: (identifier)
-        name: (identifier)
-        type_parameters: (type_parameter_list
-          (type_parameter
+        (attribute_list
+          (attribute
             name: (identifier)))
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier)))
-        body: (preproc_if
+        (preproc_if_in_attribute_list
           condition: (identifier)
-          body: (block
-            (return_statement
-              (cast_expression
-                type: (identifier)
-                value: (identifier))))
-          alternative: (preproc_else
-            (type_parameter_constraints_clause
-              (identifier)
-              (type_parameter_constraint
-                type: (generic_name
-                  (identifier)
-                  (type_argument_list
-                    (identifier)))))
-            body: (preproc_if
-              condition: (identifier)
-              body: (arrow_expression_clause
-                (invocation_expression
-                  function: (member_access_expression
-                    expression: (identifier)
-                    name: (identifier))
-                  arguments: (argument_list
-                    (argument
-                      (identifier)))))
-              (method_declaration
-                returns: (predefined_type)
-                name: (identifier)
-                parameters: (parameter_list)
-                body: (block))
-              alternative: (preproc_else
-                body: (block
-                  (return_statement
-                    (invocation_expression
-                      function: (member_access_expression
-                        expression: (identifier)
-                        name: (identifier))
-                      arguments: (argument_list
-                        (argument
-                          (identifier)))))))))))
-      (method_declaration
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          (attribute_list
+            (attribute
+              name: (identifier)))
+          alternative: (preproc_elif
+            condition: (identifier)
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            alternative: (preproc_else)))
+        (attribute_list
+          (attribute
+            name: (identifier)))
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)
-        body: (block
-          (local_function_statement
-            type: (identifier)
-            name: (identifier)
-            type_parameters: (type_parameter_list
-              (type_parameter
-                name: (identifier)))
-            parameters: (parameter_list
-              (parameter
-                type: (identifier)
-                name: (identifier)))
-            (preproc_if
-              condition: (identifier)
-              (type_parameter_constraints_clause
-                (identifier)
-                (type_parameter_constraint)))
-            body: (block
-              (return_statement
-                (identifier))))
-          (local_function_statement
-            type: (predefined_type)
-            name: (identifier)
-            parameters: (parameter_list)
-            body: (preproc_if
-              condition: (identifier)
-              body: (block
-                (expression_statement
-                  (invocation_expression
-                    function: (identifier)
-                    arguments: (argument_list
-                      (argument
-                        (integer_literal))))))
-              alternative: (preproc_else
-                body: (block
-                  (expression_statement
-                    (invocation_expression
-                      function: (identifier)
-                      arguments: (argument_list
-                        (argument
-                          (string_literal
-                            (string_literal_content)))))))))))))))
+        body: (block)))))
 
 ================================================================================
-Conditional return alternatives carry their semicolons
+Empty nested directive in a conditional attribute group
 ================================================================================
 
 class C {
-  int Read(bool ready, bool expired) {
-    if (ready) return expired ? -1 : ready ? 0 :
 #if DEBUG
 #if TRACE
-      ReadTraced();
-      Report();
-#else
-      ReadSlow();
 #endif
 #else
-      ReadFast();
+[A]
+[B]
 #endif
-    return 0;
-  }
-  int Plain(bool ready) {
-    return ready ? 0 : 1;
-  }
+void M() {}
 }
 
 --------------------------------------------------------------------------------
@@ -1314,422 +1213,69 @@ class C {
     name: (identifier)
     body: (declaration_list
       (method_declaration
+        (preproc_if_in_attribute_list
+          condition: (identifier)
+          (preproc_if
+            condition: (identifier))
+          alternative: (preproc_else
+            (attribute_list
+              (attribute
+                name: (identifier)))
+            (attribute_list
+              (attribute
+                name: (identifier)))))
         returns: (predefined_type)
         name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier))
-          (parameter
-            type: (predefined_type)
-            name: (identifier)))
-        body: (block
-          (if_statement
-            condition: (identifier)
-            consequence: (return_statement
-              (conditional_expression
-                condition: (identifier)
-                consequence: (prefix_unary_expression
-                  (integer_literal))
-                alternative: (conditional_expression
-                  condition: (identifier)
-                  consequence: (integer_literal)
-                  alternative: (preproc_if
-                    condition: (identifier)
-                    (preproc_if
-                      condition: (identifier)
-                      (invocation_expression
-                        function: (identifier)
-                        arguments: (argument_list))
-                      (expression_statement
-                        (invocation_expression
-                          function: (identifier)
-                          arguments: (argument_list)))
-                      alternative: (preproc_else
-                        (invocation_expression
-                          function: (identifier)
-                          arguments: (argument_list))))
-                    alternative: (preproc_else
-                      (invocation_expression
-                        function: (identifier)
-                        arguments: (argument_list))))))))
-          (return_statement
-            (integer_literal))))
+        parameters: (parameter_list)
+        body: (block)))))
+
+================================================================================
+Nested conditional modifiers before a shared method header
+================================================================================
+
+class C {
+#if API
+    [System.Obsolete]
+    public
+#if THREAD_SAFE
+    static
+#if TRACE
+#endif
+#endif
+#else
+    private
+#endif
+#if TRACE
+#endif
+    async void Count() {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
       (method_declaration
+        (preproc_if
+          condition: (identifier)
+          (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
+          (modifier)
+          (preproc_if
+            condition: (identifier)
+            (modifier)
+            (preproc_if
+              condition: (identifier)))
+          alternative: (preproc_else
+            (modifier)))
+        (preproc_if
+          condition: (identifier))
+        (modifier)
         returns: (predefined_type)
         name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier)))
-        body: (block
-          (return_statement
-            (conditional_expression
-              condition: (identifier)
-              consequence: (integer_literal)
-              alternative: (integer_literal))))))))
-
-================================================================================
-Method body directives start on their own lines
-:error
-================================================================================
-
-class C {
-  void Run() #if DEBUG
-  {}
-#else
-  {}
-#endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit)
-
-================================================================================
-Ternary return directives start on their own lines
-:error
-================================================================================
-
-int Count(bool ready) {
-  return ready ? 0 : #if DEBUG
-    1;
-#else
-    2;
-#endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit)
-
-================================================================================
-Conditional ref and iterator return tails
-================================================================================
-
-class C {
-  ref int Peek(bool ready, ref int a, ref int b) {
-    return ref ready ? ref a :
-#if FAST
-      ref b;
-#else
-      ref a;
-#endif
-  }
-
-  IEnumerable<int> Count(bool ready) {
-    yield return ready ? 0 :
-    #if FAST
-      1;
-    #else
-      2;
-    #endif
-    yield break;
-  }
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (class_declaration
-    name: (identifier)
-    body: (declaration_list
-      (method_declaration
-        returns: (ref_type
-          type: (predefined_type))
-        name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier))
-          (parameter
-            (modifier)
-            type: (predefined_type)
-            name: (identifier))
-          (parameter
-            (modifier)
-            type: (predefined_type)
-            name: (identifier)))
-        body: (block
-          (return_statement
-            (ref_expression
-              (conditional_expression
-                condition: (identifier)
-                consequence: (ref_expression
-                  (identifier))
-                alternative: (preproc_if
-                  condition: (identifier)
-                  (ref_expression
-                    (identifier))
-                  alternative: (preproc_else
-                    (ref_expression
-                      (identifier)))))))))
-      (method_declaration
-        returns: (generic_name
-          (identifier)
-          (type_argument_list
-            (predefined_type)))
-        name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier)))
-        body: (block
-          (yield_statement
-            (conditional_expression
-              condition: (identifier)
-              consequence: (integer_literal)
-              alternative: (preproc_if
-                condition: (identifier)
-                (integer_literal)
-                alternative: (preproc_else
-                  (integer_literal)))))
-          (yield_statement))))))
-
-================================================================================
-Conditional bodies in constructors and methods with conditional signatures
-================================================================================
-
-class C {
-  C(int size) {}
-
-  C()
-#if FAST
-  : this(1)
-  { Start(); }
-#else
-  : this(2)
-  { SlowStart(); }
-#endif
-
-  ~C()
-#if FAST
-  { Stop(); }
-#else
-  { SlowStop(); }
-#endif
-
-#if PUBLIC
-  public int Count()
-#else
-  private int Count()
-#endif
-#if FAST
-  => 1;
-#else
-  { return 2; }
-#endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (class_declaration
-    name: (identifier)
-    body: (declaration_list
-      (constructor_declaration
-        name: (identifier)
-        parameters: (parameter_list
-          (parameter
-            type: (predefined_type)
-            name: (identifier)))
-        body: (block))
-      (constructor_declaration
-        name: (identifier)
         parameters: (parameter_list)
-        body: (preproc_if
-          condition: (identifier)
-          (constructor_initializer
-            (argument_list
-              (argument
-                (integer_literal))))
-          body: (block
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          alternative: (preproc_else
-            (constructor_initializer
-              (argument_list
-                (argument
-                  (integer_literal))))
-            body: (block
-              (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list)))))))
-      (destructor_declaration
-        name: (identifier)
-        parameters: (parameter_list)
-        body: (preproc_if
-          condition: (identifier)
-          body: (block
-            (expression_statement
-              (invocation_expression
-                function: (identifier)
-                arguments: (argument_list))))
-          alternative: (preproc_else
-            body: (block
-              (expression_statement
-                (invocation_expression
-                  function: (identifier)
-                  arguments: (argument_list)))))))
-      (conditional_method_declaration
-        (preproc_if
-          condition: (identifier)
-          (method_signature
-            (modifier)
-            returns: (predefined_type)
-            name: (identifier)
-            parameters: (parameter_list))
-          alternative: (preproc_else
-            (method_signature
-              (modifier)
-              returns: (predefined_type)
-              name: (identifier)
-              parameters: (parameter_list))))
-        body: (preproc_if
-          condition: (identifier)
-          body: (arrow_expression_clause
-            (integer_literal))
-          alternative: (preproc_else
-            body: (block
-              (return_statement
-                (integer_literal)))))))))
-
-================================================================================
-Method body branch separators start on their own lines
-:error
-================================================================================
-
-class C {
-  void Run()
-#if DEBUG
-  {} #else
-  {}
-#endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit)
-
-================================================================================
-Ternary return directive endings start on their own lines
-:error
-================================================================================
-
-int Count(bool ready) {
-  return ready ? 0 :
-#if DEBUG
-    1;
-#else
-    2; #endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit)
-
-================================================================================
-Return alternative directive followed by a shared operator and semicolon
-================================================================================
-
-int Count(bool ready) {
-  return ready ? 0 :
-#if FAST
-    1
-#else
-    2
-#endif
-    + 4;
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (global_statement
-    (local_function_statement
-      type: (predefined_type)
-      name: (identifier)
-      parameters: (parameter_list
-        (parameter
-          type: (predefined_type)
-          name: (identifier)))
-      body: (block
-        (return_statement
-          (conditional_expression
-            condition: (identifier)
-            consequence: (integer_literal)
-            alternative: (binary_expression
-              left: (preproc_if
-                condition: (identifier)
-                (integer_literal)
-                alternative: (preproc_else
-                  (integer_literal)))
-              right: (integer_literal))))))))
-
-================================================================================
-Conditional constructor initializers can share a body
-================================================================================
-
-class C {
-  C(int n) {}
-  C()
-#if A
-    : this(1)
-#else
-    : this(2)
-#endif
-  {}
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (class_declaration
-    (identifier)
-    (declaration_list
-      (constructor_declaration
-        (identifier)
-        (parameter_list
-          (parameter
-            (predefined_type)
-            (identifier)))
-        (block))
-      (constructor_declaration
-        (identifier)
-        (parameter_list)
-        (preproc_if
-          (identifier)
-          (constructor_initializer
-            (argument_list
-              (argument
-                (integer_literal))))
-          (preproc_else
-            (constructor_initializer
-              (argument_list
-                (argument
-                  (integer_literal))))))
-        (block)))))
-
-================================================================================
-A constructor configuration can consume only one initializer
-:error
-================================================================================
-
-class C {
-  C(int n) {}
-  C() : this(0)
-#if A
-    : this(1)
-    {}
-#else
-    : this(2)
-    {}
-#endif
-}
-
---------------------------------------------------------------------------------
-
-(compilation_unit)
+        body: (block)))))

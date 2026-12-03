@@ -324,7 +324,7 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
     if (question_walk_future_lambda(lexer, walk, identifier, word_start)) return QUESTION_WALK_CONTINUE;
     if (!question_walk_is_name(lexer, walk, identifier)) return QUESTION_WALK_UNKNOWN;
     bool keyword_as = identifier->keyword && !strcmp(identifier->word, "as") && !walk->depth;
-    if (keyword_as && walk->case_boundary) question_walk_as_type(lexer, walk);
+    if (keyword_as && (walk->case_boundary || walk->assignment.arm_complete || walk->is_later_alternative || (walk->is_seen && walk->assignment.postfix))) question_walk_as_type(lexer, walk);
     bool own_as_type = keyword_as && walk->binding && walk->recording && !walk->root_colons;
     if (own_as_type) return question_walk_as_prefix(lexer, walk);
     if (walk->as_operand && !walk->depth && !(identifier->keyword && !strcmp(identifier->word, "as"))) {
@@ -341,14 +341,19 @@ static QuestionWalkStep question_walk_identifier_operand(TSLexer *lexer, Questio
 
 static void question_walk_as_type(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
-    RankTypeRead read = {.expression_ranks = true};
+    TSLexerPosition rank_end = {0};
+    RankTypeRead read = {.expression_ranks = true, .unsized_rank_end = (walk->is_later_alternative || (walk->is_seen && walk->assignment.postfix)) ? &rank_end : NULL};
+    if (walk->assignment.arm_complete && walk->assignment.postfix) {
+        read.unsized_rank_end = NULL;
+        read.outer_rank_end = &rank_end;
+    }
     bool type = rank_read_as_type(lexer, &read) && !read.conditional;
     bool follows = read.coalesce || read.colon || read.binary || read.division || (read.has_word
         ? read.word.keyword && (!strcmp(read.word.word, "is") || !strcmp(read.word.word, "as"))
         : lexer->lookahead == ':' || question_type_operator_follower(lexer, walk->input, (QuestionFollowing){.token = lexer->lookahead}));
     TSLexerPosition end;
     lexer->get_position(lexer, &end);
-    walk->as_type_end = type && follows ? end.bytes : 0;
+    walk->as_type_end = type && follows ? end.bytes : rank_end.bytes;
     question_input_restore(walk->input, start);
 }
 
@@ -427,8 +432,12 @@ static void question_walk_type_operand(QuestionWalk *walk, bool future_identifie
             walk->allocation_type = creation;
             walk->allocation_rank = false;
         }
-        if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with")))
+        if (identifier->keyword && (!strcmp(identifier->word, "switch") || !strcmp(identifier->word, "with"))) {
             walk->as_operand = false;
+            question_end_cast(walk);
+            walk->assignment.operator_body = walk->binding && walk->assignment.possible && !walk->assignment.arm_complete &&
+                question_skip_separators(&walk->input->lexer) == '{';
+        }
     }
     if (!walk->depth && !walk->recording && walk->confirmation_operand && walk->optional == 1 &&
         identifier->keyword && !strcmp(identifier->word, "is"))
@@ -703,8 +712,24 @@ static bool question_walk_operand_group(TSLexer *lexer, QuestionWalk *walk, int3
         walk->access_chain_value = true;
         walk->binding_chain_depth = 0;
     }
+    if (walk->assignment.operator_body && walk->depth == 1 && c == '}') {
+        walk->assignment.operator_body = false;
+        walk->assignment.postfix |= question_assignment_postfix(lexer, walk->input);
+        if (walk->assignment.postfix) walk->assignment.bracket_questions = 0;
+    }
     if (walk->type_rank && walk->depth == 1 && c == ']') question_walk_type_rank_end(lexer, walk);
     return true;
+}
+
+static bool question_assignment_postfix(TSLexer *lexer, QuestionInput *input) {
+    int32_t c = question_skip_separators(lexer);
+    if (c == '[' || c == '(') return true;
+    if (c != '!' && c != '.' && c != '+' && c != '-') return false;
+    QuestionCheckpoint start = question_input_checkpoint(input);
+    advance(lexer);
+    bool postfix = c == '!' ? lexer->lookahead != '=' : c == '.' ? lexer->lookahead != '.' : lexer->lookahead == c || (c == '-' && lexer->lookahead == '>');
+    question_input_restore(input, start);
+    return postfix;
 }
 
 static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
@@ -712,7 +737,7 @@ static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
     int32_t next = question_skip_separators(lexer);
     bool terminal = next == ';' || next == ',' || question_closing_group(next) || lexer->eof(lexer) ||
         (next == ':' && walk->case_boundary && walk->as_operand);
-    bool pattern = walk->case_boundary && question_walk_type_pattern(lexer, walk);
+    bool pattern = question_walk_type_pattern(lexer, walk);
 
     if (terminal || pattern) {
         if (walk->optional) walk->optional--;
@@ -725,13 +750,37 @@ static void question_walk_type_rank_end(TSLexer *lexer, QuestionWalk *walk) {
     if (!walk->prefix_ordinary && question_type_keyword_follower(lexer, walk->input)) walk->future_root_question = false;
 }
 
+static bool question_nullable_rank_pattern(TSLexer *lexer, QuestionInput *input) {
+    if (question_nullable_operator(lexer, input)) return true;
+    if (lexer->lookahead == '{' || question_type_keyword_follower(lexer, input) || question_nullable_designation(lexer, input)) return true;
+    QuestionCheckpoint start = question_input_checkpoint(input);
+    QuestionIdentifier word;
+    bool logical = rank_read_identifier(lexer, &word) && word.keyword && (!strcmp(word.word, "and") || !strcmp(word.word, "or"));
+    bool pattern = logical && (question_pattern_only_start(question_skip_separators(lexer)) ||
+        (rank_read_identifier(lexer, &word) && word.keyword && (!strcmp(word.word, "not") || !strcmp(word.word, "var"))));
+    question_input_restore(input, start);
+    return pattern;
+}
+
+static bool question_rank_tail_proof(TSLexer *lexer, QuestionWalk *walk, QuestionRankSuffix *cache, bool nullable, bool ranked_pattern) {
+    const QuestionFrame *frame = walk->case_boundary ? question_walk_prefix_frame(walk) : NULL;
+    bool complete = frame && !frame->pending && (frame->guard.role & GUARD_SUFFIX_COMPLETE);
+    unsigned mode = (nullable ? 1u : 0u) | (ranked_pattern ? 2u : 0u) | (complete ? 4u : 0u);
+    if (!cache->tail_proofs[mode]) {
+        bool proved = ranked_pattern ? question_nullable_rank_pattern(lexer, walk->input) :
+            question_walk_proven_pattern_tail(lexer, walk, nullable);
+        cache->tail_proofs[mode] = proved ? 2 : 1;
+    }
+    return cache->tail_proofs[mode] == 2;
+}
+
 static bool question_walk_type_pattern(TSLexer *lexer, QuestionWalk *walk) {
     QuestionCheckpoint start = question_input_checkpoint(walk->input);
     bool nullable = false;
-    uint32_t questions = 0;
-    bool type = question_walk_pattern_suffix(lexer, &nullable, &questions);
+    bool type = question_walk_cached_suffix(lexer, walk, &nullable, false) >= 0;
     QuestionCheckpoint tail = {walk->input->cursor, start.capturing};
-    bool pattern = type && question_walk_proven_pattern_tail(lexer, walk, nullable);
+    bool pattern = (type || (nullable && lexer->lookahead == '?')) &&
+        question_rank_tail_proof(lexer, walk, &walk->pattern_suffix, nullable, nullable && !walk->case_boundary);
     question_input_restore(walk->input, pattern && !walk->recording ? tail : start);
     return pattern;
 }
@@ -758,18 +807,45 @@ static bool question_walk_current_type_pattern(TSLexer *lexer, QuestionWalk *wal
     return pattern;
 }
 
+static int32_t question_walk_cached_suffix(TSLexer *lexer, QuestionWalk *walk, bool *nullable, bool assignment) {
+    QuestionRankSuffix *cache = assignment ? &walk->assignment_suffix : &walk->pattern_suffix;
+    TSLexerPosition start, end;
+    lexer->get_position(lexer, &start);
+    if (start.bytes >= cache->start_byte && start.bytes < cache->end_byte && cache->end_cursor <= walk->input->characters.size &&
+        (lexer->lookahead == '[' || (!*nullable && lexer->lookahead == '?'))) {
+        question_input_restore(walk->input, (QuestionCheckpoint){cache->end_cursor, walk->input->capturing});
+        *nullable = cache->nullable;
+        return cache->tail;
+    }
+    int32_t tail = question_walk_suffix_end(lexer, nullable, NULL, walk->input);
+    lexer->get_position(lexer, &end);
+    *cache = (QuestionRankSuffix){start.bytes, end.bytes, walk->input->cursor, tail, *nullable};
+    return tail;
+}
+
 static bool question_walk_pattern_suffix(TSLexer *lexer, bool *nullable, uint32_t *questions) {
+    return question_walk_suffix_end(lexer, nullable, questions, NULL) >= 0;
+}
+
+static int32_t question_walk_suffix_end(TSLexer *lexer, bool *nullable, uint32_t *questions, QuestionInput *input) {
     for (;;) {
         int32_t c = question_skip_separators(lexer);
-        if (c < 0) return false;
         if (c == '[') {
-            if (!rank_read_as_rank(lexer)) return false;
+            if (!rank_read_as_rank(lexer)) return -2;
             *nullable = false;
-        } else if (c == '?' && !*nullable) {
+        } else if (c == '?') {
+            if (input) {
+                QuestionCheckpoint start = question_input_checkpoint(input);
+                advance(lexer);
+                bool coalescing = lexer->lookahead == '?';
+                question_input_restore(input, start);
+                if (coalescing) return '?';
+            }
+            if (*nullable) return QUESTION_SUFFIX_SECOND_QUESTION;
             if (questions) (*questions)++;
             advance(lexer);
             *nullable = true;
-        } else return c != '?';
+        } else return c;
     }
 }
 
@@ -824,9 +900,14 @@ static bool question_walk_pattern_tail(TSLexer *lexer, bool nullable, bool case_
     if (nullable) {
         if (question_nullable_designation(lexer, input)) return true;
         QuestionIdentifier logical;
-        return rank_read_identifier(lexer, &logical) && logical.keyword &&
-            (!strcmp(logical.word, "and") || !strcmp(logical.word, "or")) &&
-            question_skip_separators(lexer) != ':';
+        if (!rank_read_identifier(lexer, &logical) || !logical.keyword ||
+            (strcmp(logical.word, "and") && strcmp(logical.word, "or"))) return false;
+        int32_t operand = question_skip_separators(lexer);
+        if (operand == '@' || question_pattern_only_start(operand)) return true;
+        QuestionIdentifier word;
+        if (!rank_read_identifier(lexer, &word)) return false;
+        return !word.keyword || (strcmp(word.word, "is") && strcmp(word.word, "as") &&
+            strcmp(word.word, "switch") && strcmp(word.word, "with"));
     }
     if (lexer->lookahead == '(') {
         advance(lexer);

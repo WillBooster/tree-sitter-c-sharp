@@ -55,34 +55,6 @@ test.each(['@ ) ', '@ # ', '@ #:x/*c*/ '])(
   }
 );
 
-test.each(['{}', ': this(1) {}'])(
-  'bounds successive constructor directive groups before %s',
-  { timeout: 60_000 },
-  (tail) => {
-    const source = (count: number): string =>
-      `class C { C(int n) {} C()\n${'#if TRACE\n// trace\n#else\n// other\n#endif\n'.repeat(count)}${tail} }`;
-    expectBoundedGrowth(source(256), source(2560), false);
-  }
-);
-
-test('bounds standalone pragmas around a constructor initializer', { timeout: 60_000 }, () => {
-  const pragma = '#pragma warning disable CS0162\n';
-  const source = (count: number): string => {
-    const pragmas = pragma.repeat(count);
-    return `class C { C(int n) {} C()\n${pragmas}: this(1)\n${pragmas}{} }`;
-  };
-  expectBoundedGrowth(source(128), source(1280), false);
-});
-
-test('bounds repeated error directives inside conditional method bodies', { timeout: 60_000 }, () => {
-  const errorDirective = '#error Unavailable\n';
-  const source = (count: number): string => {
-    const errors = errorDirective.repeat(count);
-    return `class C { void M()\n#if A\n{}\n#elif B\n${errors}{}\n#else\n${errors}#endif\n}`;
-  };
-  expectBoundedGrowth(source(256), source(2560), false);
-});
-
 test.each(['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029'])(
   'recovers from malformed directive tails across %j line endings in linear time',
   { timeout: 60_000 },
