@@ -947,6 +947,7 @@ module.exports = grammar({
     [$._simple_name, $._definite_cast_name],
     [$._name, $._definite_cast_name],
     [$._object_initializer_expression, $.initializer_expression],
+    [sym('preproc_if_in_empty_base'), sym('preproc_if_in_enum_member_declaration')],
     [$._object_initializer_element, $.initializer_expression],
     [$._object_initializer_element, sym('preproc_elif_in_initializer')],
     [sym('preproc_elif_in_initializer'), sym('preproc_elif_in_object_initializer')],
@@ -1489,14 +1490,7 @@ module.exports = grammar({
       ),
 
     enum_member_declaration_list: ($) =>
-      seq(
-        '{',
-        commaSep(
-          choice($.enum_member_declaration, alias(sym('preproc_if_in_enum_member_declaration'), sym('preproc_if')))
-        ),
-        optional(','),
-        '}'
-      ),
+      seq('{', conditionalList($.enum_member_declaration, 'preproc_if_in_enum_member_declaration'), '}'),
 
     enum_member_declaration: ($) =>
       seq(
@@ -4289,7 +4283,11 @@ module.exports = grammar({
       ($) => $.switch_expression_arm,
       ($) => $.switch_expression_arm
     ),
-    ...preprocIf('_in_enum_member_declaration', ($) => $.enum_member_declaration, 0, false),
+    ...conditionalListDirective(
+      '_in_enum_member_declaration',
+      ($) => $.enum_member_declaration,
+      ($) => $.enum_member_declaration
+    ),
     ...preprocIfWithContent('_in_attribute_list', ($) =>
       seq(
         repeat($._base_list_trivia),
