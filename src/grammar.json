@@ -1534,20 +1534,37 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_nonempty_attribute_list"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_base_list_trivia"
-              }
-            ]
-          }
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_nonempty_attribute_list"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_nonempty_attribute_list"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_base_list_trivia"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "FIELD",
@@ -56495,17 +56512,7 @@
     ],
     [
       "enum_member_declaration",
-      "preproc_else_in_empty_base",
       "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "enum_member_declaration",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "enum_member_declaration",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
     ],
     [
       "enum_member_declaration",

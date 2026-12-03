@@ -785,13 +785,7 @@ module.exports = grammar({
       sym('preproc_if_in_attribute_list'),
     ],
     [sym('_attribute_list'), sym('_lambda_expression_init'), sym('_typed_lambda_expression_init')],
-    [
-      sym('enum_member_declaration'),
-      sym('preproc_else_in_empty_base'),
-      sym('preproc_else_in_attribute_list_with_content'),
-    ],
     [sym('enum_member_declaration'), sym('preproc_else_in_attribute_list_with_content')],
-    [sym('enum_member_declaration'), sym('preproc_if_in_empty_base'), sym('preproc_if_in_attribute_list')],
     [sym('enum_member_declaration'), sym('preproc_if_in_attribute_list')],
     [sym('_attribute_list'), sym('preproc_else_in_attribute_list_with_content')],
     [sym('_attribute_list'), sym('preproc_if_in_attribute_list')],
@@ -1509,7 +1503,7 @@ module.exports = grammar({
 
     enum_member_declaration: ($) =>
       seq(
-        repeat(choice($._nonempty_attribute_list, $._base_list_trivia)),
+        optional(seq($._nonempty_attribute_list, repeat(choice($._nonempty_attribute_list, $._base_list_trivia)))),
         field('name', $.identifier),
         optional(seq('=', field('value', $.expression)))
       ),
