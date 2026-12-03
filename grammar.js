@@ -1953,9 +1953,9 @@ module.exports = grammar({
         // by `:` in `[target: Attr]` position. Anywhere else they're
         // identifiers. Without listing them here the LR table preferred the
         // literal-keyword interpretation, breaking `[type]`, `[field]`, etc.
-        // as collection_expression elements. Excludes `'event'` and `'return'`
-        // from the attribute_target_specifier choice — those are real C#
-        // keywords and must not be accepted as identifiers anywhere else.
+        // as collection_expression elements. The attribute targets `event` and
+        // `return` are not listed: they are reserved C# keywords, never
+        // identifiers.
         'field',
         'file',
         'from',
