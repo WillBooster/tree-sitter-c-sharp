@@ -1087,6 +1087,13 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
+// Whether `=>` follows after trivia.
+static bool arrow_follows(TSLexer *lexer) {
+    if (skip_ws_and_comments(lexer) || lexer->lookahead != '=') return false;
+    advance(lexer);
+    return lexer->lookahead == '>';
+}
+
 // Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, `static` or
 // `async`, then a parameter and `=>`, or an optional return type and a parameter list followed directly by `=>`. The
 // look stops after a bounded number of tokens.
@@ -1103,17 +1110,14 @@ static bool lambda_follows(TSLexer *lexer) {
             if (depth > 0) continue;
             if (skip_ws_and_comments(lexer)) return false;
             // A lone parameter (`x =>`) or a return type's name.
-            if (!typed && lexer->lookahead == '=') {
-                advance(lexer);
-                return lexer->lookahead == '>';
-            }
+            if (!typed && lexer->lookahead == '=') return arrow_follows(lexer);
             typed = true;
         } else if (c == '(' || c == '[' || c == '<') {
             depth++;
         } else if (c == ')' || c == ']' || c == '>') {
             if (depth-- == 0) return false;
             // A parameter list ends the header; only `=>` may follow it.
-            if (depth == 0 && c == ')') return !skip_ws_and_comments(lexer) && lexer->lookahead == '=' && (advance(lexer), lexer->lookahead == '>');
+            if (depth == 0 && c == ')') return arrow_follows(lexer);
         } else if (depth == 0 && !is_ascii_in(c, ".?*,")) {
             return false;
         }
