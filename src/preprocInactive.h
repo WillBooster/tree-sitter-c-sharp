@@ -136,9 +136,9 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
     lexer->mark_end(lexer);
 }
 
-// The lexer is after `#`. Matches the branches that are not kept: from an `#if` or `#elif` whose condition is false
-// through the next kept branch or the closing `#endif`, and from an `#elif` or `#else` after a kept branch through the
-// closing `#endif`.
+// The lexer is after `#`. Matches the source that is not kept, as one token: from an `#if` whose condition is false
+// through the directive line of the next kept branch (an `#elif` whose condition is true, or `#else`) or the closing
+// `#endif`, and from an `#elif` or `#else` that follows a kept branch through the closing `#endif`.
 static bool scan_preproc_inactive(TSLexer *lexer) {
     char name[5];
     size_t length = read_directive_name(lexer, name, sizeof name);
