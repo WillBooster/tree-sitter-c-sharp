@@ -15156,5 +15156,16 @@
     "type_declaration",
     "pattern"
   ],
-  "reserved": {}
+  "reserved": {
+    "global": [
+      {
+        "type": "STRING",
+        "value": "as"
+      },
+      {
+        "type": "STRING",
+        "value": "is"
+      }
+    ]
+  }
 }

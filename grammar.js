@@ -240,6 +240,9 @@ module.exports = grammar({
 
   word: ($) => $._identifier_token,
 
+  // `(x) is > 0` would otherwise also read as a cast of a variable named `is` compared with 0.
+  reserved: { global: () => ['as', 'is'] },
+
   rules: {
     compilation_unit: ($) => seq(optional($.shebang_directive), repeat($._top_level_item)),
 

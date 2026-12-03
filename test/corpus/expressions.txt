@@ -5787,3 +5787,32 @@ var b = mode is Mode.A ? 1 : 2;
                   (identifier))))
             (integer_literal)
             (integer_literal)))))))
+
+================================================================================
+Relational patterns on parenthesized names
+================================================================================
+
+var b = (c.Number) is > 0 && (n) is <= Limit;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (is_pattern_expression
+              (parenthesized_expression
+                (member_access_expression
+                  (identifier)
+                  (identifier)))
+              (relational_pattern
+                (integer_literal)))
+            (is_pattern_expression
+              (parenthesized_expression
+                (identifier))
+              (relational_pattern
+                (identifier)))))))))
