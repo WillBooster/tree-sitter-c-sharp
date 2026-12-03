@@ -1082,7 +1082,7 @@ static LessThanReading type_arguments_end(TSLexer *lexer) {
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
         return closes ? TYPE_ARGUMENTS : COMPARISON;
     }
-    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[>{*") ? TYPE_ARGUMENTS : COMPARISON;
+    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_ARGUMENTS : COMPARISON;
 }
 
 static void advance_identifier(TSLexer *lexer) {
@@ -1103,9 +1103,9 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
         int32_t c = lexer->lookahead;
         if (at_eof(lexer)) return COMPARISON;
         bool identifier = is_id_start(c) || c == '@';
-        // Only a tuple element name follows a type without a separator.
+        // Only a tuple element name follows a complete type (a name, `?`, or `]`) without a separator.
         if (identifier && after_identifier && parentheses == 0) return COMPARISON;
-        after_identifier = identifier;
+        after_identifier = identifier || c == '?' || c == ']';
         advance(lexer);
         if (identifier) {
             advance_identifier(lexer);
