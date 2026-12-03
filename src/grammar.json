@@ -4032,13 +4032,27 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_type_list_open"
-          },
-          "named": false,
-          "value": "<"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_type_list_open"
+              },
+              "named": false,
+              "value": "<"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_type_list_or_less_than"
+              },
+              "named": false,
+              "value": "<"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -8034,13 +8048,27 @@
                 "type": "FIELD",
                 "name": "operator",
                 "content": {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_less_than"
-                  },
-                  "named": false,
-                  "value": "<"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_less_than"
+                      },
+                      "named": false,
+                      "value": "<"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_type_list_or_less_than"
+                      },
+                      "named": false,
+                      "value": "<"
+                    }
+                  ]
                 }
               },
               {
@@ -14311,6 +14339,10 @@
     {
       "type": "SYMBOL",
       "name": "_less_than"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_type_list_or_less_than"
     }
   ],
   "inline": [

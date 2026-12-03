@@ -175,6 +175,7 @@ module.exports = grammar({
     sym('_ternary_question'),
     sym('_type_list_open'),
     sym('_less_than'),
+    sym('_type_list_or_less_than'),
   ],
 
   extras: ($) => [
@@ -748,7 +749,12 @@ module.exports = grammar({
 
     generic_name: ($) => prec.dynamic(1, seq($.identifier, $.type_argument_list)),
 
-    type_argument_list: ($) => seq(typeListOpen(), choice(repeat(','), commaSep1($.type)), '>'),
+    type_argument_list: ($) =>
+      seq(
+        choice(typeListOpen(), alias(sym('_type_list_or_less_than'), '<')),
+        choice(repeat(','), commaSep1($.type)),
+        '>'
+      ),
 
     type: ($) =>
       choice(
@@ -2214,8 +2220,12 @@ function nullableQuestion() {
   return alias(sym('_nullable_question'), '?');
 }
 
+/**
+ * A comparison `<`. Where an identifier follows the `>` that could close type arguments, the scanner leaves the choice
+ * to the parser with `_type_list_or_less_than`, which both readings accept.
+ */
 function lessThan() {
-  return alias(sym('_less_than'), '<');
+  return choice(alias(sym('_less_than'), '<'), alias(sym('_type_list_or_less_than'), '<'));
 }
 
 /**

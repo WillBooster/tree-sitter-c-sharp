@@ -40,6 +40,7 @@ enum TokenType {
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
     LESS_THAN,
+    TYPE_LIST_OR_LESS_THAN,
 };
 
 typedef enum {
@@ -1063,54 +1064,69 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     return true;
 }
 
-// Whether the token after the closing `>` of type arguments cannot continue a comparison; an identifier counts, as it
-// names a declaration.
-static bool type_arguments_end(TSLexer *lexer) {
+typedef enum {
+    COMPARISON,
+    TYPE_ARGUMENTS,
+    // An identifier follows `>`: a declaration (`out List<int> x`) or a second comparison (`F(a < b, c > d)`), which only
+    // the parse context tells apart.
+    TYPE_ARGUMENTS_OR_COMPARISON,
+} LessThanReading;
+
+// Reads the token after the closing `>` of type arguments: a token that cannot continue a comparison closes them.
+static LessThanReading type_arguments_end(TSLexer *lexer) {
     skip_ws_and_comments(lexer);
     int32_t c = lexer->lookahead;
+    if (is_id_start(c) || c == '@') return TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
         advance(lexer);
-        return lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
+        bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
+        return closes ? TYPE_ARGUMENTS : COMPARISON;
     }
-    return at_eof(lexer) || is_id_start(c) || is_ascii_in(c, "@()]}:;,.?|^&[>{*");
+    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[>{*") ? TYPE_ARGUMENTS : COMPARISON;
 }
 
-// Whether type arguments, which the lexer is in after `<`, close with `>` and are followed by a token that a comparison
+static void advance_identifier(TSLexer *lexer) {
+    while (is_id_continue(lexer->lookahead)) advance(lexer);
+}
+
+// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by a token that a comparison
 // cannot continue with, the rule by which the C# compiler reads `<` in an expression (§6.2.5). The look stops after a
 // bounded number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
-static bool type_arguments_follow(TSLexer *lexer) {
+static LessThanReading type_arguments_follow(TSLexer *lexer) {
     unsigned angles = 1;
     unsigned parentheses = 0;
     bool after_identifier = false;
     for (unsigned budget = 128; budget > 0; budget--) {
         skip_ws_and_comments(lexer);
         int32_t c = lexer->lookahead;
-        if (at_eof(lexer)) return false;
+        if (at_eof(lexer)) return COMPARISON;
         bool identifier = is_id_start(c) || c == '@';
         // Only a tuple element name follows a type without a separator.
-        if (identifier && after_identifier && parentheses == 0) return false;
+        if (identifier && after_identifier && parentheses == 0) return COMPARISON;
         after_identifier = identifier;
         advance(lexer);
         if (identifier) {
-            while (is_id_continue(lexer->lookahead)) advance(lexer);
-        } else if (c == '>') {
-            if (--angles == 0) return parentheses == 0 && type_arguments_end(lexer);
+            advance_identifier(lexer);
+            continue;
+        }
+        if (c == '>') {
+            if (--angles == 0) return parentheses == 0 ? type_arguments_end(lexer) : COMPARISON;
         } else if (c == '<') {
             angles++;
         } else if (c == '(') {
             parentheses++;
         } else if (c == ')') {
-            if (parentheses-- == 0) return false;
+            if (parentheses-- == 0) return COMPARISON;
         } else if (c == ':') {
-            if (lexer->lookahead != ':') return false;
+            if (lexer->lookahead != ':') return COMPARISON;
             advance(lexer);
         } else if (!is_ascii_in(c, ".,?*[]")) {
-            return false;
+            return COMPARISON;
         }
     }
-    return false;
+    return COMPARISON;
 }
 
 // The lexer is at `<` where type arguments or a comparison may follow. `<<`, `<=`, and `<<=` are left to the grammar.
@@ -1118,8 +1134,11 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
     if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
-    bool type_arguments = valid_symbols[TYPE_LIST_OPEN] &&
-        (!valid_symbols[LESS_THAN] || type_arguments_follow(lexer));
-    lexer->result_symbol = type_arguments ? TYPE_LIST_OPEN : LESS_THAN;
+    LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
+        : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
+                                                       : type_arguments_follow(lexer);
+    lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
+        : reading == COMPARISON                      ? LESS_THAN
+                                                     : TYPE_LIST_OR_LESS_THAN;
     return true;
 }

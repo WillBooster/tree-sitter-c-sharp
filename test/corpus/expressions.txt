@@ -5300,6 +5300,7 @@ unsafe class C {
     void M(double t, double pow_es, int a, int b, int c, int d) {
         Math.Atan(t * pow_es);
         Use(a * b + c * d);
+        Compare(a < b, c > d);
         Read(out byte count);
         Read(count: out byte named);
         Read(out var inferred);
@@ -5375,6 +5376,18 @@ unsafe class C {
                     right: (binary_expression
                       left: (identifier)
                       right: (identifier)))))))
+          (expression_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list
+                (argument
+                  (binary_expression
+                    left: (identifier)
+                    right: (identifier)))
+                (argument
+                  (binary_expression
+                    left: (identifier)
+                    right: (identifier))))))
           (expression_statement
             (invocation_expression
               function: (identifier)
