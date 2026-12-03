@@ -909,28 +909,70 @@ static bool is_word(const char *word, size_t length, const char *const *words, s
     return false;
 }
 
-// Whether a parenthesized group, which the lexer is at, is the parameter list of a local function: `{` or `=>` follows.
-// The look stops after a bounded number of characters to keep parsing linear.
-static bool parameter_list_follows(TSLexer *lexer) {
-    unsigned depth = 0;
-    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget.
+static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
+    for (unsigned angles = 0; *budget > 0; (*budget)--) {
         int32_t c = lexer->lookahead;
+        if (at_eof(lexer) || !(is_id_continue(c) || is_unicode_whitespace(c) || is_ascii_in(c, "<>,[]@"))) return false;
         advance(lexer);
-        if (c == '(') {
-            depth++;
-        } else if (c == ')' && --depth == 0) {
-            skip_ws_and_comments(lexer);
-            if (lexer->lookahead == '{') return true;
-            if (lexer->lookahead != '=') return false;
+        if (c == '<') angles++;
+        if (c == '>' && --angles == 0) return true;
+    }
+    return false;
+}
+
+// Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
+static bool local_function_body_follows(TSLexer *lexer) {
+    skip_ws_and_comments(lexer);
+    if (lexer->lookahead == '{') return true;
+    if (lexer->lookahead == '=') {
+        advance(lexer);
+        return lexer->lookahead == '>';
+    }
+    char word[6];
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    return buf_equals(word, length, "where");
+}
+
+// Advances past a character of the parameter list, skipping a whole comment or a string or character literal, so that
+// their parentheses do not count. Returns the character when it is a parenthesis, and 0 otherwise.
+static int32_t advance_parameter_character(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    advance(lexer);
+    if (c == '/' && lexer->lookahead == '/') {
+        skip_line_comment(lexer);
+    } else if (c == '/' && lexer->lookahead == '*') {
+        skip_block_comment(lexer);
+    } else if (c == '"' || c == '\'') {
+        while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != c) {
+            if (lexer->lookahead == '\\') advance(lexer);
             advance(lexer);
-            return lexer->lookahead == '>';
         }
+        advance(lexer);
+    }
+    return c == '(' || c == ')' ? c : 0;
+}
+
+// Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
+// constraint after them. The look stops after a bounded number of characters to keep parsing linear.
+static bool parameter_list_follows(TSLexer *lexer) {
+    unsigned budget = 1024;
+    if (lexer->lookahead == '<') {
+        if (!skip_type_parameters(lexer, &budget)) return false;
+        skip_ws_and_comments(lexer);
+        if (lexer->lookahead != '(') return false;
+    }
+    for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t parenthesis = advance_parameter_character(lexer);
+        if (parenthesis == '(') depth++;
+        if (parenthesis == ')' && --depth == 0) return local_function_body_follows(lexer);
     }
     return false;
 }
 
 // Whether a `?` after a type, followed by an identifier, ends the type: the identifier then names a declaration or a
 // local function, or is a keyword that continues a pattern or an expression after a type.
+// code-gauge-allow functionNcss -- Keyword lists and the declaration ends after the name share one forward scan.
 static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const char *const expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
@@ -955,6 +997,7 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
         case '{':
             return true;
         case '(':
+        case '<':
             return parameter_list_follows(lexer);
         case '=':
             advance(lexer);
@@ -1020,11 +1063,23 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     return true;
 }
 
+// Whether the token after the closing `>` of type arguments cannot continue a comparison; an identifier counts, as it
+// names a declaration.
+static bool type_arguments_end(TSLexer *lexer) {
+    skip_ws_and_comments(lexer);
+    int32_t c = lexer->lookahead;
+    if (c == '!' || c == '=') {
+        advance(lexer);
+        return lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
+    }
+    return at_eof(lexer) || is_id_start(c) || is_ascii_in(c, "@()]}:;,.?|^&[>{*");
+}
+
 // Whether type arguments, which the lexer is in after `<`, close with `>` and are followed by a token that a comparison
-// cannot continue with, the rule by which the C# compiler reads `<` in an expression (§6.2.5); an identifier after `>`
-// also counts, as it names a declaration. The look stops after a bounded number of characters to keep parsing linear.
-// code-gauge-allow functionCognitiveComplexity -- Bracket depth and the token after the closing `>` share one bounded forward scan.
-// code-gauge-allow functionNcss -- Bracket depth and the token after the closing `>` share one bounded forward scan.
+// cannot continue with, the rule by which the C# compiler reads `<` in an expression (§6.2.5). The look stops after a
+// bounded number of tokens to keep parsing linear.
+// code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
+// code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
 static bool type_arguments_follow(TSLexer *lexer) {
     unsigned angles = 1;
     unsigned parentheses = 0;
@@ -1033,41 +1088,27 @@ static bool type_arguments_follow(TSLexer *lexer) {
         skip_ws_and_comments(lexer);
         int32_t c = lexer->lookahead;
         if (at_eof(lexer)) return false;
-        if (is_id_start(c) || c == '@') {
-            // Only a tuple element name follows a type without a separator.
-            if (after_identifier && parentheses == 0) return false;
-            advance(lexer);
+        bool identifier = is_id_start(c) || c == '@';
+        // Only a tuple element name follows a type without a separator.
+        if (identifier && after_identifier && parentheses == 0) return false;
+        after_identifier = identifier;
+        advance(lexer);
+        if (identifier) {
             while (is_id_continue(lexer->lookahead)) advance(lexer);
-            after_identifier = true;
-            continue;
-        }
-        after_identifier = false;
-        if (c == '>') {
-            advance(lexer);
-            if (--angles > 0) continue;
-            if (parentheses > 0) return false;
-            skip_ws_and_comments(lexer);
-            c = lexer->lookahead;
-            if (c == '!' || c == '=') {
-                advance(lexer);
-                return lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
-            }
-            return at_eof(lexer) || is_id_start(c) || is_ascii_in(c, "@()]}:;,.?|^&[>{*");
-        }
-        if (c == '<') {
+        } else if (c == '>') {
+            if (--angles == 0) return parentheses == 0 && type_arguments_end(lexer);
+        } else if (c == '<') {
             angles++;
         } else if (c == '(') {
             parentheses++;
         } else if (c == ')') {
-            if (parentheses == 0) return false;
-            parentheses--;
+            if (parentheses-- == 0) return false;
         } else if (c == ':') {
-            advance(lexer);
             if (lexer->lookahead != ':') return false;
+            advance(lexer);
         } else if (!is_ascii_in(c, ".,?*[]")) {
             return false;
         }
-        advance(lexer);
     }
     return false;
 }
