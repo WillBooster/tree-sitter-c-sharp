@@ -6253,6 +6253,15 @@
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
+            "name": "_nameof_pattern"
+          },
+          "named": true,
+          "value": "invocation_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
             "name": "_complex_invocation_expression"
           },
           "named": true,
@@ -6275,6 +6284,36 @@
           "name": "literal"
         }
       ]
+    },
+    "_nameof_pattern": {
+      "type": "PREC_DYNAMIC",
+      "value": 2,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "function",
+            "content": {
+              "type": "ALIAS",
+              "content": {
+                "type": "STRING",
+                "value": "nameof"
+              },
+              "named": true,
+              "value": "identifier"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "arguments",
+            "content": {
+              "type": "SYMBOL",
+              "name": "argument_list"
+            }
+          }
+        ]
+      }
     },
     "_name_invocation_pattern": {
       "type": "SEQ",
@@ -6568,7 +6607,7 @@
           },
           {
             "type": "PREC_DYNAMIC",
-            "value": -1,
+            "value": 1,
             "content": {
               "type": "SEQ",
               "members": [
@@ -7006,8 +7045,22 @@
             ]
           },
           {
-            "type": "SYMBOL",
-            "name": "pattern"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "pattern"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_bitwise_constant_pattern"
+                },
+                "named": true,
+                "value": "constant_pattern"
+              }
+            ]
           }
         ]
       }
@@ -9835,8 +9888,22 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "pattern"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "pattern"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_bitwise_constant_pattern"
+              },
+              "named": true,
+              "value": "constant_pattern"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -9857,6 +9924,119 @@
         {
           "type": "SYMBOL",
           "name": "expression"
+        }
+      ]
+    },
+    "_bitwise_constant_pattern": {
+      "type": "ALIAS",
+      "content": {
+        "type": "SYMBOL",
+        "name": "_bitwise_constant_expression"
+      },
+      "named": true,
+      "value": "binary_expression"
+    },
+    "_bitwise_constant_expression": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PREC_LEFT",
+          "value": 8,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "left",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operator",
+                "content": {
+                  "type": "STRING",
+                  "value": "&"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "right",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "PREC_LEFT",
+          "value": 7,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "left",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operator",
+                "content": {
+                  "type": "STRING",
+                  "value": "^"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "right",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "PREC_LEFT",
+          "value": 6,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "left",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "operator",
+                "content": {
+                  "type": "STRING",
+                  "value": "|"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "right",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "expression"
+                }
+              }
+            ]
+          }
         }
       ]
     },
@@ -12261,6 +12441,10 @@
         },
         {
           "type": "STRING",
+          "value": "nameof"
+        },
+        {
+          "type": "STRING",
           "value": "notnull"
         },
         {
@@ -14252,6 +14436,14 @@
     [
       "pattern",
       "_nonconstant_pattern"
+    ],
+    [
+      "binary_expression",
+      "_bitwise_constant_expression"
+    ],
+    [
+      "_nameof_pattern",
+      "_reserved_identifier"
     ],
     [
       "_named_subpattern",

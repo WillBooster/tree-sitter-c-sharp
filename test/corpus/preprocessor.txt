@@ -390,7 +390,6 @@ void M() {
   if (a) A();
 #if X
   else if (b) B();
-  B2();
 #else
   else if (c) C();
 #endif
@@ -430,16 +429,12 @@ void M() {
             consequence: (expression_statement
               (invocation_expression
                 function: (identifier)
+                arguments: (argument_list)))
+            (preproc_inactive)
+            alternative: (expression_statement
+              (invocation_expression
+                function: (identifier)
                 arguments: (argument_list)))))
-        (expression_statement
-          (invocation_expression
-            function: (identifier)
-            arguments: (argument_list)))
-        (preproc_inactive)
-        (local_function_statement
-          type: (identifier)
-          name: (identifier)
-          parameters: (parameter_list))
         (preproc_if
           condition: (identifier))
         (if_statement

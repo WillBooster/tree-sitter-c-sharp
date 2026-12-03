@@ -7112,6 +7112,10 @@
     "named": false
   },
   {
+    "type": "nameof",
+    "named": false
+  },
+  {
     "type": "namespace",
     "named": false
   },

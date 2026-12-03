@@ -134,6 +134,8 @@ module.exports = grammar({
     [$.modifier, $.unsafe_expression],
     [$.slice_pattern, $.range_expression],
     [$.pattern, $._nonconstant_pattern],
+    [$.binary_expression, $._bitwise_constant_expression],
+    [$._nameof_pattern, $._reserved_identifier],
     [$._named_subpattern, $.subpattern],
     [$.positional_pattern_clause, $._untyped_positional_pattern_clause],
     [$._array_base_type, $.array_creation_expression],
@@ -1044,12 +1046,17 @@ module.exports = grammar({
         $.typeof_expression,
         $.member_access_expression,
         alias($._name_invocation_pattern, $.invocation_expression),
+        alias($._nameof_pattern, $.invocation_expression),
         alias($._complex_invocation_expression, $.invocation_expression),
         $.cast_expression,
         $.checked_expression,
         $._simple_name,
         $.literal
       ),
+
+    // `nameof(x)` is a constant, unlike other names before a parenthesized list, which deconstruct a type.
+    _nameof_pattern: ($) =>
+      prec.dynamic(2, seq(field('function', alias('nameof', $.identifier)), field('arguments', $.argument_list))),
 
     // Invocation with name - creates conflict with recursive_pattern's Name(positional_pattern_clause)
     _name_invocation_pattern: ($) => seq(field('function', $._name), field('arguments', $.argument_list)),
@@ -1116,8 +1123,9 @@ module.exports = grammar({
               $._simple_designation
             )
           ),
+          // A name with positional subpatterns deconstructs a type rather than calling a method.
           prec.dynamic(
-            -1,
+            1,
             seq(field('type', $._name), $.positional_pattern_clause, optional($.property_pattern_clause))
           ),
           prec.dynamic(1, seq($.positional_pattern_clause, $._simple_designation)),
@@ -1150,7 +1158,13 @@ module.exports = grammar({
 
     property_pattern_clause: ($) => prec(1, seq('{', commaSep($.subpattern), optional(','), '}')),
 
-    subpattern: ($) => prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), $.pattern)),
+    subpattern: ($) =>
+      prec.right(
+        seq(
+          optional(choice(seq($.expression, ':'), seq($.identifier, ':'))),
+          choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern))
+        )
+      ),
 
     relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
 
@@ -1528,7 +1542,30 @@ module.exports = grammar({
     switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
 
-    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
+    switch_expression_arm: ($) =>
+      seq(
+        choice($.pattern, alias($._bitwise_constant_pattern, $.constant_pattern)),
+        optional($.when_clause),
+        '=>',
+        $.expression
+      ),
+
+    // A delimited pattern, unlike the operand of `is`, may combine constants with bitwise operators (`A | B => ...`).
+    _bitwise_constant_pattern: ($) => alias($._bitwise_constant_expression, $.binary_expression),
+
+    _bitwise_constant_expression: ($) =>
+      choice(
+        .../** @type {[string, number][]} */ ([
+          ['&', PREC.AND],
+          ['^', PREC.XOR],
+          ['|', PREC.OR],
+        ]).map(([operator, precedence]) =>
+          prec.left(
+            precedence,
+            seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
+          )
+        )
+      ),
 
     when_clause: ($) => seq('when', $.expression),
 
@@ -1849,6 +1886,7 @@ module.exports = grammar({
         'join',
         'let',
         'method',
+        'nameof',
         'notnull',
         'on',
         'orderby',
