@@ -27,7 +27,13 @@ fn main() {
         println!("cargo:rerun-if-changed={}", scanner_path.to_str().unwrap());
     }
 
-    println!("cargo:rerun-if-changed=src/identifierCharacters.h");
+    for header in [
+        "awaitIdentifier.h",
+        "identifierCharacters.h",
+        "recordKeyword.h",
+    ] {
+        println!("cargo:rerun-if-changed=src/{header}");
+    }
 
     c_config.compile("tree-sitter-c-sharp");
 }

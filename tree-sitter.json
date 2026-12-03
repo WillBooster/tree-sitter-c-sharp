@@ -9,7 +9,9 @@
       "file-types": ["cs"],
       "injection-regex": "cs",
       "external-files": [
+        "src/awaitIdentifier.h",
         "src/identifierCharacters.h",
+        "src/recordKeyword.h",
         "src/tree_sitter/alloc.h",
         "src/tree_sitter/array.h",
         "src/tree_sitter/parser.h"

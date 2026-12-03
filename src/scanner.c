@@ -42,6 +42,11 @@ enum TokenType {
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
+    AWAIT_IDENTIFIER,
+    RECORD_KEYWORD,
+    RECORD_CONSTRUCTOR,
+    MEMBER_RECORD_MODIFIER,
+    CREATION_TYPE_START,
 };
 
 typedef enum {
@@ -280,6 +285,19 @@ static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
 static bool scan_question(TSLexer *lexer, const bool *valid_symbols);
+
+typedef enum {
+    QUESTION_NOT_STARTED,
+    QUESTION_MATCHED,
+    QUESTION_MISMATCHED,
+} QuestionScanResult;
+
+static void advance_identifier(TSLexer *lexer);
+static int32_t advance_skipping_literal(TSLexer *lexer);
+
+#include "awaitIdentifier.h"
+#include "recordKeyword.h"
+
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive);
 
@@ -315,6 +333,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
     }
+
+    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
+    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
 
     if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION]) &&
         !valid_symbols[OPT_SEMI]) {

@@ -935,3 +935,97 @@ if (a)
     (declaration_list))
   (preproc_endif)
   (preproc_endif))
+
+================================================================================
+Record as a constructor name and a declaration keyword
+================================================================================
+
+new record(1).M();
+class @record {
+  const record Default = null;
+  public record() : this(1) {}
+  public record(int n) {}
+}
+record R(int A);
+class C {
+  void M() {
+    record data = new record();
+#if DEBUG
+    record other = new();
+#endif
+  }
+}
+
+---
+
+(compilation_unit
+  (global_statement
+    (expression_statement
+      (invocation_expression
+        (member_access_expression
+          (object_creation_expression
+            (identifier)
+            (argument_list
+              (argument
+                (integer_literal))))
+          (identifier))
+        (argument_list))))
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (field_declaration
+        (modifier)
+        (variable_declaration
+          (identifier)
+          (variable_declarator
+            (identifier)
+            (null_literal))))
+      (constructor_declaration
+        (modifier)
+        (identifier)
+        (parameter_list)
+        (constructor_initializer
+          (argument_list
+            (argument
+              (integer_literal))))
+        (block))
+      (constructor_declaration
+        (modifier)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (block))))
+  (record_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (predefined_type)
+        (identifier))))
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (block
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (object_creation_expression
+                  (identifier)
+                  (argument_list)))))
+          (preproc_if
+            (identifier))
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (implicit_object_creation_expression
+                  (argument_list)))))
+          (preproc_endif))))))

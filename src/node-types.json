@@ -7281,10 +7281,6 @@
     "named": true
   },
   {
-    "type": "record",
-    "named": false
-  },
-  {
     "type": "ref",
     "named": false
   },

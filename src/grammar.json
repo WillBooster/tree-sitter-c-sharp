@@ -1186,8 +1186,53 @@
           }
         },
         {
-          "type": "STRING",
-          "value": "record"
+          "type": "SYMBOL",
+          "name": "_record_header"
+        }
+      ]
+    },
+    "_modified_member_record": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "attribute_list"
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "modifier"
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_member_record_modifier"
+          },
+          "named": true,
+          "value": "modifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_record_header"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_declaration_list_body"
+        }
+      ]
+    },
+    "_record_header": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_record_keyword"
         },
         {
           "type": "CHOICE",
@@ -2260,6 +2305,15 @@
           "name": "record_declaration"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_modified_member_record"
+          },
+          "named": true,
+          "value": "record_declaration"
+        },
+        {
           "type": "SYMBOL",
           "name": "union_declaration"
         },
@@ -2526,8 +2580,22 @@
           "type": "FIELD",
           "name": "name",
           "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "identifier"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_record_constructor"
+                },
+                "named": true,
+                "value": "identifier"
+              }
+            ]
           }
         },
         {
@@ -2649,8 +2717,26 @@
           "type": "FIELD",
           "name": "name",
           "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "identifier"
+              },
+              {
+                "type": "PREC_DYNAMIC",
+                "value": 1,
+                "content": {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_record_constructor"
+                  },
+                  "named": true,
+                  "value": "identifier"
+                }
+              }
+            ]
           }
         },
         {
@@ -10759,6 +10845,18 @@
             "value": "new"
           },
           {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_creation_type_start"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          },
+          {
             "type": "FIELD",
             "name": "type",
             "content": {
@@ -11153,6 +11251,18 @@
           {
             "type": "STRING",
             "value": "new"
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_creation_type_start"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           },
           {
             "type": "FIELD",
@@ -12533,6 +12643,10 @@
         {
           "type": "SYMBOL",
           "name": "_reserved_identifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_await_identifier"
         }
       ]
     },
@@ -12562,10 +12676,6 @@
         {
           "type": "STRING",
           "value": "ascending"
-        },
-        {
-          "type": "STRING",
-          "value": "await"
         },
         {
           "type": "STRING",
@@ -14820,6 +14930,26 @@
     {
       "type": "SYMBOL",
       "name": "_nullable_or_ternary_question"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_await_identifier"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_record_keyword"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_record_constructor"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_member_record_modifier"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_creation_type_start"
     }
   ],
   "inline": [

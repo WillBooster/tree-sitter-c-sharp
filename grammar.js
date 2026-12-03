@@ -184,6 +184,11 @@ module.exports = grammar({
     sym('_less_than'),
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
+    sym('_await_identifier'),
+    sym('_record_keyword'),
+    sym('_record_constructor'),
+    sym('_member_record_modifier'),
+    sym('_creation_type_start'),
   ],
 
   extras: ($) => [
@@ -372,11 +377,23 @@ module.exports = grammar({
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) =>
+    _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
+
+    // `partial record`, `file record`, and `required record` in a type body: the scanner reads the modifier, which also
+    // names a type (`partial record() {}` is a method of type `partial`), only before a record declaration.
+    _modified_member_record: ($) =>
       seq(
         repeat($.attribute_list),
         repeat($.modifier),
-        'record',
+        alias(sym('_member_record_modifier'), $.modifier),
+        $._record_header,
+        $._declaration_list_body
+      ),
+
+    // `record` is a contextual keyword, which the scanner reads as one only before a record declaration's name.
+    _record_header: ($) =>
+      seq(
+        sym('_record_keyword'),
         optional(choice('class', 'struct')),
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list)),
@@ -545,6 +562,7 @@ module.exports = grammar({
         $.event_declaration,
         $.event_field_declaration,
         $.record_declaration,
+        alias($._modified_member_record, $.record_declaration),
         $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
@@ -598,7 +616,7 @@ module.exports = grammar({
           repeat($.modifier),
           prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
         ),
-        field('name', $.identifier),
+        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('parameters', $.parameter_list),
         optional($.constructor_initializer)
       ),
@@ -621,7 +639,7 @@ module.exports = grammar({
         repeat($.modifier),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
-        field('name', $.identifier),
+        field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
         repeat($.type_parameter_constraints_clause)
@@ -1661,6 +1679,7 @@ module.exports = grammar({
       prec.right(
         seq(
           'new',
+          optional(sym('_creation_type_start')),
           field('type', $.type),
           choice(
             seq(field('arguments', $.argument_list), field('initializer', optional($.initializer_expression))),
@@ -1724,7 +1743,15 @@ module.exports = grammar({
       ),
 
     array_creation_expression: ($) =>
-      prec.dynamic(PREC.UNARY, seq('new', field('type', $.array_type), optional($.initializer_expression))),
+      prec.dynamic(
+        PREC.UNARY,
+        seq(
+          'new',
+          optional(sym('_creation_type_start')),
+          field('type', $.array_type),
+          optional($.initializer_expression)
+        )
+      ),
 
     anonymous_method_expression: ($) =>
       seq(
@@ -1868,7 +1895,7 @@ module.exports = grammar({
           /(\p{XID_Start}|_|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})(\p{XID_Continue}|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*/u
         )
       ),
-    identifier: ($) => choice($._identifier_token, $._reserved_identifier),
+    identifier: ($) => choice($._identifier_token, $._reserved_identifier, sym('_await_identifier')),
 
     _reserved_identifier: () =>
       choice(
@@ -1877,7 +1904,6 @@ module.exports = grammar({
         'allows',
         'async',
         'ascending',
-        'await',
         'by',
         'closed',
         'descending',
