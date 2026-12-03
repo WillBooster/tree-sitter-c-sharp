@@ -500,6 +500,14 @@ class C {
     where U : new()
   {}
 
+#if A
+  public void Shared<T>(T t)
+#else
+  internal void Shared<T>(T t)
+#endif
+    where T : class
+  { }
+
   abstract void M<T>()
 #if A
     where T : class
@@ -611,6 +619,36 @@ class C {
           (identifier)
           (type_parameter_constraint
             (constructor_constraint)))
+        body: (block))
+      (conditional_method_declaration
+        (preproc_if
+          condition: (identifier)
+          (method_signature
+            (modifier)
+            returns: (predefined_type)
+            name: (identifier)
+            type_parameters: (type_parameter_list
+              (type_parameter
+                name: (identifier)))
+            parameters: (parameter_list
+              (parameter
+                type: (identifier)
+                name: (identifier))))
+          alternative: (preproc_else
+            (method_signature
+              (modifier)
+              returns: (predefined_type)
+              name: (identifier)
+              type_parameters: (type_parameter_list
+                (type_parameter
+                  name: (identifier)))
+              parameters: (parameter_list
+                (parameter
+                  type: (identifier)
+                  name: (identifier))))))
+        (type_parameter_constraints_clause
+          (identifier)
+          (type_parameter_constraint))
         body: (block))
       (method_declaration
         (modifier)

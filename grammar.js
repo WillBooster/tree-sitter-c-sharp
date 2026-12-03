@@ -11,7 +11,7 @@
 const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
-/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_generic_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
+/** @typedef {'_collection_prefix' | '_collection_separated_prefix' | '_collection_operand' | '_attribute_list' | 'modifier' | '_preproc_expression' | '_top_level_item_no_statement' | '_namespace_body_item' | '_base_list_mixed_type' | '_base_list_mixed_suffix' | '_base_list_trivia' | '_base_list' | '_base_list_type' | '_base_list_suffix' | '_base_list_prefix' | '_base_list_separator' | '_base_list_separator_path' | '_enum_base_clause' | '_enum_base_type' | '_extension_member_declaration' | '_dangling_else_if_statement' | '_object_initializer_element' | '_modified_argument' | '_nonexpression_collection_element' | '_object_member_initializers' | 'argument' | 'attribute_list' | 'collection_element' | 'declaration' | 'enum_member_declaration' | 'expression' | 'if_statement' | 'method_signature' | 'indexer_signature' | 'statement' | 'switch_expression_arm' | 'type' | '_nonempty_attribute_list' | '_ordinary_declaration' | '_function_body' | '_constrained_function_body' | 'type_parameter_constraints_clause' | '_expression_tail' | 'constructor_initializer' | 'extern_alias_directive' | '_file_namespace_member' | '_top_level_embedded_body'} PreprocContentRule */
 
 const PREC = {
   GENERIC: 19,
@@ -1916,7 +1916,7 @@ module.exports = grammar({
     method_declaration: ($) => seq($._method_signature, $._generic_function_body),
 
     conditional_method_declaration: ($) =>
-      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._generic_function_body),
+      seq(alias(sym('preproc_if_in_method_signature'), sym('preproc_if')), $._constrained_function_body),
 
     method_signature: ($) => $._method_signature,
 
@@ -2093,12 +2093,10 @@ module.exports = grammar({
       choice(
         $._unconditional_function_body,
         field('body', alias(sym('preproc_if_in_generic_function_body'), sym('preproc_if'))),
-        seq(
-          alias(sym('preproc_if_in_constraints'), sym('preproc_if')),
-          repeat($.type_parameter_constraints_clause),
-          $._generic_function_body
-        )
+        seq(alias(sym('preproc_if_in_constraints'), sym('preproc_if')), $._constrained_function_body)
       ),
+
+    _constrained_function_body: ($) => seq(repeat($.type_parameter_constraints_clause), $._generic_function_body),
 
     _unconditional_function_body: ($) => choice(field('body', $.block), arrowBody($, 'body'), statementEnd()),
 
@@ -4164,13 +4162,7 @@ module.exports = grammar({
     ),
     ...preprocIf('_in_if_alternative', ($) => seq(optional('else'), conditionalStatements($, $.statement)), 0, false),
     ...preprocIf('_in_function_body', ($) => $._function_body, 0, false, true),
-    ...preprocIf(
-      '_in_generic_function_body',
-      ($) => seq(repeat($.type_parameter_constraints_clause), $._generic_function_body),
-      0,
-      false,
-      true
-    ),
+    ...preprocIf('_in_generic_function_body', ($) => $._constrained_function_body, 0, false, true),
     ...preprocIf('_in_constraints', ($) => repeat1($.type_parameter_constraints_clause), 0, false, true),
     ...preprocIf(
       '_in_constructor_initializer',
