@@ -1087,6 +1087,30 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead)) advance(lexer);
 }
 
+// Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, modifiers, an
+// optional return type, and parameters, then `=>`. The look stops after a bounded number of tokens.
+// code-gauge-allow functionCognitiveComplexity -- Attribute, type, and parameter groups share one bounded forward scan.
+static bool lambda_follows(TSLexer *lexer) {
+    unsigned depth = 0;
+    for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
+        if (skip_ws_and_comments(lexer)) return false;
+        bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
+        int32_t c = advance_skipping_literal(lexer);
+        if (identifier) {
+            advance_identifier(lexer);
+        } else if (c == '(' || c == '[') {
+            depth++;
+        } else if (c == ')' || c == ']') {
+            if (depth-- == 0) return false;
+        } else if (depth == 0 && c == '=') {
+            return lexer->lookahead == '>';
+        } else if (depth == 0 && !is_ascii_in(c, ".<>,?*:")) {
+            return false;
+        }
+    }
+    return false;
+}
+
 // Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
 // than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
 // ends. The look stops after a bounded number of tokens to keep parsing linear.
@@ -1108,8 +1132,11 @@ static bool spaced_index_follows(TSLexer *lexer) {
             depth++;
         } else if (c == ')' || c == ']' || c == '}') {
             if (depth-- == 0) return true;
-            // Attributes before a lambda's parameters start a ternary arm (`c ? [A] () => x : y`).
-            if (depth == 0 && c == ']' && !skip_ws_and_comments(lexer) && lexer->lookahead == '(') return false;
+            if (depth > 0 || c != ']' || skip_ws_and_comments(lexer)) continue;
+            // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
+            if (lexer->lookahead == '(' || lexer->lookahead == '[' || is_id_start(lexer->lookahead)) {
+                return !lambda_follows(lexer);
+            }
         } else if (depth == 0 && (c == ';' || c == ',')) {
             return true;
         } else if (depth == 0 && c == ':') {
