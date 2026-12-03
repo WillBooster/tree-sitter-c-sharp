@@ -7748,6 +7748,49 @@
           }
         },
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "preproc_if_in_method_modifiers"
+                  },
+                  "named": true,
+                  "value": "preproc_if"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "modifier"
+                      },
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_method_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "FIELD",
           "name": "returns",
           "content": {
@@ -28382,6 +28425,370 @@
         ]
       }
     },
+    "preproc_if_in_method_modifiers": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*if"
+            },
+            "named": false,
+            "value": "#if"
+          },
+          {
+            "type": "FIELD",
+            "name": "condition",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_preproc_expression"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_directive_newline"
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "modifier"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_method_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            },
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "preproc_if_in_method_modifiers"
+                              },
+                              "named": true,
+                              "value": "preproc_if"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "FIELD",
+            "name": "alternative",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_else_in_method_modifiers"
+                      },
+                      "named": true,
+                      "value": "preproc_else"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_elif_in_method_modifiers"
+                      },
+                      "named": true,
+                      "value": "preproc_elif"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*endif"
+            },
+            "named": false,
+            "value": "#endif"
+          }
+        ]
+      }
+    },
+    "preproc_else_in_method_modifiers": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*else"
+            },
+            "named": false,
+            "value": "#else"
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "modifier"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_method_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            },
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "preproc_if_in_method_modifiers"
+                              },
+                              "named": true,
+                              "value": "preproc_if"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "preproc_elif_in_method_modifiers": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "#[ \t]*elif"
+            },
+            "named": false,
+            "value": "#elif"
+          },
+          {
+            "type": "FIELD",
+            "name": "condition",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_preproc_expression"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_directive_newline"
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_base_list_trivia"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_attribute_list"
+                }
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "modifier"
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "preproc_if_in_method_modifiers"
+                        },
+                        "named": true,
+                        "value": "preproc_if"
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "CHOICE",
+                          "members": [
+                            {
+                              "type": "SYMBOL",
+                              "name": "modifier"
+                            },
+                            {
+                              "type": "ALIAS",
+                              "content": {
+                                "type": "SYMBOL",
+                                "name": "preproc_if_in_method_modifiers"
+                              },
+                              "named": true,
+                              "value": "preproc_if"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "FIELD",
+            "name": "alternative",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_else_in_method_modifiers"
+                      },
+                      "named": true,
+                      "value": "preproc_else"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "preproc_elif_in_method_modifiers"
+                      },
+                      "named": true,
+                      "value": "preproc_elif"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     "preproc_if_in_method_signature": {
       "type": "PREC",
       "value": 0,
@@ -46376,22 +46783,6 @@
       "accessor_declaration"
     ],
     [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_else_in_empty_base",
-      "preproc_else_with_content",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
       "extension_body",
       "conditional_indexer_declaration",
       "_indexer_signature"
@@ -46401,14 +46792,6 @@
       "accessor_declaration",
       "preproc_else_in_empty_base",
       "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
     ],
     [
       "_accessor_list_item",
@@ -46442,6 +46825,229 @@
       "_lambda_expression_init",
       "_typed_lambda_expression_init",
       "_collection_prefix"
+    ],
+    [
+      "operator_declaration",
+      "_method_signature",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers"
+    ],
+    [
+      "operator_declaration",
+      "_method_signature",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_elif_in_indexer_modifiers_with_content",
+      "preproc_elif_in_method_modifiers"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers",
+      "preproc_else_in_empty_base",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "operator_declaration",
+      "_method_signature",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_modifiers"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_elif_in_indexer_modifiers_with_content",
+      "preproc_elif_in_method_modifiers",
+      "preproc_elif_in_empty_base",
+      "preproc_elif_in_attribute_list_with_content"
+    ],
+    [
+      "preproc_elif_in_indexer_modifiers_with_content",
+      "preproc_elif_in_method_modifiers"
+    ],
+    [
+      "_attribute_list",
+      "preproc_elif_in_attribute_list_with_content"
+    ],
+    [
+      "_attribute_list",
+      "preproc_elif_in_indexer_modifiers_with_content",
+      "preproc_elif_in_attribute_list_with_content"
+    ],
+    [
+      "_attribute_list",
+      "preproc_elif_in_indexer_modifiers_with_content"
+    ],
+    [
+      "_class_declaration_initializer",
+      "_struct_declaration_initializer",
+      "_enum_declaration_initializer",
+      "_interface_declaration_initializer",
+      "_delegate_declaration_initializer",
+      "_record_declaration_initializer",
+      "union_declaration",
+      "operator_declaration",
+      "conversion_operator_declaration",
+      "field_declaration",
+      "_constructor_declaration_initializer",
+      "_method_signature",
+      "event_declaration",
+      "event_field_declaration",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_elif_in_indexer_modifiers_with_content",
+      "preproc_elif_in_method_modifiers"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers",
+      "preproc_else_in_empty_base",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_empty_base",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers",
+      "preproc_else_in_empty_base",
+      "preproc_else_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_method_modifiers",
+      "preproc_else_in_empty_base",
+      "preproc_else_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers",
+      "preproc_else_in_empty_base",
+      "preproc_else_with_content",
+      "preproc_else_in_attribute_list_with_content"
+    ],
+    [
+      "_class_declaration_initializer",
+      "_struct_declaration_initializer",
+      "_enum_declaration_initializer",
+      "_interface_declaration_initializer",
+      "_delegate_declaration_initializer",
+      "_record_declaration_initializer",
+      "union_declaration",
+      "operator_declaration",
+      "conversion_operator_declaration",
+      "field_declaration",
+      "_constructor_declaration_initializer",
+      "_method_signature",
+      "event_declaration",
+      "event_field_declaration",
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "property_declaration",
+      "preproc_else_in_indexer_modifiers_with_content",
+      "preproc_else_in_method_modifiers"
+    ],
+    [
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
+    ],
+    [
+      "conditional_indexer_declaration",
+      "_indexer_signature",
+      "preproc_if_in_indexer_modifiers",
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers",
+      "preproc_if_in_method_signature",
+      "preproc_if_in_empty_base",
+      "preproc_if",
+      "preproc_if_in_attribute_list"
     ],
     [
       "preproc_elif_in_collection",
@@ -46813,23 +47419,6 @@
       "preproc_if_in_attribute_list"
     ],
     [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if",
-      "preproc_if_in_attribute_list"
-    ],
-    [
       "_attribute_list",
       "preproc_else_in_indexer_modifiers_with_content"
     ],
@@ -46837,28 +47426,6 @@
       "_attribute_list",
       "preproc_else_in_indexer_modifiers_with_content",
       "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_else_in_indexer_modifiers_with_content",
-      "preproc_else_in_empty_base",
-      "preproc_else_with_content",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "preproc_else_in_indexer_modifiers_with_content",
-      "preproc_else_in_empty_base",
-      "preproc_else_with_content",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if",
-      "preproc_if_in_attribute_list"
     ],
     [
       "preproc_if_in_indexer_modifiers",
@@ -46896,28 +47463,6 @@
       "preproc_else_in_empty_base"
     ],
     [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_indexer_signature",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_method_signature",
-      "preproc_if_in_empty_base",
-      "preproc_if_in_attribute_list"
-    ],
-    [
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "preproc_else_in_indexer_modifiers_with_content",
-      "preproc_else_in_empty_base",
-      "preproc_else_in_attribute_list_with_content"
-    ],
-    [
       "_selected_collection_value"
     ],
     [
@@ -46950,66 +47495,9 @@
       "preproc_if_in_separated_collection"
     ],
     [
-      "_class_declaration_initializer",
-      "_struct_declaration_initializer",
-      "_enum_declaration_initializer",
-      "_interface_declaration_initializer",
-      "_delegate_declaration_initializer",
-      "_record_declaration_initializer",
-      "union_declaration",
-      "operator_declaration",
-      "conversion_operator_declaration",
-      "field_declaration",
-      "_constructor_declaration_initializer",
-      "_method_signature",
-      "event_declaration",
-      "event_field_declaration",
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "property_declaration",
-      "preproc_else_in_indexer_modifiers_with_content"
-    ],
-    [
-      "_class_declaration_initializer",
-      "_struct_declaration_initializer",
-      "_enum_declaration_initializer",
-      "_interface_declaration_initializer",
-      "_delegate_declaration_initializer",
-      "_record_declaration_initializer",
-      "union_declaration",
-      "operator_declaration",
-      "conversion_operator_declaration",
-      "field_declaration",
-      "_constructor_declaration_initializer",
-      "_method_signature",
-      "event_declaration",
-      "event_field_declaration",
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "property_declaration",
-      "preproc_elif_in_indexer_modifiers_with_content"
-    ],
-    [
       "conditional_indexer_declaration",
       "_indexer_signature",
       "preproc_elif_in_indexer_modifiers_with_content"
-    ],
-    [
-      "operator_declaration",
-      "_method_signature",
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "property_declaration",
-      "preproc_elif_in_indexer_modifiers_with_content"
-    ],
-    [
-      "operator_declaration",
-      "_method_signature",
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "property_declaration",
-      "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_indexer_signature"
     ],
     [
       "_selected_collection_separator"
@@ -47651,14 +48139,6 @@
       "destructor_declaration"
     ],
     [
-      "operator_declaration",
-      "_method_signature",
-      "conditional_indexer_declaration",
-      "_indexer_signature",
-      "property_declaration",
-      "preproc_else_in_indexer_modifiers_with_content"
-    ],
-    [
       "_indexer_signature",
       "preproc_if_in_indexer_modifiers",
       "preproc_if_in_indexer_signature"
@@ -47699,7 +48179,8 @@
       "_indexer_signature",
       "property_declaration",
       "preproc_if_in_indexer_modifiers",
-      "preproc_if_in_indexer_signature"
+      "preproc_if_in_indexer_signature",
+      "preproc_if_in_method_modifiers"
     ],
     [
       "conditional_indexer_declaration",

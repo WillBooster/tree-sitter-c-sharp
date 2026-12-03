@@ -1228,3 +1228,54 @@ void M() {}
         name: (identifier)
         parameters: (parameter_list)
         body: (block)))))
+
+================================================================================
+Nested conditional modifiers before a shared method header
+================================================================================
+
+class C {
+#if API
+    [System.Obsolete]
+    public
+#if THREAD_SAFE
+    static
+#if TRACE
+#endif
+#endif
+#else
+    private
+#endif
+#if TRACE
+#endif
+    async void Count() {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (preproc_if
+          condition: (identifier)
+          (attribute_list
+            (attribute
+              name: (qualified_name
+                qualifier: (identifier)
+                name: (identifier))))
+          (modifier)
+          (preproc_if
+            condition: (identifier)
+            (modifier)
+            (preproc_if
+              condition: (identifier)))
+          alternative: (preproc_else
+            (modifier)))
+        (preproc_if
+          condition: (identifier))
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list)
+        body: (block)))))
