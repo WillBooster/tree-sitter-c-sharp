@@ -964,6 +964,24 @@ static bool lambda_follows(TSLexer *lexer) {
     return false;
 }
 
+typedef enum {
+    BRACKET_INDEX,
+    BRACKET_ARM,
+    BRACKET_UNDECIDED,
+} BracketFollower;
+
+// Reads what follows the closing `]` of the bracket after a spaced `?`, which the lexer is after.
+static BracketFollower read_bracket_follower(TSLexer *lexer) {
+    if (skip_ws_and_comments(lexer)) return BRACKET_UNDECIDED;
+    // A collection expression has no members, so a member access after the bracket indexes (`calls ? [i].Name`).
+    if (lexer->lookahead == '.') return BRACKET_INDEX;
+    // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
+    if (lexer->lookahead == '(' || lexer->lookahead == '[' || is_id_start(lexer->lookahead)) {
+        return lambda_follows(lexer) ? BRACKET_ARM : BRACKET_INDEX;
+    }
+    return BRACKET_UNDECIDED;
+}
+
 // Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
 // than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
 // ends, except at the top of an interpolation hole, where that `:` starts the format. The look stops after a bounded
@@ -986,11 +1004,9 @@ static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation) {
             depth++;
         } else if (c == ')' || c == ']' || c == '}') {
             if (depth-- == 0) return true;
-            if (depth > 0 || c != ']' || skip_ws_and_comments(lexer)) continue;
-            // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
-            if (lexer->lookahead == '(' || lexer->lookahead == '[' || is_id_start(lexer->lookahead)) {
-                return !lambda_follows(lexer);
-            }
+            if (depth > 0 || c != ']') continue;
+            BracketFollower follower = read_bracket_follower(lexer);
+            if (follower != BRACKET_UNDECIDED) return follower == BRACKET_INDEX;
         } else if (depth == 0 && (c == ';' || c == ',')) {
             return true;
         } else if (depth == 0 && c == ':') {
