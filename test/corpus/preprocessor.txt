@@ -53,13 +53,21 @@ If conditions
 --------------------------------------------------------------------------------
 
 (compilation_unit
-  (preproc_inactive)
+  (preproc_if
+    condition: (unary_expression
+      argument: (identifier)))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (identifier)
       right: (boolean_literal)))
   (preproc_endif)
-  (preproc_inactive)
+  (preproc_if
+    condition: (binary_expression
+      left: (unary_expression
+        argument: (identifier))
+      right: (boolean_literal)))
+  (preproc_endif)
   (preproc_if
     condition: (binary_expression
       left: (binary_expression
@@ -1475,3 +1483,30 @@ record R(int A);
       (parameter
         type: (predefined_type)
         name: (identifier)))))
+
+================================================================================
+Negated framework guards around a whole file
+================================================================================
+
+#if !NETFRAMEWORK
+public class OSPlatformConverter { public int M() => 1; }
+#endif
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    (unary_expression
+      (identifier)))
+  (class_declaration
+    (modifier)
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (modifier)
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (arrow_expression_clause
+          (integer_literal)))))
+  (preproc_endif))
