@@ -1088,6 +1088,14 @@ class @record {
   public record(int n) {}
 }
 record R(int A);
+class C {
+  void M() {
+    record data = new record();
+#if DEBUG
+    record other = new();
+#endif
+  }
+}
 
 ---
 
@@ -1135,7 +1143,32 @@ record R(int A);
     (parameter_list
       (parameter
         (predefined_type)
-        (identifier)))))
+        (identifier))))
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (block
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (object_creation_expression
+                  (identifier)
+                  (argument_list)))))
+          (preproc_if
+            (identifier)
+            (local_declaration_statement
+              (variable_declaration
+                (identifier)
+                (variable_declarator
+                  (identifier)
+                  (implicit_object_creation_expression
+                    (argument_list)))))))))))
 
 ================================================================================
 Record declaration in a nested conditional top-level statement body
