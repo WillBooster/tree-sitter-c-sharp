@@ -715,3 +715,45 @@ switch (y) {
                 (constant_pattern
                   (identifier)))))
           (break_statement))))))
+
+================================================================================
+Spaced conditional indexes before interpolation formats
+================================================================================
+
+var s = $"{xs? [0]:N0} {(c ? [1] : [2])}";
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (interpolated_string_expression
+            (interpolation_start)
+            (interpolation
+              (interpolation_brace)
+              (conditional_access_expression
+                (identifier)
+                (element_binding_expression
+                  (argument
+                    (integer_literal))))
+              (interpolation_format_clause)
+              (interpolation_brace))
+            (string_content)
+            (interpolation
+              (interpolation_brace)
+              (parenthesized_expression
+                (conditional_expression
+                  (identifier)
+                  (collection_expression
+                    (collection_element
+                      (expression_element
+                        (integer_literal))))
+                  (collection_expression
+                    (collection_element
+                      (expression_element
+                        (integer_literal))))))
+              (interpolation_brace))))))))

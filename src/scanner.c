@@ -988,10 +988,11 @@ static bool lambda_follows(TSLexer *lexer) {
 
 // Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
 // than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
-// ends. The look stops after a bounded number of tokens to keep parsing linear.
+// ends, except at the top of an interpolation hole, where that `:` starts the format. The look stops after a bounded
+// number of tokens to keep parsing linear.
 // code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
-static bool spaced_index_follows(TSLexer *lexer) {
+static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation) {
     advance(lexer);
     if (skip_ws_and_comments(lexer) || lexer->lookahead == ']' || lexer->lookahead == ',') return false;
     unsigned depth = 1;
@@ -1015,7 +1016,8 @@ static bool spaced_index_follows(TSLexer *lexer) {
         } else if (depth == 0 && (c == ';' || c == ',')) {
             return true;
         } else if (depth == 0 && c == ':') {
-            if (lexer->lookahead != ':') return false;
+            // A ternary cannot sit unparenthesized at the top of an interpolation hole, so a colon there starts the format.
+            if (lexer->lookahead != ':') return in_interpolation;
             advance(lexer);
         }
     }
@@ -1064,7 +1066,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
             access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
         } else if (c == '[') {
             nullable = valid_symbols[CREATION_NULLABLE_QUESTION];
-            access = !nullable && spaced_index_follows(lexer);
+            access = !nullable && spaced_index_follows(lexer, valid_symbols[INTERPOLATION_CLOSE_BRACE]);
         } else if (c == '(') {
             // A parameter list with a body after it is a lambda, which follows both a nullable return type
             // (`T? () => x`) and a ternary `?` (`c ? () => x : y`).
