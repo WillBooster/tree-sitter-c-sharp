@@ -1011,6 +1011,16 @@ static bool empty_rank_follows(TSLexer *lexer) {
     return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
 }
 
+// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
+// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+static bool skip_trivia_and_directives(TSLexer *lexer) {
+    while (!skip_ws_and_comments(lexer)) {
+        if (lexer->lookahead != '#') return false;
+        advance_to_line_end(lexer);
+    }
+    return true;
+}
+
 // The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
 // Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
 // follows other than as an array rank specifier (`T?[]`, `T?[,]`); a `[` after trivia, which usually starts the
@@ -1033,7 +1043,7 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
         // In an array creation, a rank continues the element type: `new byte[]?[n]`.
         nullable = valid_symbols[CREATION_NULLABLE_QUESTION] || empty_rank_follows(lexer);
         access = !nullable;
-    } else if (skip_ws_and_comments(lexer)) {
+    } else if (skip_trivia_and_directives(lexer)) {
         // A division cannot start an operand.
         nullable = true;
     } else {
@@ -1092,16 +1102,6 @@ typedef enum {
     // the parse context tells apart.
     TYPE_ARGUMENTS_OR_COMPARISON,
 } LessThanReading;
-
-// Like `skip_ws_and_comments`, also skipping directive lines, with which source generators such as Razor map each type
-// argument (`#line`, `#nullable`).
-static bool skip_trivia_and_directives(TSLexer *lexer) {
-    while (!skip_ws_and_comments(lexer)) {
-        if (lexer->lookahead != '#') return false;
-        advance_to_line_end(lexer);
-    }
-    return true;
-}
 
 // Reads the token after the closing `>` of type arguments: a token that cannot continue a comparison closes them.
 static LessThanReading type_arguments_end(TSLexer *lexer) {
