@@ -31,9 +31,9 @@ Known gaps:
 
 ## Syntax trees
 
-Every `is` test uses `is_pattern_expression`. A type that is not a plain name (`x is int`, `x is T?`) is a
-`type_pattern`, while a plain name (`x is T`, `x is List<int>`) is a `constant_pattern`, since a name alone cannot tell a
-type from a constant.
+Every `is` test uses `is_pattern_expression`. A name that could also be a constant, whether simple, generic, or dotted
+(`x is T`, `x is List<int>`, `x is System.String`), is a `constant_pattern`; other types (`x is int`, `x is T?`,
+`x is T[]`, `x is global::T`) are a `type_pattern`.
 A `conditional_access_expression` holds its receiver and the member or element binding after `?`; a member access,
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.

@@ -306,6 +306,23 @@ test('uses grammar identifier characters while proving nullable ownership', () =
         }
       }
     }
+    for (const name of ['a\u0301', 'a\u203F', 'Ā', '變量', '𐐀', '終了日']) {
+      for (const following of [' = null;', '; int other;']) {
+        const source = `class C { void M() { DateTime? ${name}${following} } }`;
+        const tree = parser.parse(source)!;
+        try {
+          expect(tree.rootNode.hasError, source).toBe(false);
+          const declaration = tree.rootNode.descendantsOfType('variable_declaration')[0];
+          expect(declaration?.childForFieldName('type')?.type, source).toBe('nullable_type');
+          expect(
+            declaration?.descendantsOfType('variable_declarator')[0]?.childForFieldName('name')?.text,
+            source
+          ).toBe(name);
+        } finally {
+          tree.delete();
+        }
+      }
+    }
   } finally {
     parser.delete();
   }
