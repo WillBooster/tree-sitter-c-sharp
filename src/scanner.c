@@ -1067,7 +1067,8 @@ static bool identifier_follows_type(TSLexer *lexer, bool verbatim) {
     if (!starts && !follows) return name_ends_type(lexer);
     if (!is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return follows;
     // An operand, a pattern, or a list may follow the keyword; another token makes the word a name.
-    if (is_id_start(lexer->lookahead) || is_ascii_in(lexer->lookahead, "@([{-!")) return follows;
+    int32_t c = lexer->lookahead;
+    if (is_id_start(c) || (c >= '0' && c <= '9') || is_ascii_in(c, "@([{-!\"'$<>")) return follows;
     return declaration_end_follows(lexer);
 }
 
