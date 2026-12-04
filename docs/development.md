@@ -7,7 +7,7 @@ Keep the Web runtime in `package.json` at the same version; `test/unit/runtimeVe
 The first CLI invocation downloads a matching release binary or builds it with Cargo; the source build needs the CMake pinned in `mise.toml`.
 
 After changing the runtime version, grammar, scanner, `tree-sitter.json`, a corpus case, or a tracked example, run `bun run build/ci` and commit the generated `src/` files.
-Stage added or removed examples with `git add -A examples` before generation: `script/generate` trains only on the Git-tracked example list.
+Stage added or removed examples with `git add -A examples` before generation: `script/generate` trains only on the Git-tracked `examples/*.cs` files.
 See `script/generate` for profile inputs and temporary output paths.
 
 ## Refresh example results
@@ -15,7 +15,7 @@ See `script/generate` for profile inputs and temporary output paths.
 Run `script/parse-examples` after changing the grammar, examples, or clone pins, and review changes to `script/known-failures.txt` before committing.
 The script's cloned checkouts are disposable; keep local work elsewhere.
 
-The tracked `examples/JsonWriter.cs` and `examples/JsonSerializerInternalWriter.cs` are verbatim MIT-licensed snapshots from Newtonsoft.Json commit `52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa`, under `Src/Newtonsoft.Json/` and its `Serialization/` directory respectively.
+[`examples/README.md`](../examples/README.md) records the origin and license of each tracked example; keep it current when adding or refreshing one.
 Refresh these training inputs independently of the clone pins in `script/parse-examples` so changing a test checkout does not change profile training.
 
 ## Browser and Workers checks
