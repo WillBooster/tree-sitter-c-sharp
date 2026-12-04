@@ -50,10 +50,10 @@ new major versions.
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/26.3.0), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/27.0.0), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
 The parser uses WillBooster ABI `0x5742000e`, which upstream Tree-sitter runtimes and pre-`23.1.0` WillBooster runtimes reject.
-Require `@willbooster/web-tree-sitter` 26.3.0 or later in the `26.x` series, the full-parse runtime this package is tested with.
+Require `@willbooster/web-tree-sitter` 26.3.0 through 27.x, the full-parse runtime this package is tested with.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
@@ -101,13 +101,13 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/26.3.0), the full-parse runtime this package is tested and
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/27.0.0), the full-parse runtime this package is tested and
 fuzzed with.
 ABI `0x5742000e` rejects upstream's `tree-sitter` crate and pre-`23.1.0` WillBooster runtimes.
-Require `willbooster-tree-sitter` 26.3.0 or later in the `26.x` series:
+Require `willbooster-tree-sitter` 26.3.0 through 27.x:
 
 ```sh
-cargo add willbooster-tree-sitter@26.3.0 --rename tree-sitter
+cargo add willbooster-tree-sitter@27.0.0 --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
