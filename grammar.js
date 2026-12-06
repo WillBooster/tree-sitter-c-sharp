@@ -2041,19 +2041,9 @@ module.exports = grammar({
 
     preproc_endif: () => seq(preprocessor('endif'), directiveEnd()),
 
-    preproc_region: ($) =>
-      seq(
-        preprocessor('region'),
-        optional(field('content', choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)))),
-        directiveEnd()
-      ),
+    preproc_region: () => regionDirective('region'),
 
-    preproc_endregion: ($) =>
-      seq(
-        preprocessor('endregion'),
-        optional(field('content', choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)))),
-        directiveEnd()
-      ),
+    preproc_endregion: () => regionDirective('endregion'),
 
     preproc_line: ($) =>
       seq(
@@ -2115,33 +2105,13 @@ module.exports = grammar({
         directiveEnd()
       ),
 
-    preproc_error: ($) =>
-      seq(
-        preprocessor('error'),
-        choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)),
-        directiveEnd()
-      ),
+    preproc_error: () => argumentDirective('error'),
 
-    preproc_warning: ($) =>
-      seq(
-        preprocessor('warning'),
-        choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)),
-        directiveEnd()
-      ),
+    preproc_warning: () => argumentDirective('warning'),
 
-    preproc_define: ($) =>
-      seq(
-        preprocessor('define'),
-        choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)),
-        directiveEnd()
-      ),
+    preproc_define: () => argumentDirective('define'),
 
-    preproc_undef: ($) =>
-      seq(
-        preprocessor('undef'),
-        choice($.preproc_arg, alias($._file_directive_argument, $.preproc_arg)),
-        directiveEnd()
-      ),
+    preproc_undef: () => argumentDirective('undef'),
 
     file_directive: ($) =>
       seq(
@@ -2197,6 +2167,20 @@ module.exports = grammar({
     comment: () => token(choice(seq('//', /[^\r\n\u0085\u2028\u2029]*/), seq('/*', /[^*]*\*+([^/*][^*]*\*+)*/, '/'))),
   },
 });
+
+/** @param {string} command */
+function regionDirective(command) {
+  return seq(preprocessor(command), optional(field('content', directiveArgument())), directiveEnd());
+}
+
+/** @param {string} command */
+function argumentDirective(command) {
+  return seq(preprocessor(command), directiveArgument(), directiveEnd());
+}
+
+function directiveArgument() {
+  return choice(sym('preproc_arg'), alias(sym('_file_directive_argument'), sym('preproc_arg')));
+}
 
 /**
  * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_file_directive_spacing' | 'file_directive_name' | 'file_directive_value'>} $
