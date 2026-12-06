@@ -11095,10 +11095,6 @@
                 {
                   "type": "SYMBOL",
                   "name": "predefined_type"
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_name"
                 }
               ]
             }
@@ -14981,10 +14977,6 @@
     [
       "type",
       "_pointer_base_type"
-    ],
-    [
-      "qualified_name",
-      "member_access_expression"
     ],
     [
       "qualified_name",
