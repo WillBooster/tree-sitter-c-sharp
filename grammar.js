@@ -84,7 +84,6 @@ module.exports = grammar({
     [$.type, $.array_creation_expression],
     [$.type, $._pointer_base_type],
 
-    [$.qualified_name, $.member_access_expression],
     [$.qualified_name, $.explicit_interface_specifier],
 
     [$._array_base_type, $.stackalloc_expression],
@@ -1689,7 +1688,7 @@ module.exports = grammar({
       prec(
         PREC.DOT,
         seq(
-          field('expression', choice(memberAccessReceiver($), $.predefined_type, $._name)),
+          field('expression', choice(memberAccessReceiver($), $.predefined_type)),
           choice('.', '->'),
           field('name', $._simple_name)
         )

@@ -4010,10 +4010,6 @@
             "named": true
           },
           {
-            "type": "qualified_name",
-            "named": true
-          },
-          {
             "type": "reftype_expression",
             "named": true
           },
