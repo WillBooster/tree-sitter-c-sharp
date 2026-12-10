@@ -1,3 +1,5 @@
+mod native_pgo;
+
 fn main() {
     let src_dir = std::path::Path::new("src");
 
@@ -18,13 +20,13 @@ fn main() {
     }
 
     let parser_path = src_dir.join("parser.c");
-    c_config.file(&parser_path);
     println!("cargo:rerun-if-changed={}", parser_path.to_str().unwrap());
+    let mut sources = vec![parser_path];
 
     let scanner_path = src_dir.join("scanner.c");
     if scanner_path.exists() {
-        c_config.file(&scanner_path);
         println!("cargo:rerun-if-changed={}", scanner_path.to_str().unwrap());
+        sources.push(scanner_path);
     }
 
     for header in [
@@ -37,5 +39,9 @@ fn main() {
         println!("cargo:rerun-if-changed=src/{header}");
     }
 
+    let profile = std::path::Path::new("bindings/rust/native-pgo-c_sharp.proftext");
+    if !native_pgo::add_objects(&mut c_config, &sources, "s", profile) {
+        c_config.files(&sources);
+    }
     c_config.compile("tree-sitter-c-sharp");
 }
