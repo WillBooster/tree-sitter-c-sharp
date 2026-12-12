@@ -51,6 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.enum_header],
     [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
     [$._declaration_prefix, $._local_function_declaration],
     [
@@ -372,7 +373,8 @@ module.exports = grammar({
         choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
-    _enum_declaration_initializer: ($) => seq(optional($._declaration_prefix), 'enum', optional($.enum_header)),
+    _enum_declaration_initializer: ($) =>
+      repeat1(seq(optional($._declaration_prefix), 'enum', optional($.enum_header))),
 
     // A later identifier can name another enum or complete an earlier colon, depending on which branches are active.
     enum_header: ($) => repeat1(choice($.identifier, $.predefined_type, ':', '.', '::')),
