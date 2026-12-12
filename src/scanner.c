@@ -968,6 +968,7 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, bool adjacent);
+static bool index_continues(TSLexer *lexer);
 
 static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
@@ -996,9 +997,25 @@ static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, boo
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     // A colon at the top of an interpolation starts its format clause.
     bool ambiguous = !adjacent && !valid_symbols[INTERPOLATION_CLOSE_BRACE] &&
-        valid_symbols[TERNARY_QUESTION] && valid_symbols[BRACKET_QUESTION];
+        valid_symbols[TERNARY_QUESTION] && valid_symbols[BRACKET_QUESTION] && !index_continues(lexer);
     lexer->result_symbol = ambiguous ? BRACKET_QUESTION : CONDITIONAL_ACCESS_QUESTION;
     return true;
+}
+
+// Reducing every pending right-associative operator at each spaced index makes a coalescing chain quadratic.
+// Only commit to access at an unambiguous continuation. The parser handles interpolations and long brackets.
+static bool index_continues(TSLexer *lexer) {
+    unsigned depth = 1;
+    for (unsigned budget = 128; budget && depth; budget--) {
+        skip_trivia_and_directives(lexer);
+        if (at_eof(lexer) || lexer->lookahead == '$') return false;
+        int32_t c = advance_skipping_literal(lexer);
+        depth += (c == '[') - (c == ']');
+        if (is_id_continue(c)) advance_identifier(lexer);
+    }
+    if (depth || skip_trivia_and_directives(lexer)) return false;
+    if (lexer->lookahead == '(') return !parameter_list_follows(lexer);
+    return is_ascii_in(lexer->lookahead, ".?;),]}");
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer) {

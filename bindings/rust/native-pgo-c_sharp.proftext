@@ -241,6 +241,25 @@ scanner.c:identifier_follows_type
 0
 0
 
+scanner.c:index_continues
+# Func Hash:
+8254208938209369705
+# Num Counters:
+12
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
 scanner.c:is_ascii_id_continue
 # Func Hash:
 99291
@@ -643,10 +662,12 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-18244787277520900067
+9075350730019202209
 # Num Counters:
-12
+14
 # Counter Values:
+0
+0
 0
 0
 0
