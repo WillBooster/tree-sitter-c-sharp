@@ -94,7 +94,7 @@ fn read_operand<'a>(
     defined: impl FnOnce(String) -> bool,
 ) -> Result<(bool, &'a str), String> {
     let n = input
-        .find(|c: char| super::space(c) || "()!=&|".contains(c))
+        .find(|c: char| c.is_whitespace() || c == '\u{1a}' || "()!=&|".contains(c))
         .unwrap_or(input.len());
     let (name, tail) = input.split_at(n);
     let name = decode(name)?;
