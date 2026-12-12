@@ -76,6 +76,8 @@ typedef struct {
     uint8_t quote_count;
     bool next_file_directive;
     Array(Interpolation) interpolation_stack;
+    // This input-only trivia range belongs to the full parse and survives branch deserialization.
+    TSLexerPosition trivia_start, colon;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -333,7 +335,12 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     bool index_end = valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI];
     TSLexerCheckpoint end;
-    if (index_end) lexer->get_checkpoint(lexer, &end);
+    TSLexerPosition start;
+    if (index_end) {
+        lexer->get_position(lexer, &start);
+        index_end = start.bytes < scanner->trivia_start.bytes || start.bytes >= scanner->colon.bytes;
+        if (index_end) lexer->get_checkpoint(lexer, &end);
+    }
 
     bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
     bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
@@ -345,25 +352,28 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
             skip(lexer);
         }
-        if (!directive_end && lexer->lookahead == '#') {
+        bool directive = !directive_end && lexer->lookahead == '#';
+        if (directive) {
             advance(lexer);
             if (lexer->lookahead == ':') {
                 advance(lexer);
                 return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
             }
-            extra = scan_preproc_inactive(lexer);
+        }
+        if (directive || (valid_symbols[COMMENT] && lexer->lookahead == '/')) {
+            extra = directive ? scan_preproc_inactive(lexer) : scan_block_extra(lexer);
             if (!index_end) return extra;
-            if (!extra) advance_to_line_end(lexer);
-        } else if (valid_symbols[COMMENT] && lexer->lookahead == '/') {
-            extra = scan_block_extra(lexer);
-            if (!index_end) return extra;
-            if (!extra && lexer->lookahead == '/') advance_to_line_end(lexer);
+            if (!extra && (directive || lexer->lookahead == '/')) advance_to_line_end(lexer);
         }
     }
     // A colon can close every pending ternary in a switch guard. Shift its leading
     // extras normally, but keep a completed access before all its trailing trivia.
     if (index_end) {
-        if (!skip_trivia_and_directives(lexer) && lexer->lookahead == ':') return extra;
+        if (!skip_trivia_and_directives(lexer) && lexer->lookahead == ':') {
+            scanner->trivia_start = start;
+            lexer->get_position(lexer, &scanner->colon);
+            return extra;
+        }
         lexer->mark_start(lexer, &end);
         lexer->mark_end_at(lexer, &end);
         lexer->result_symbol = INDEX_END;
@@ -471,19 +481,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         valid_symbols[INTERPOLATION_RAW_START]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
 
-        uint8_t dollar_advanced = 0;
-
-        bool is_verbatim = false;
-
-        if (lexer->lookahead == '@') {
-            is_verbatim = true;
-            advance(lexer);
-        }
-
-        while (lexer->lookahead == '$' && quote_count == 0) {
-            advance(lexer);
-            dollar_advanced++;
-        }
+        bool is_verbatim = lexer->lookahead == '@';
+        if (is_verbatim) advance(lexer);
+        uint8_t dollar_advanced = quote_count ? 0 : consume_run(lexer, '$');
 
         if (dollar_advanced > 0 && (lexer->lookahead == '"' || lexer->lookahead == '@')) {
             lexer->result_symbol = INTERPOLATION_REGULAR_START;
@@ -629,12 +629,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                     lexer->mark_end(lexer);
                     advance(lexer);
                     if (lexer->lookahead == '"') {
-                        advance(lexer);
-                        uint8_t quote_advanced = 2;
-                        while (lexer->lookahead == '"') {
-                            quote_advanced++;
-                            advance(lexer);
-                        }
+                        uint8_t quote_advanced = 1 + consume_run(lexer, '"');
                         if (quote_advanced == current_interpolation->quote_count) return did_advance;
                     }
                 }

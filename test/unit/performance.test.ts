@@ -95,6 +95,11 @@ function repeatedGenericConditionalSource(count: number): string {
   return 'var r = ' + 'x ? a?[0] : G<B,C> ? a : d ? [b] : '.repeat(count) + 'c;';
 }
 
+test.each(['// comment', '#line 1'])('bounds repeated %s before one conditional colon', (line) => {
+  const source = (n: number): string => `var r = c ? [a]\n${(line + '\n').repeat(n)}: b;`;
+  expectBoundedGrowth(source(1000), source(10_000), false);
+});
+
 test.each(['a ? [b].C ?? ', 'a ? [b][0] ?? ', 'a ? [b] + d ?? ', 'a ? [b] is T ?? ', 'a ? [$"key-{id}"] ? [1] : '])(
   'bounds repeated spaced indices in %s',
   (link) => {

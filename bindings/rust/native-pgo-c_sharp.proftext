@@ -159,7 +159,7 @@ scanner.c:consume_run
 # Num Counters:
 2
 # Counter Values:
-4297
+8561
 33
 
 scanner.c:continues_expression
@@ -1380,9 +1380,9 @@ tree_sitter_c_sharp_external_scanner_destroy
 
 tree_sitter_c_sharp_external_scanner_scan
 # Func Hash:
-11704707314921377514
+12738276317410540033
 # Num Counters:
-244
+245
 # Counter Values:
 18078
 6
@@ -1394,6 +1394,9 @@ tree_sitter_c_sharp_external_scanner_scan
 6
 6
 6
+0
+0
+0
 0
 0
 0
@@ -1419,18 +1422,19 @@ tree_sitter_c_sharp_external_scanner_scan
 21028
 20945
 3045
-76
 17900
 76
-0
-0
-0
 76
 0
-396
+0
+0
+472
+17907
 17907
 396
-396
+76
+472
+0
 0
 0
 0
@@ -1511,10 +1515,7 @@ tree_sitter_c_sharp_external_scanner_scan
 11768
 2
 2
-0
-0
-0
-0
+33
 0
 0
 0
