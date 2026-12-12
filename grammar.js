@@ -806,7 +806,7 @@ module.exports = grammar({
         $.implicit_type,
         $.array_type,
         $._name,
-        $.nullable_type,
+        prec.dynamic(-2, $.nullable_type),
         $.pointer_type,
         $.function_pointer_type,
         $.predefined_type,
@@ -823,7 +823,7 @@ module.exports = grammar({
       choice(
         $.array_type,
         $._name,
-        $.nullable_type,
+        prec.dynamic(2, $.nullable_type),
         $.pointer_type,
         $.function_pointer_type,
         $.predefined_type,
@@ -2320,10 +2320,7 @@ function sep(rule, separator) {
 }
 
 function nullableQuestion() {
-  return choice(
-    alias(sym('_nullable_question'), '?'),
-    prec.dynamic(-2, alias(sym('_nullable_or_ternary_question'), '?'))
-  );
+  return choice(alias(sym('_nullable_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?'));
 }
 
 /**

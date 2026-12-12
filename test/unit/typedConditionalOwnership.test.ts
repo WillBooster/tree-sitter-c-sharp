@@ -105,16 +105,23 @@ test('keeps invocation ownership with different arguments and enclosing conditio
   }
 });
 
-test('keeps a type-tested conditional inside the switch guard before a label', () => {
+test('separates typed switch guards from the following label', () => {
   const parser = new Parser().setLanguage(language);
-  const guard = 'o is int ? Ready() : otherwise';
-  const tree = parser.parse(`switch (o) { case var _ when ${guard}: Done: break; }`)!;
   try {
-    expect(tree.rootNode.hasError).toBe(false);
-    expect(tree.rootNode.descendantsOfType('conditional_expression').map((node) => node.text)).toEqual([guard]);
-    expect(tree.rootNode.descendantsOfType('labeled_statement').map((node) => node.text)).toEqual(['Done: break;']);
+    for (const [guard, kind] of [
+      ['o is int ? Ready() : otherwise', 'conditional_expression'],
+      ['o as int? [] is not null', 'array_type'],
+    ] as const) {
+      const tree = parser.parse(`switch (o) { case var _ when ${guard}: Done: break; }`)!;
+      try {
+        expect(tree.rootNode.hasError).toBe(false);
+        expect(tree.rootNode.descendantsOfType(kind)).toHaveLength(1);
+        expect(tree.rootNode.descendantsOfType('labeled_statement').map((node) => node.text)).toEqual(['Done: break;']);
+      } finally {
+        tree.delete();
+      }
+    }
   } finally {
-    tree.delete();
     parser.delete();
   }
 });

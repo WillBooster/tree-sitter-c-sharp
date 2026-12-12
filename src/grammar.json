@@ -1957,17 +1957,13 @@
                       "value": "?"
                     },
                     {
-                      "type": "PREC_DYNAMIC",
-                      "value": -2,
+                      "type": "ALIAS",
                       "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_nullable_or_ternary_question"
-                        },
-                        "named": false,
-                        "value": "?"
-                      }
+                        "type": "SYMBOL",
+                        "name": "_nullable_or_ternary_question"
+                      },
+                      "named": false,
+                      "value": "?"
                     }
                   ]
                 },
@@ -4321,8 +4317,12 @@
           "name": "_name"
         },
         {
-          "type": "SYMBOL",
-          "name": "nullable_type"
+          "type": "PREC_DYNAMIC",
+          "value": -2,
+          "content": {
+            "type": "SYMBOL",
+            "name": "nullable_type"
+          }
         },
         {
           "type": "SYMBOL",
@@ -4391,8 +4391,12 @@
           "name": "_name"
         },
         {
-          "type": "SYMBOL",
-          "name": "nullable_type"
+          "type": "PREC_DYNAMIC",
+          "value": 2,
+          "content": {
+            "type": "SYMBOL",
+            "name": "nullable_type"
+          }
         },
         {
           "type": "SYMBOL",
@@ -4498,17 +4502,13 @@
               "value": "?"
             },
             {
-              "type": "PREC_DYNAMIC",
-              "value": -2,
+              "type": "ALIAS",
               "content": {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_nullable_or_ternary_question"
-                },
-                "named": false,
-                "value": "?"
-              }
+                "type": "SYMBOL",
+                "name": "_nullable_or_ternary_question"
+              },
+              "named": false,
+              "value": "?"
             }
           ]
         }
