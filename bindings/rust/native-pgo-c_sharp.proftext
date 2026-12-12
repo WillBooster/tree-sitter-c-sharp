@@ -1136,17 +1136,6 @@ scanner.c:skip_inactive_section
 44
 42
 
-scanner.c:skip_line_comment
-# Func Hash:
-37332625
-# Num Counters:
-4
-# Counter Values:
-0
-0
-0
-0
-
 scanner.c:skip_pragma_space
 # Func Hash:
 145

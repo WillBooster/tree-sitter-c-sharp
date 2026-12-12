@@ -108,12 +108,12 @@ static bool skip_await_trivia(TSLexer *lexer) {
             advance(lexer);
         }
         if (line_start && lexer->lookahead == '#') {
-            skip_line_comment(lexer);
+            advance_to_line_end(lexer);
             continue;
         }
         if (lexer->lookahead != '/') return true;
         advance(lexer);
-        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else if (lexer->lookahead != '*' || !skip_block_comment(lexer)) return false;
     }
 }

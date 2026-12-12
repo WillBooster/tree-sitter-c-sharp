@@ -91,7 +91,7 @@ static inline bool is_space_but_line_feed(int32_t c) {
 }
 
 static bool skip_block_comment(TSLexer *lexer);
-static void skip_line_comment(TSLexer *lexer);
+static void advance_to_line_end(TSLexer *lexer);
 
 // The parameter-list caller requires a consumed non-comment slash to remain invalid.
 // Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
@@ -104,7 +104,7 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
         }
         if (c != '/') return false;
         advance(lexer);
-        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else if (lexer->lookahead == '*') skip_block_comment(lexer);
         else return true;
     }
@@ -126,7 +126,7 @@ static bool skip_block_comment(TSLexer *lexer) {
     return lexer->scan_block_comment(lexer, 0) != TSBlockCommentUnterminated;
 }
 
-static void skip_line_comment(TSLexer *lexer) {
+static void advance_to_line_end(TSLexer *lexer) {
     while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
 }
 
@@ -831,7 +831,7 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
-        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else skip_block_comment(lexer);
         return 0;
     }

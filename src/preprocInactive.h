@@ -13,10 +13,6 @@ static size_t read_directive_name(TSLexer *lexer, char *name, size_t max) {
     return length;
 }
 
-static void advance_to_line_end(TSLexer *lexer) {
-    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
-}
-
 // Whether the condition of an `#if`, which the lexer is in, is the literal `false`. Other conditions name build
 // symbols that the source cannot tell, so their branch is kept as written.
 static bool condition_is_false(TSLexer *lexer) {
