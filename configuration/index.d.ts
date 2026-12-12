@@ -3,14 +3,14 @@ export type ByteRange = { start: number; end: number };
 export interface Projection {
   source: string;
   code: string;
-  excluded?: ByteRange[];
+  excluded: ByteRange[] | undefined;
   definitions: ByteRange[];
   branches: {
     group: number;
     directive: ByteRange;
-    condition?: ByteRange;
+    condition: ByteRange | undefined;
     body: ByteRange;
-    active?: boolean;
+    active: boolean | undefined;
   }[];
   testedSymbols: string[];
   lineStarts: number[];
