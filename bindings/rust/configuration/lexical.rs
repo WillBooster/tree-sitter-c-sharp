@@ -33,14 +33,14 @@ impl LexicalState {
                     self.0.pop();
                     end + 2
                 }
-                Some(Context::Format(n)) => {
-                    if closes(bytes, n) {
+                Some(Context::Format(n) | Context::Expression(n)) if bytes[0] == b'}' => {
+                    let count = bytes.iter().take(n).take_while(|&&b| b == b'}').count();
+                    if count == n {
                         self.0.pop();
-                        n
-                    } else {
-                        1
                     }
+                    count
                 }
+                Some(Context::Format(_)) => 1,
                 Some(Context::Text {
                     quotes,
                     dollars,
@@ -72,15 +72,6 @@ impl LexicalState {
                 if let Some(Context::Expression(n)) = context {
                     self.0.pop();
                     self.0.push(Context::Format(n));
-                }
-                1
-            }
-            [b'}', ..] => {
-                if let Some(Context::Expression(n)) = context
-                    && closes(bytes, n)
-                {
-                    self.0.pop();
-                    return n;
                 }
                 1
             }
@@ -139,12 +130,6 @@ impl LexicalState {
             _ => 1,
         }
     }
-}
-
-fn closes(bytes: &[u8], width: usize) -> bool {
-    bytes
-        .get(..width)
-        .is_some_and(|tail| tail.iter().all(|&b| b == b'}'))
 }
 
 fn run(bytes: &[u8], byte: u8) -> usize {
