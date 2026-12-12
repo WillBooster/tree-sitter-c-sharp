@@ -1,7 +1,6 @@
 #ifndef TREE_SITTER_C_SHARP_RECORD_KEYWORD_H_
 #define TREE_SITTER_C_SHARP_RECORD_KEYWORD_H_
 
-static bool ends_enum_branch(TSLexer *lexer);
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_member_record_modifier(TSLexer *lexer);
@@ -33,13 +32,14 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
 }
 
 // code-gauge-allow functionCognitiveComplexity -- The tokens after `record` decide among its readings in one forward scan.
+// code-gauge-allow functionNcss -- The tokens after `record` decide among its readings in one forward scan.
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = RECORD_KEYWORD;
     bool constructor = valid_symbols[RECORD_CONSTRUCTOR];
-    if (valid_symbols[ENUM_HEADER_IDENTIFIER] && ends_enum_branch(lexer)) return QUESTION_MISMATCHED;
     if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
-    if (starts_identifier(lexer->lookahead)) {
-        advance(lexer);
+    // After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type
+    // named `record`.
+    if (is_id_start(lexer->lookahead)) {
         advance_identifier(lexer);
         if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
         if (lexer->lookahead == '(') return parenthesized_arrow_follows(lexer) ? QUESTION_MISMATCHED : QUESTION_MATCHED;
@@ -47,33 +47,17 @@ static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid
         advance(lexer);
         return lexer->lookahead == '>' ? QUESTION_MATCHED : QUESTION_MISMATCHED;
     }
+    if (!valid_symbols[CREATION_TYPE_START] && !constructor) return QUESTION_MATCHED;
     int32_t next = lexer->lookahead;
     if (valid_symbols[CREATION_TYPE_START] && is_ascii_in(next, "([<.{:?*")) return QUESTION_MISMATCHED;
-    if (!constructor || is_ascii_in(next, "=;,{#")) return QUESTION_MISMATCHED;
+    if (!constructor) return QUESTION_MATCHED;
+    if (is_ascii_in(next, "=;,{")) return QUESTION_MISMATCHED;
     if (next == ':') {
         advance(lexer);
-        if (lexer->lookahead != ':') return QUESTION_MISMATCHED;
+        if (lexer->lookahead != ':') return QUESTION_MATCHED;
     }
     if (is_ascii_in(next, "(<.:")) lexer->result_symbol = RECORD_CONSTRUCTOR;
     return QUESTION_MATCHED;
-}
-
-static bool ends_enum_branch(TSLexer *lexer) {
-    unsigned depth = 0;
-    while (!skip_ws_and_comments(lexer) && lexer->lookahead == '#') {
-        advance(lexer);
-        char name[5];
-        size_t length = read_directive_name(lexer, name, sizeof name);
-        if (buf_equals(name, length, "if")) {
-            depth += !condition_is_false(lexer) || skip_inactive_lines(lexer, true);
-        } else if (buf_equals(name, length, "endif") || buf_equals(name, length, "else") || buf_equals(name, length, "elif")) {
-            if (!depth) return true;
-            if (!buf_equals(name, length, "endif")) skip_inactive_lines(lexer, false);
-            depth--;
-        }
-        skip_line_comment(lexer);
-    }
-    return false;
 }
 
 static QuestionScanResult scan_member_record_modifier(TSLexer *lexer) {

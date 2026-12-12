@@ -30,13 +30,14 @@ static bool condition_is_false(TSLexer *lexer) {
 
 // Consumes source lines up to and including the line of the `#endif` that closes the current conditional section or,
 // with `stop_at_alternative`, of its next `#else` or `#elif` whose condition is not the literal `false`, which starts a
-// kept branch. Returns true when an alternative remains active.
+// kept branch.
 // code-gauge-allow functionCognitiveComplexity -- Nesting depth and the directive kinds that end a section share one line scan.
-static bool skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
+static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
     unsigned depth = 0;
     for (;;) {
         advance_to_line_end(lexer);
-        if (at_eof(lexer)) return false;
+        lexer->mark_end(lexer);
+        if (at_eof(lexer)) return;
         advance(lexer);
         while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
         if (lexer->lookahead != '#') continue;
@@ -50,12 +51,11 @@ static bool skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
             depth--;
         } else if (depth == 0 && stop_at_alternative &&
                    (buf_equals(name, length, "else") || (buf_equals(name, length, "elif") && !condition_is_false(lexer)))) {
-            advance_to_line_end(lexer);
-            return true;
+            break;
         }
     }
     advance_to_line_end(lexer);
-    return false;
+    lexer->mark_end(lexer);
 }
 
 // The lexer is after `#`. Keeps the first branch of each conditional section, unless its condition is the literal
@@ -72,7 +72,6 @@ static bool scan_preproc_inactive(TSLexer *lexer) {
         return false;
     }
     skip_inactive_lines(lexer, stop_at_alternative);
-    lexer->mark_end(lexer);
     lexer->result_symbol = PREPROC_INACTIVE;
     return true;
 }

@@ -43,7 +43,6 @@ enum TokenType {
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
     AWAIT_IDENTIFIER,
-    ENUM_HEADER_IDENTIFIER,
     RECORD_KEYWORD,
     RECORD_CONSTRUCTOR,
     MEMBER_RECORD_MODIFIER,
@@ -297,12 +296,7 @@ typedef enum {
 static void advance_identifier(TSLexer *lexer);
 static int32_t advance_skipping_literal(TSLexer *lexer);
 
-static inline bool starts_identifier(int32_t c) {
-    return is_id_start(c) || c == '@' || c == '\\';
-}
-
 #include "awaitIdentifier.h"
-#include "preprocInactive.h"
 #include "recordKeyword.h"
 
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
@@ -749,6 +743,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
 }
 
+#include "preprocInactive.h"
 
 typedef char QuestionKeyword[sizeof("stackalloc")];
 
@@ -1139,7 +1134,7 @@ typedef enum {
 static LessThanReading type_arguments_end(TSLexer *lexer) {
     if (skip_trivia_and_directives(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
-    if (starts_identifier(c)) return TYPE_ARGUMENTS_OR_COMPARISON;
+    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
         advance(lexer);
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
@@ -1166,7 +1161,7 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
     for (unsigned budget = 128; budget > 0; budget--) {
         if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return COMPARISON;
         int32_t c = lexer->lookahead;
-        bool identifier = starts_identifier(c);
+        bool identifier = is_id_start(c) || c == '@' || c == '\\';
         if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
         after_identifier = identifier || c == '?' || c == ']' || c == '>';
         advance(lexer);

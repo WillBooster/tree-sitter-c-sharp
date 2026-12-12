@@ -51,6 +51,8 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.enum_declaration],
+    [$.enum_header],
     [$.modifier, $.extern_alias_directive],
     [$._declaration_prefix],
     [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
@@ -202,8 +204,6 @@ module.exports = grammar({
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
     sym('_await_identifier'),
-    // Validity alone prevents record lookahead from crossing an enum header's branch boundary.
-    sym('_enum_header_identifier'),
     sym('_record_keyword'),
     sym('_record_constructor'),
     sym('_member_record_modifier'),
@@ -346,14 +346,25 @@ module.exports = grammar({
     // Conditional alternatives can introduce another declaration before the shared enum body.
     enum_declaration: ($) => {
       const body = seq(field('body', $.enum_member_declaration_list), sym('_optional_semi'));
-      return prec.right(
-        seq(optional($._declaration_prefix), 'enum', optional($.enum_header), optional(choice(body, ';')))
+      return seq(
+        optional($._declaration_prefix),
+        choice(seq('enum', $.enum_header), prec.dynamic(-3, 'enum')),
+        optional(choice(body, ';'))
       );
     },
 
     // A later identifier can name another enum or complete an earlier colon, depending on which branches are active.
     enum_header: ($) =>
-      prec.right(repeat1(choice($.identifier, sym('_enum_header_identifier'), $.predefined_type, ':', '.', '::'))),
+      repeat1(
+        choice(
+          $.identifier,
+          prec.dynamic(-2, alias(sym('_record_keyword'), $.identifier)),
+          $.predefined_type,
+          ':',
+          '.',
+          '::'
+        )
+      ),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
