@@ -52,8 +52,9 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
 
 /// Pass `None` for the written file or `Some(&[])` for a build with no external definitions.
 /// Parsing `&projection.view` retains the original UTF-8 byte positions in either case.
-/// A written view has no build metadata. The same directive can be inside a comment
-/// in one build and delimit a disabled region in another.
+/// Use the written view for round trips. It has no build metadata.
+/// For exact branch ranges, pass `Some(symbols)`. A directive inside a comment
+/// in one build can delimit a disabled region in another.
 pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
     let mut projection = Projection {
         view: SourceView::written(source),

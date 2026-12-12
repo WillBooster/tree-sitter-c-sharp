@@ -147,9 +147,15 @@ let start = lines.point(node.start_byte()).unwrap();
 ```
 
 With no configuration, `written.view.code()` returns the entire source, including
-unfinished directives. Parse this view to inspect the written tree. The projection
-has no exclusions and its branches, definitions and tested symbols are empty.
-A selection with zero external symbols evaluates directives. `configuration::project(source, symbols)` is shorthand for
+unfinished directives. Use this view to inspect syntax and round-trip the file.
+It has no exclusions and its branches, definitions and tested symbols are empty.
+The written parser can miss an alternative when a comment in an impossible arm
+extends across a directive. It checks each guard in isolation and tracks up to
+six distinct symbol spellings per guard.
+
+For exact branch ranges, pass symbols to `select(source, Some(symbols))` in Rust
+or `project(source, symbols)` in JavaScript. An empty list evaluates directives
+with no external definitions. In Rust, `configuration::project(source, symbols)` is shorthand for
 `select(source, Some(symbols))`. Use `projection.view.source()`, `.code()` and `.excluded()`
 to access the source, parser input and masked ranges.
 
