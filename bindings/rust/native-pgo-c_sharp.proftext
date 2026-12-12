@@ -250,14 +250,6 @@ scanner.c:identifier_follows_type
 0
 0
 
-scanner.c:index_continues
-# Func Hash:
-24
-# Num Counters:
-1
-# Counter Values:
-0
-
 scanner.c:is_ascii_id_continue
 # Func Hash:
 99291
@@ -572,10 +564,40 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-3925432772191676017
+1208217354472398991
 # Num Counters:
-13
+19
 # Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:probe_next
+# Func Hash:
+9086081452135681100
+# Num Counters:
+17
+# Counter Values:
+0
+0
+0
+0
 0
 0
 0
@@ -592,7 +614,7 @@ scanner.c:probe_expression
 
 scanner.c:probe_string
 # Func Hash:
-12663363235626660934
+2993546303186751860
 # Num Counters:
 9
 # Counter Values:
@@ -612,35 +634,6 @@ scanner.c:probe_text
 # Num Counters:
 11
 # Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-
-scanner.c:probe_token
-# Func Hash:
-946065490254690348
-# Num Counters:
-22
-# Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
 0
 0
 0
@@ -741,7 +734,7 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-9075350730019202209
+17996104463636985022
 # Num Counters:
 14
 # Counter Values:
@@ -1261,6 +1254,21 @@ scanner.c:skip_ws_and_comments
 5157
 5154
 5154
+0
+0
+
+scanner.c:starts_lambda
+# Func Hash:
+13533177490961582923
+# Num Counters:
+8
+# Counter Values:
+0
+0
+0
+0
+0
+0
 0
 0
 

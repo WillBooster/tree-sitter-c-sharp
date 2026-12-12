@@ -947,7 +947,7 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, bool adjacent);
-static bool index_continues(TSLexer *lexer);
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
 
 static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
@@ -976,67 +976,64 @@ static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, boo
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     // A colon at the top of an interpolation starts its format clause.
     bool ambiguous = !adjacent && !valid_symbols[INTERPOLATION_CLOSE_BRACE] &&
-        valid_symbols[TERNARY_QUESTION] && valid_symbols[BRACKET_QUESTION] && !index_continues(lexer);
+        valid_symbols[TERNARY_QUESTION] && valid_symbols[BRACKET_QUESTION] && probe_expression(lexer, 0, 0);
     lexer->result_symbol = ambiguous ? BRACKET_QUESTION : CONDITIONAL_ACCESS_QUESTION;
     return true;
 }
 
-static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned *budget);
-static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget);
-static bool probe_string(TSLexer *lexer, bool verbatim, unsigned *budget);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth);
+static bool starts_lambda(TSLexer *lexer, int32_t c);
+static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
-// Only another question or a nested interpolation can start an overlapping probe. Counting
-// ordinary tokens instead makes long arguments split the parse at every coalescing operator.
-static bool index_continues(TSLexer *lexer) {
-    unsigned budget = 32;
-    return probe_expression(lexer, 0, &budget);
-}
-
-// Outside strings the opening bracket is already consumed. Inside a hole a top-level colon
-// starts literal format text, where even comment delimiters have no special meaning.
-static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned *budget) {
+// Split only at evidence of an arm. Bound overlapping delimiter nesting, not sibling operators.
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
     const char *stops = dollars ? ":}" : ":;),]}?";
-    for (;;) {
-        if (skip_trivia_and_directives(lexer)) continue;
-        if (!depth && is_ascii_in(lexer->lookahead, stops)) break;
-        if (!probe_token(lexer, &depth, budget)) return false;
+    int32_t c;
+    while ((c = probe_next(lexer, nesting, depth)) >= 0) {
+        if (!depth && is_ascii_in(c, stops)) break;
+        depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
+        if (!depth && !dollars && starts_lambda(lexer, c)) return true;
     }
-    if (!dollars) return lexer->lookahead != ':';
-    while (!at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
-    return consume_run(lexer, '}') >= dollars;
+    if (c < 0) return false;
+    if (!dollars) return c == ':';
+    while (c == ':' && !at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
+    return consume_run(lexer, '}') + (c == '}') >= dollars;
 }
 
-static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget) {
-    if (at_eof(lexer)) return false;
-    if (lexer->lookahead == '$') return probe_string(lexer, false, budget);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth) {
+    if (skip_trivia_and_directives(lexer)) return '/';
+    if (at_eof(lexer)) return -1;
     int32_t c = advance_skipping_literal(lexer);
-    if (c == '@' && lexer->lookahead == '$') return probe_string(lexer, true, budget);
-    if (!*depth && c == '=' && lexer->lookahead == '>') return false;
-    if (c == '?' && !(*budget)--) return false;
-    *depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
-    // An identifier after an attribute list can start the return type of a lambda.
-    if (!*depth && c == ']' && !skip_trivia_and_directives(lexer)) {
-        if (is_ascii_in(lexer->lookahead, "@\\")) return false;
-        if (is_id_start(lexer->lookahead)) return name_ends_type(lexer) == TERNARY;
+    if (c == '?' && depth >= 128) return -1;
+    if (c == '$' || (c == '@' && lexer->lookahead == '$')) {
+        return nesting < 64 && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
+    }
+    if (c == ':' && lexer->lookahead == ':') {
+        advance(lexer);
+        return 0;
     }
     if (is_id_continue(c)) advance_identifier(lexer);
-    return true;
+    return c;
 }
 
-static bool probe_string(TSLexer *lexer, bool verbatim, unsigned *budget) {
-    if (!*budget) return false;
-    (*budget)--;
-    unsigned dollars = consume_run(lexer, '$');
+static bool starts_lambda(TSLexer *lexer, int32_t c) {
+    if (c == '=') return lexer->lookahead == '>';
+    if (c != ']' || skip_trivia_and_directives(lexer)) return false;
+    if (is_ascii_in(lexer->lookahead, "@\\")) return true;
+    return is_id_start(lexer->lookahead) && name_ends_type(lexer) != TERNARY;
+}
+
+static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim) {
+    unsigned dollars = !verbatim + consume_run(lexer, '$');
     verbatim |= consume_run(lexer, '@') != 0;
     unsigned quotes = consume_run(lexer, '"');
     if (!quotes) return false;
-    bool escaped = quotes == 1 && !verbatim;
-    while (quotes != 2 && probe_text(lexer, quotes, dollars, escaped)) {
-        if (!probe_expression(lexer, dollars, budget)) return false;
+    if (verbatim) quotes = 2 - quotes % 2;
+    while (quotes != 2 && probe_text(lexer, quotes, dollars, quotes == 1 && !verbatim)) {
+        if (!probe_expression(lexer, dollars, nesting)) return false;
     }
-    (*budget)++;
     return !at_eof(lexer);
 }
 
