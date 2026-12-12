@@ -926,9 +926,20 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') advance(lexer);
 }
 
+// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
+// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+static bool skip_trivia_and_directives(TSLexer *lexer) {
+    while (!skip_ws_and_comments(lexer)) {
+        if (lexer->lookahead != '#') return false;
+        advance(lexer);
+        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
+    }
+    return true;
+}
+
 // Whether `=>` follows after trivia.
 static bool arrow_follows(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer) || lexer->lookahead != '=') return false;
+    if (skip_trivia_and_directives(lexer) || lexer->lookahead != '=') return false;
     advance(lexer);
     return lexer->lookahead == '>';
 }
@@ -942,7 +953,7 @@ typedef enum {
 // Reads what follows a top-level name in a lambda header, which the lexer is after: `=>` after a lone parameter
 // (`x =>`), which only a name before any return type can be, or the rest of a return type.
 static HeaderName read_header_name(TSLexer *lexer, bool typed) {
-    if (skip_ws_and_comments(lexer)) return HEADER_NAME_NOT_LAMBDA;
+    if (skip_trivia_and_directives(lexer)) return HEADER_NAME_NOT_LAMBDA;
     if (typed || lexer->lookahead != '=') return HEADER_NAME_TYPE;
     return arrow_follows(lexer) ? HEADER_NAME_LAMBDA : HEADER_NAME_NOT_LAMBDA;
 }
@@ -956,7 +967,7 @@ static bool lambda_follows(TSLexer *lexer) {
     bool typed = false;
     for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
         // A division inside a parameter or attribute group belongs to a default or argument value.
-        if (skip_ws_and_comments(lexer) && depth == 0) return false;
+        if (skip_trivia_and_directives(lexer) && depth == 0) return false;
         bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
         int32_t c = advance_skipping_literal(lexer);
         if (identifier) {
@@ -986,7 +997,7 @@ typedef enum {
 
 // Reads what follows the closing `]` of the bracket after a spaced `?`, which the lexer is after.
 static BracketFollower read_bracket_follower(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return BRACKET_UNDECIDED;
+    if (skip_trivia_and_directives(lexer)) return BRACKET_UNDECIDED;
     // A collection expression has no members, so a member access after the bracket indexes (`calls ? [i].Name`).
     if (lexer->lookahead == '.') return BRACKET_INDEX;
     // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
@@ -1004,13 +1015,13 @@ static BracketFollower read_bracket_follower(TSLexer *lexer) {
 // code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
 static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation, bool *empty_rank) {
     advance(lexer);
-    if (skip_ws_and_comments(lexer)) return false;
+    if (skip_trivia_and_directives(lexer)) return false;
     *empty_rank = lexer->lookahead == ']' || lexer->lookahead == ',';
     if (*empty_rank) return false;
     unsigned depth = 1;
     for (unsigned budget = 128; budget > 0; budget--) {
         // A division is no bracket or separator, so the slash it consumed needs no further look.
-        skip_ws_and_comments(lexer);
+        skip_trivia_and_directives(lexer);
         if (at_eof(lexer)) return true;
         bool identifier = is_id_continue(lexer->lookahead);
         int32_t c = advance_skipping_literal(lexer);
@@ -1050,18 +1061,7 @@ static QuestionReading read_spaced_bracket(TSLexer *lexer, const bool *valid_sym
 // Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
 static bool empty_rank_follows(TSLexer *lexer) {
     advance(lexer);
-    return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
-}
-
-// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
-// member chain, `#line` and `#nullable` around each type argument that Razor generates).
-static bool skip_trivia_and_directives(TSLexer *lexer) {
-    while (!skip_ws_and_comments(lexer)) {
-        if (lexer->lookahead != '#') return false;
-        advance(lexer);
-        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
-    }
-    return true;
+    return !skip_trivia_and_directives(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer);

@@ -91,11 +91,12 @@ test('does not carry type uncertainty across statement and block boundaries', ()
   }
 });
 
-test('ignores comment openers in an inactive section before a collection arm', () => {
+test('ignores inactive comments and delimiters before, inside and after a collection arm', () => {
   const parser = new Parser().setLanguage(language);
-  const tree = parser.parse('var x = c ?\n#if false\n/*\n#endif\n[a] : b;')!;
+  const arm = '[\n#if false\n];\n#endif\na]';
+  const tree = parser.parse(`var x = c ?\n#if false\n/*\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
   try {
-    assertConditional(tree, 'c', '[a]', 'b');
+    assertConditional(tree, 'c', arm, 'b');
   } finally {
     tree.delete();
     parser.delete();
