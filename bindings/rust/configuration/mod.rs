@@ -112,6 +112,7 @@ impl Projection<'_> {
         let mut lexical = LexicalState::default();
         let mut groups = Vec::new();
         let mut pending = Vec::new();
+        let mut possible = true;
         let mut offset = 0;
         while offset < source.len() {
             let (line, end) = line_at(source, offset);
@@ -123,8 +124,10 @@ impl Projection<'_> {
                 if lexical.in_code() {
                     pending.clear();
                 }
-            } else if let Some(command) = read_line(&mut lexical, line, true) {
-                let _ = self.process(&mut groups, None, true, offset..end, command);
+            } else if let Some(command) = read_line(&mut lexical, line, possible) {
+                possible = self
+                    .process(&mut groups, None, possible, offset..end, command)
+                    .unwrap_or(possible);
             }
             offset = end;
         }
@@ -146,25 +149,20 @@ impl Projection<'_> {
         let selected = match kind {
             "define" | "undef" => {
                 if let Some(defined) = defined.filter(|_| active) {
-                    let name = definition_name(argument)?;
-                    if kind == "define" {
-                        defined.insert(name);
-                    } else {
-                        defined.remove(&name);
-                    }
+                    update_symbol(defined, kind, argument)?;
                 }
                 return Ok(active);
             }
             "if" => {
-                let selected = active && self.condition(argument, defined.as_deref())?;
+                let condition = self.condition(active, argument, defined.as_deref())?;
                 groups.push(Group {
                     parent_active: active,
-                    taken: selected,
+                    taken: condition == Some(true),
                     has_else: false,
                     branch: index,
                     first: index,
                 });
-                selected
+                condition != Some(false)
             }
             _ => {
                 let group = groups
@@ -178,12 +176,15 @@ impl Projection<'_> {
                     return Err(format!("Unexpected #{kind} after #else"));
                 }
                 group.has_else = kind == "else";
-                let selected = group.parent_active
-                    && !group.taken
-                    && (group.has_else || self.condition(argument, defined.as_deref())?);
-                group.taken |= selected;
+                let eligible = group.parent_active && !group.taken;
+                let condition = if group.has_else {
+                    Some(eligible)
+                } else {
+                    self.condition(eligible, argument, defined.as_deref())?
+                };
+                group.taken |= condition == Some(true);
                 group.branch = index;
-                selected
+                condition != Some(false)
             }
         };
         self.record_branch(
@@ -219,13 +220,6 @@ impl Projection<'_> {
         argument: &str,
         active: Option<bool>,
     ) {
-        if active.is_none() && kind != "else" {
-            // Disabled text can contain an invalid condition. Keep names found before any error.
-            let _ = evaluate(argument, |name| {
-                self.tested_symbols.insert(name);
-                false
-            });
-        }
         let source = self.view.source();
         let condition = (kind != "else").then(|| {
             let start = argument.as_ptr() as usize - source.as_ptr() as usize;
@@ -242,16 +236,30 @@ impl Projection<'_> {
 
     fn condition(
         &mut self,
+        eligible: bool,
         argument: &str,
         defined: Option<&HashSet<String>>,
-    ) -> Result<bool, String> {
-        let Some(defined) = defined else {
-            return Ok(false);
-        };
-        evaluate(argument, |name| {
-            let value = defined.contains(&name);
+    ) -> Result<Option<bool>, String> {
+        if !eligible && defined.is_some() {
+            return Ok(Some(false));
+        }
+        let mut unknown = false;
+        let result = evaluate(argument, |name| {
+            unknown |= defined.is_none();
+            let value = defined.is_some_and(|names| names.contains(&name));
             self.tested_symbols.insert(name);
             value
+        });
+        if defined.is_some() {
+            return result.map(Some);
+        }
+        // Only a definitely disabled arm may contain arbitrary text, including unmatched delimiters.
+        Ok(if !eligible {
+            Some(false)
+        } else if unknown {
+            None
+        } else {
+            result.ok()
         })
     }
 }
@@ -272,12 +280,18 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     (&text[..i], start + i + width)
 }
 
-fn definition_name(argument: &str) -> Result<String, String> {
+fn update_symbol(defined: &mut HashSet<String>, kind: &str, argument: &str) -> Result<(), String> {
     let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
     if !trivia.trim_matches(space).is_empty() {
         return Err("Unexpected text after conditional symbol".into());
     }
-    symbol(token)
+    let name = symbol(token)?;
+    if kind == "define" {
+        defined.insert(name);
+    } else {
+        defined.remove(&name);
+    }
+    Ok(())
 }
 
 fn space(c: char) -> bool {
@@ -419,6 +433,9 @@ var active = true;
         assert!(projection.view.code().contains("#if DEBUG"));
         assert!(projection.view.code().contains("var active"));
         assert!(!projection.view.code().contains("unfinished"));
+        let disabled = "#if false\n/*\n#endif\n/* comment */\nclass Following {}";
+        let written = select(disabled, None).unwrap();
+        assert_eq!(&disabled[written.branches[0].body.clone()], "/*\n");
         let open = "#if DEBUG\n/*";
         let written = select(open, None).unwrap();
         assert_eq!(written.view.code(), open);
