@@ -79,6 +79,9 @@ typedef struct {
     // This input-only trivia range belongs to the full parse and survives branch deserialization.
     TSLexerPosition trivia_start, colon;
     uint32_t probe_ends[128];
+    TSLexerPosition chain_end;
+    Array(uint32_t) bracket_marks;
+    uint32_t next_bracket, unmatched;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -155,6 +158,7 @@ void *tree_sitter_c_sharp_external_scanner_create() {
 void tree_sitter_c_sharp_external_scanner_destroy(void *payload) {
     Scanner *scanner = (Scanner *)payload;
     array_delete(&scanner->interpolation_stack);
+    array_delete(&scanner->bracket_marks);
     ts_free(scanner);
 }
 
@@ -943,6 +947,9 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
+static enum TokenType bracket_reading(Scanner *scanner, TSLexer *lexer);
+static void read_conditional_chain(Scanner *scanner, TSLexer *lexer);
+static int32_t chain_separator(TSLexer *lexer);
 
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
@@ -951,6 +958,7 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     bool adjacent = lexer->lookahead == '[';
     if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
     if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
+    bool named = is_id_start(lexer->lookahead);
     QuestionReading reading = TERNARY;
     if (lexer->lookahead == '.') {
         advance(lexer);
@@ -962,6 +970,7 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
         reading = read_question_operand(lexer);
     }
+    if (named && reading == TERNARY && valid_symbols[TERNARY_QUESTION]) read_conditional_chain(scanner, lexer);
     return select_question(lexer, valid_symbols, reading);
 }
 
@@ -983,6 +992,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
         if (scanner->probe_ends[i] > pos.bytes) continue;
         if (!probe_expression(lexer, 0, 0)) lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        else lexer->result_symbol = bracket_reading(scanner, lexer);
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
         break;
@@ -994,6 +1004,70 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 static bool starts_lambda(TSLexer *lexer, int32_t c);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
+
+static enum TokenType bracket_reading(Scanner *scanner, TSLexer *lexer) {
+    TSLexerPosition pos;
+    lexer->get_mark_end(lexer, &pos);
+    while (scanner->next_bracket < scanner->bracket_marks.size) {
+        uint32_t i = scanner->next_bracket;
+        uint32_t mark = *array_get(&scanner->bracket_marks, i);
+        if (mark < pos.bytes) {
+            scanner->next_bracket++;
+            continue;
+        }
+        if (mark != pos.bytes) break;
+        if (i > scanner->unmatched) return TERNARY_QUESTION;
+        if (i < scanner->unmatched) return CONDITIONAL_ACCESS_QUESTION;
+        break;
+    }
+    return BRACKET_QUESTION;
+}
+
+// A second question before the next colon can introduce a collection or an
+// index. Earlier indexes account for unmatched questions. Keep both readings
+// at the boundary because a final colon may close a switch label.
+static void read_conditional_chain(Scanner *scanner, TSLexer *lexer) {
+    TSLexerPosition pos;
+    lexer->get_mark_end(lexer, &pos);
+    if (pos.bytes < scanner->chain_end.bytes) return;
+    array_clear(&scanner->bracket_marks);
+    scanner->next_bracket = 0;
+    uint32_t pending = 1;
+    bool question = true;
+    int32_t c;
+    while ((c = chain_separator(lexer)) > 0) {
+        if (c == ':') {
+            question = false;
+            if (!pending) break;
+            pending--;
+            continue;
+        }
+        if (question) {
+            lexer->get_position(lexer, &pos);
+            if (skip_trivia_and_directives(lexer) || lexer->lookahead != '[') break;
+            array_push(&scanner->bracket_marks, pos.bytes);
+        }
+        question = true;
+        pending++;
+    }
+    lexer->get_position(lexer, &scanner->chain_end);
+    if (c || question || scanner->bracket_marks.size < 2 || pending > scanner->bracket_marks.size) {
+        array_clear(&scanner->bracket_marks);
+    }
+    scanner->unmatched = pending;
+}
+
+static int32_t chain_separator(TSLexer *lexer) {
+    unsigned depth = 0;
+    int32_t c;
+    while ((c = probe_next(lexer, 0)) >= 0) {
+        if (!depth && c == '?' && is_ascii_in(lexer->lookahead, "?.[")) return -1;
+        if (!depth && is_ascii_in(c, "?:")) return c;
+        if (!depth && is_ascii_in(c, ";,)]}")) return 0;
+        depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
+    }
+    return c;
+}
 
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;

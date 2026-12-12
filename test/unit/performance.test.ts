@@ -156,6 +156,22 @@ function ordinaryGuardBrackets(count: number): string {
   return `class C{void M(){switch(x){case y when b is not T?[]? == b ? ${'b?[0] : '.repeat(count)}f(a): L: break;}}}`;
 }
 
+test('bounds nested conditional collection arms that can also be read as indexes', { timeout: 60_000 }, () => {
+  expectBoundedGrowth(nestedCollectionArms(100), nestedCollectionArms(1000), false);
+  const tree = parser.parse('int[] result = a ? items ? [0] : a ? b ? [0] : f : f;')!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const accesses = tree.rootNode.descendantsOfType('conditional_access_expression');
+    expect(accesses.map((node) => node.childForFieldName('condition')?.text)).toEqual(['items']);
+  } finally {
+    tree.delete();
+  }
+});
+
+function nestedCollectionArms(count: number): string {
+  return `int[] result = ${'a ? b ? [0] : '.repeat(count)}fallback${' : fallback'.repeat(count)};`;
+}
+
 test('bounds nested collection guards with typed alternatives', { timeout: 60_000 }, () => {
   const large = nestedCollectionGuardAlternative(1000);
   expectBoundedGrowth(nestedCollectionGuardAlternative(100), large, false);
