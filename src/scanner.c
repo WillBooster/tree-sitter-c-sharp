@@ -299,7 +299,9 @@ typedef enum {
 } QuestionScanResult;
 
 static void advance_identifier(TSLexer *lexer);
-static int32_t advance_skipping_literal(TSLexer *lexer);
+enum { INTERPOLATION_LOOKAHEAD_DEPTH = 16 };
+static int32_t advance_skipping_literal(TSLexer *lexer, unsigned nesting);
+static bool skip_parentheses(TSLexer *lexer, unsigned budget);
 
 #include "awaitIdentifier.h"
 #include "recordKeyword.h"
@@ -773,7 +775,7 @@ static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
         if (skip_ws_and_comments(lexer) && brackets == 0) return false;
         int32_t c = lexer->lookahead;
         if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
-        c = advance_skipping_literal(lexer);
+        c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
         brackets += (c == '[') - (c == ']');
         if (brackets == 0) angles += (c == '<') - (c == '>');
         if (brackets == 0 && c == '>' && angles == 0) return true;
@@ -794,16 +796,6 @@ static bool local_function_body_follows(TSLexer *lexer) {
     return buf_equals(word, length, "where");
 }
 
-// Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
-static void skip_verbatim_string(TSLexer *lexer) {
-    while (!at_eof(lexer)) {
-        int32_t c = lexer->lookahead;
-        advance(lexer);
-        if (c == '"' && lexer->lookahead != '"') return;
-        if (c == '"') advance(lexer);
-    }
-}
-
 // Skips the rest of a raw string after its opening run of `quotes` quotes, through a run of as many.
 static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
     while (lexer->lookahead == '"') {
@@ -816,18 +808,31 @@ static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
     }
 }
 
-// Skips the rest of a regular string or character literal closed by `quote` on the same line.
-static void skip_quoted_literal(TSLexer *lexer, int32_t quote) {
-    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead) && lexer->lookahead != quote) {
-        if (lexer->lookahead == '\\') advance(lexer);
+static void skip_quoted_literal(TSLexer *lexer, int32_t quote, bool verbatim, bool interpolated, unsigned nesting) {
+    while (!at_eof(lexer)) {
+        int32_t ch = lexer->lookahead;
         advance(lexer);
+        if (ch == quote) {
+            if (!verbatim || lexer->lookahead != quote) break;
+            advance(lexer);
+        } else if (!verbatim && ch == '\\') {
+            advance(lexer);
+        } else if (!verbatim && is_line_terminator(ch)) {
+            break;
+        } else if (interpolated && ch == '{' && nesting) {
+            if (lexer->lookahead == '{') {
+                advance(lexer);
+                continue;
+            }
+            for (unsigned braces = 1; braces && !at_eof(lexer);) {
+                int32_t token = advance_skipping_literal(lexer, nesting - 1);
+                braces += (token == '{') - (token == '}');
+            }
+        }
     }
-    advance(lexer);
 }
 
-// Advances past a character, skipping a whole comment or string or character literal, whose punctuation does not count.
-// Returns the character, or 0 after a comment.
-static int32_t advance_skipping_literal(TSLexer *lexer) {
+static int32_t advance_skipping_literal(TSLexer *lexer, unsigned nesting) {
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
@@ -835,18 +840,22 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
         else skip_block_comment(lexer);
         return 0;
     }
-    if (c == '@' && lexer->lookahead == '"') {
+    bool verbatim = c == '@', interpolated = c == '$';
+    if ((verbatim && lexer->lookahead == '$') || (interpolated && lexer->lookahead == '@')) {
         advance(lexer);
-        skip_verbatim_string(lexer);
-        return '"';
+        verbatim = interpolated = true;
     }
-    if (c == '"' && lexer->lookahead == '"') {
+    if ((verbatim || interpolated) && lexer->lookahead == '"') {
         advance(lexer);
-        // `""` is an empty string, and a third quote opens a raw string.
+        c = '"';
+    }
+    if (c != '"' && c != '\'') return c;
+    if (!verbatim && c == '"' && lexer->lookahead == '"') {
+        advance(lexer);
         if (lexer->lookahead == '"') skip_raw_string(lexer, 2);
         return c;
     }
-    if (c == '"' || c == '\'') skip_quoted_literal(lexer, c);
+    skip_quoted_literal(lexer, c, verbatim, interpolated, nesting);
     return c;
 }
 
@@ -858,10 +867,14 @@ static bool parameter_list_follows(TSLexer *lexer) {
         if (!skip_type_parameters(lexer, &budget) || skip_ws_and_comments(lexer)) return false;
         if (lexer->lookahead != '(') return false;
     }
+    return skip_parentheses(lexer, budget) && local_function_body_follows(lexer);
+}
+
+static bool skip_parentheses(TSLexer *lexer, unsigned budget) {
     for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
-        int32_t c = advance_skipping_literal(lexer);
+        int32_t c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
         if (c == '(') depth++;
-        if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
+        if (c == ')' && --depth == 0) return true;
     }
     return false;
 }
@@ -969,7 +982,7 @@ static bool lambda_follows(TSLexer *lexer) {
         // A division inside a parameter or attribute group belongs to a default or argument value.
         if (skip_trivia_and_directives(lexer) && depth == 0) return false;
         bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
-        int32_t c = advance_skipping_literal(lexer);
+        int32_t c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
         if (identifier) {
             advance_identifier(lexer);
             if (depth > 0) continue;
@@ -1024,7 +1037,7 @@ static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation, bool *em
         skip_trivia_and_directives(lexer);
         if (at_eof(lexer)) return true;
         bool identifier = is_id_continue(lexer->lookahead);
-        int32_t c = advance_skipping_literal(lexer);
+        int32_t c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
         if (identifier) {
             advance_identifier(lexer);
         } else if (c == '(' || c == '[' || c == '{') {

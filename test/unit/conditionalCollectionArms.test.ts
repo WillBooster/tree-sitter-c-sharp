@@ -35,6 +35,7 @@ test('parses collection-arm type operators after a non-ASCII comment without cha
   try {
     for (const [consequence, alternative] of [
       ['[x]', 'e'],
+      ['[$@"{F("generated C#")}\n#if false\n"]', 'e'],
       ['[x is T]', 'e'],
       ['[x as T]', 'e as T'],
       ['[x is T?[]]', 'e as T?'],
