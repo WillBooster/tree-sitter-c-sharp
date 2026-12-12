@@ -57,6 +57,22 @@ test('completes nullable as-types before binary operators and type tests', () =>
   ]);
 });
 
+test('keeps nullable local functions across directives in the header', () => {
+  const parser = new Parser().setLanguage(language);
+  const gap = '\n#if false\n>)\n#endif\n';
+  const tree = parser.parse(
+    `class C { void M() { C? Build${gap}<${gap}T>${gap}(${gap}T arg)\n#line 100\n=> null; } }`
+  )!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const [local] = tree.rootNode.descendantsOfType('local_function_statement');
+    expect(local?.descendantsOfType('nullable_type').map((type) => type.text)).toEqual(['C?']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('preserves nullable ownership before function-pointer calling conventions', () => {
   assertAlternatives([
     'a as delegate*<int, void>',

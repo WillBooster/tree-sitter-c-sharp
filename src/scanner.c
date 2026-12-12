@@ -738,11 +738,13 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
     return false;
 }
 
+static bool skip_trivia_and_directives(TSLexer *lexer);
+
 // Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
 // parameters may hold any argument tokens.
 static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
     for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
-        if (skip_ws_and_comments(lexer) && brackets == 0) return false;
+        if (skip_trivia_and_directives(lexer) && brackets == 0) return false;
         int32_t c = lexer->lookahead;
         if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
         c = advance_skipping_literal(lexer);
@@ -755,7 +757,7 @@ static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
 
 // Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
 static bool local_function_body_follows(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return false;
+    if (skip_trivia_and_directives(lexer)) return false;
     if (lexer->lookahead == '{') return true;
     if (lexer->lookahead == '=') {
         advance(lexer);
@@ -824,10 +826,12 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
 static bool parameter_list_follows(TSLexer *lexer) {
     unsigned budget = 1024;
     if (lexer->lookahead == '<') {
-        if (!skip_type_parameters(lexer, &budget) || skip_ws_and_comments(lexer)) return false;
+        if (!skip_type_parameters(lexer, &budget) || skip_trivia_and_directives(lexer)) return false;
         if (lexer->lookahead != '(') return false;
     }
-    for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
+    for (unsigned depth = 0; budget > 0; budget--) {
+        if (skip_trivia_and_directives(lexer)) continue;
+        if (at_eof(lexer)) return false;
         int32_t c = advance_skipping_literal(lexer);
         if (c == '(') depth++;
         if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
@@ -864,8 +868,6 @@ static QuestionReading name_ends_type(TSLexer *lexer) {
     size_t length = consume_identifier_into(lexer, word, sizeof word);
     return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
 }
-
-static bool skip_trivia_and_directives(TSLexer *lexer);
 
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
 // keyword that continues a pattern or an expression after a type.
