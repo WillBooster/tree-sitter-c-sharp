@@ -101,7 +101,7 @@ impl Projection<'_> {
         let selected = match kind {
             "define" | "undef" => {
                 if active {
-                    let name = symbol(argument)?;
+                    let name = definition_name(argument)?;
                     if kind == "define" {
                         defined.insert(name);
                     } else {
@@ -172,6 +172,14 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     (&text[..i], start + i + width)
 }
 
+fn definition_name(argument: &str) -> Result<String, String> {
+    let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
+    if !trivia.trim_matches(space).is_empty() {
+        return Err("Unexpected text after conditional symbol".into());
+    }
+    symbol(token)
+}
+
 fn space(c: char) -> bool {
     separator(c) || c == '\u{feff}'
 }
@@ -195,8 +203,7 @@ fn conditional(line: &str) -> Option<(&str, &str)> {
             kind,
             rest.split_once("//")
                 .map_or(rest, |v| v.0)
-                .trim_start_matches(space)
-                .trim_end_matches(separator),
+                .trim_start_matches(space),
         )
     })
 }
@@ -279,7 +286,7 @@ var active = true;
 
     #[test]
     fn parser_sees_only_selected_code_after_unicode_directives() {
-        let source = "#define false\u{feff} \t// keep\n#undef true\u{feff}\n#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
+        let source = "#define false\u{feff} \u{feff}\t// keep\n#undef true\u{feff}\n#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL \u{feff}\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
         let view = project(source, &["DEBUG"]).unwrap();
         let mut parser = Parser::new();
         parser.set_language(&crate::LANGUAGE.into()).unwrap();
@@ -287,7 +294,7 @@ var active = true;
         assert_eq!(view.code.trim(), "class A {}");
         assert_eq!(
             &source[view.definitions.last().unwrap().clone()],
-            "#\u{2003}define\u{2003}LO\u{feff}CAL"
+            "#\u{2003}define\u{2003}LO\u{feff}CAL \u{feff}"
         );
     }
 }
