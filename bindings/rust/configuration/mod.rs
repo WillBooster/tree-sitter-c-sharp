@@ -173,7 +173,11 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
 }
 
 fn space(c: char) -> bool {
-    c.is_whitespace() || matches!(c, '\u{feff}' | '\u{1a}')
+    separator(c) || c == '\u{feff}'
+}
+
+fn separator(c: char) -> bool {
+    c.is_whitespace() || c == '\u{1a}'
 }
 
 fn conditional(line: &str) -> Option<(&str, &str)> {
@@ -191,7 +195,8 @@ fn conditional(line: &str) -> Option<(&str, &str)> {
             kind,
             rest.split_once("//")
                 .map_or(rest, |v| v.0)
-                .trim_matches(space),
+                .trim_start_matches(space)
+                .trim_end_matches(separator),
         )
     })
 }
@@ -274,7 +279,7 @@ var active = true;
 
     #[test]
     fn parser_sees_only_selected_code_after_unicode_directives() {
-        let source = "#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
+        let source = "#define false\u{feff} \t// keep\n#undef true\u{feff}\n#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
         let view = project(source, &["DEBUG"]).unwrap();
         let mut parser = Parser::new();
         parser.set_language(&crate::LANGUAGE.into()).unwrap();
