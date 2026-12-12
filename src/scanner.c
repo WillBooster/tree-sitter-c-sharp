@@ -989,15 +989,15 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 // Split only at evidence of an arm. Bound overlapping delimiter nesting, not sibling operators.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
-    const char *stops = dollars ? ":}" : ":;),]}?";
+    const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, depth)) >= 0) {
         if (!depth && is_ascii_in(c, stops)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         if (!depth && !dollars && starts_lambda(lexer, c)) return true;
     }
-    if (c < 0) return false;
     if (!dollars) return c == ':';
+    if (c != ':' && c != '}') return false;
     while (c == ':' && !at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
     return consume_run(lexer, '}') + (c == '}') >= dollars;
 }
