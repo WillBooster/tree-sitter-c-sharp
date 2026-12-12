@@ -110,6 +110,7 @@ test('separates typed switch guards from the following label', () => {
   try {
     for (const [guard, kind] of [
       ['o is int ? Ready() : otherwise', 'conditional_expression'],
+      ['o is int ? [] : otherwise', 'collection_expression'],
       ['o as int? [] is not null', 'array_type'],
     ] as const) {
       const tree = parser.parse(`switch (o) { case var _ when ${guard}: Done: break; }`)!;
