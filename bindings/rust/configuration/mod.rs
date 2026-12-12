@@ -56,6 +56,17 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
 /// For exact branch ranges, pass `Some(symbols)`. A directive inside a comment
 /// in one build can delimit a disabled region in another.
 pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
+    let (mut projection, excluded) = scan(source, symbols)?;
+    if let Some(excluded) = excluded {
+        projection.view = SourceView::selected(source, excluded)
+            .map_err(|index| format!("Invalid exclusion at index {index}"))?;
+    }
+    Ok(projection)
+}
+
+type Selection<'a> = (Projection<'a>, Option<Vec<Range<usize>>>);
+
+fn scan<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Selection<'a>, String> {
     let mut projection = Projection {
         view: SourceView::written(source),
         definitions: Vec::new(),
@@ -63,7 +74,7 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         tested_symbols: HashSet::new(),
     };
     let Some(symbols) = symbols else {
-        return Ok(projection);
+        return Ok((projection, None));
     };
     let mut defined = symbols
         .iter()
@@ -101,9 +112,7 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
     if !groups.is_empty() {
         return Err("Missing #endif".into());
     }
-    projection.view = SourceView::selected(source, excluded)
-        .map_err(|index| format!("Invalid exclusion at index {index}"))?;
-    Ok(projection)
+    Ok((projection, Some(excluded)))
 }
 
 impl Projection<'_> {

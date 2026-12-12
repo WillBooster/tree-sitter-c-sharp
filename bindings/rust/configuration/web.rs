@@ -1,4 +1,4 @@
-use super::{Branch, select};
+use super::{Branch, scan};
 use js_sys::{Array, JsString, Uint32Array};
 use serde::Serialize;
 use std::ops::Range;
@@ -26,8 +26,8 @@ pub fn project(source: JsString, symbols: Option<Vec<String>>) -> Result<JsValue
         .as_ref()
         .map(|v| v.iter().map(String::as_str).collect::<Vec<_>>());
     let text = String::from(&source);
-    let projection = select(&text, names.as_deref()).map_err(|e| JsError::new(&e))?;
-    let excluded = projection.view.excluded();
+    let (projection, ranges) = scan(&text, names.as_deref()).map_err(|e| JsError::new(&e))?;
+    let excluded = ranges.as_deref();
     let code = mask(&source, &text, excluded.unwrap_or_default());
     let mut offsets = Vec::with_capacity(text.len() + 1);
     for (byte, c) in text.char_indices() {
