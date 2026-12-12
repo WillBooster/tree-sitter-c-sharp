@@ -31,8 +31,10 @@ type WasmModule = typeof globalThis extends { WebAssembly: { Module: { prototype
 type WasmExports = typeof globalThis extends { WebAssembly: { Instance: { prototype: { exports: infer E } } } }
   ? E
   : Record<string, unknown>;
-type SyncInput = ArrayBuffer | ArrayBufferView | WasmModule;
-type Input = string | Request | URL | Response | SyncInput;
+type Bytes = ArrayBuffer | ArrayBufferView;
+type Payload = Response | Bytes;
+type Input = string | Request | URL | Payload | Promise<Payload>;
 
-export function initSync(options: { module: SyncInput }): WasmExports;
-export default function init(options?: { module_or_path: Input | Promise<Input> }): Promise<WasmExports>;
+export function initSync(options: { module: Bytes | WasmModule }): WasmExports;
+/** Await a URL before passing it in. Only responses and bytes may be promised. */
+export default function init(options?: { module_or_path: Input }): Promise<WasmExports>;
