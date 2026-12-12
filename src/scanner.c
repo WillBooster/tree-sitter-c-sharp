@@ -327,9 +327,12 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
     // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
-    if (valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] && !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] &&
-        !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] && !valid_symbols[END_OF_INPUT] && !valid_symbols[DIRECTIVE_NEWLINE] &&
-        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] && !valid_symbols[INTERPOLATION_STRING_CONTENT]) {
+    bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
+    bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
+        !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
+        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
+        !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
+    if (code_trivia && !directive_end) {
         while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '#') {
             advance(lexer);
@@ -337,7 +340,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
+    }
+
+    if (code_trivia && valid_symbols[COMMENT]) {
+        while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
+        if (lexer->lookahead == '/') return scan_block_extra(lexer);
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
@@ -367,9 +374,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
     if (valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE]) {
         while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
-        if (!valid_symbols[FILE_DIRECTIVE_NEWLINE] && valid_symbols[COMMENT] && lexer->lookahead == '/') {
-            return scan_block_extra(lexer);
-        }
         if (is_line_terminator(lexer->lookahead)) {
             bool cr = lexer->lookahead == '\r';
             advance(lexer);
