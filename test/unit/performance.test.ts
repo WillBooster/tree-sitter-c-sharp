@@ -884,5 +884,9 @@ test.each([
   'x ? [$"{)}"] : y + ',
   'x ? [$"{F(a}"] : y + ',
 ])('recovers from repeated malformed interpolation holes %j in linear time', { timeout: 60_000 }, (line) => {
-  expectBoundedGrowth(`class C { void M() {\n${line.repeat(500)}} }`, `class C { void M() {\n${line.repeat(5000)}} }`);
+  expectBoundedGrowth(
+    `class C { void M() {\n${line.repeat(500)}} }`,
+    `class C { void M() {\n${line.repeat(5000)}} }`,
+    'unchecked'
+  );
 });
