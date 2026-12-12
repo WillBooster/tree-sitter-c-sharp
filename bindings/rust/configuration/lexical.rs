@@ -1,5 +1,3 @@
-//! Track multiline lexical contexts only in selected text. Disabled text need not tokenize at all.
-
 #[derive(Default)]
 pub(super) struct LexicalState(Vec<Context>);
 

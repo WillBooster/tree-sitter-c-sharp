@@ -179,8 +179,8 @@ and PS. Parser rows count only LF.
 Each entry in `branches` identifies the first branch of its group by index, its directive
 line (excluding the terminator), condition (absent for `#else`), body and selection.
 The body stops at the next alternative or closing directive. Nested bodies overlap their
-parents. The written view follows the scanner's lexical context to distinguish directives
-from comments and strings. Read the original text from `source` to round-trip all arms.
+parents. The written view recognizes comments and strings in each arm. When a delimiter
+never closes, the written view recovers directive lines in the unfinished text. Read the original text from `source` to round-trip all arms.
 
 The selector evaluates `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and
 `#undef` directives in source order. It masks these directives and inactive text with spaces,

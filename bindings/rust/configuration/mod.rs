@@ -56,17 +56,20 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
 /// Parsing `&projection.view` retains the original UTF-8 byte positions in either case.
 /// Written views tolerate unmatched directives. Open branches extend to EOF.
 pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
-    let mut defined = symbols
-        .unwrap_or_default()
-        .iter()
-        .map(|name| symbol(name))
-        .collect::<Result<HashSet<_>, _>>()?;
     let mut projection = Projection {
         view: SourceView::written(source),
         definitions: Vec::new(),
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
     };
+    let Some(symbols) = symbols else {
+        projection.read_written(source);
+        return Ok(projection);
+    };
+    let mut defined = symbols
+        .iter()
+        .map(|name| symbol(name))
+        .collect::<Result<HashSet<_>, _>>()?;
     let mut lexical = LexicalState::default();
     let mut groups = Vec::new();
     let mut excluded = Vec::new();
@@ -76,20 +79,17 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         let (line, end) = line_at(source, offset);
         let directive = read_line(&mut lexical, line, active);
         if let Some(command) = directive {
-            let next = projection.process(
-                &mut groups,
-                symbols.map(|_| &mut defined),
-                active,
-                offset..end,
-                command,
-            );
-            active = match next {
-                Ok(value) => value,
-                Err(_) if symbols.is_none() => active,
-                Err(error) => return Err(format!("{error} at byte {offset}")),
-            };
+            active = projection
+                .process(
+                    &mut groups,
+                    Some(&mut defined),
+                    active,
+                    offset..end,
+                    command,
+                )
+                .map_err(|error| format!("{error} at byte {offset}"))?;
         }
-        if symbols.is_some() && !line.is_empty() {
+        if !line.is_empty() {
             projection.record_line(
                 &mut excluded,
                 offset..offset + line.len(),
@@ -99,17 +99,41 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         }
         offset = end;
     }
-    if symbols.is_some() && !groups.is_empty() {
+    if !groups.is_empty() {
         return Err("Missing #endif".into());
     }
-    if symbols.is_some() {
-        projection.view = SourceView::selected(source, excluded)
-            .map_err(|index| format!("Invalid exclusion at index {index}"))?;
-    }
+    projection.view = SourceView::selected(source, excluded)
+        .map_err(|index| format!("Invalid exclusion at index {index}"))?;
     Ok(projection)
 }
 
 impl Projection<'_> {
+    fn read_written(&mut self, source: &str) {
+        let mut lexical = LexicalState::default();
+        let mut groups = Vec::new();
+        let mut pending = Vec::new();
+        let mut offset = 0;
+        while offset < source.len() {
+            let (line, end) = line_at(source, offset);
+            if !lexical.in_code() {
+                if let Some(command) = directive(line) {
+                    pending.push((offset..end, command));
+                }
+                lexical.consume(line);
+                if lexical.in_code() {
+                    pending.clear();
+                }
+            } else if let Some(command) = read_line(&mut lexical, line, true) {
+                let _ = self.process(&mut groups, None, true, offset..end, command);
+            }
+            offset = end;
+        }
+        // An unfinished comment or literal in disabled text need not have a closing delimiter.
+        for (range, command) in pending {
+            let _ = self.process(&mut groups, None, true, range, command);
+        }
+    }
+
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
@@ -222,8 +246,7 @@ impl Projection<'_> {
         defined: Option<&HashSet<String>>,
     ) -> Result<bool, String> {
         let Some(defined) = defined else {
-            // Match the written scanner's choice of lexical context without assigning a build.
-            return Ok(argument.trim_end_matches(space) != "false");
+            return Ok(false);
         };
         evaluate(argument, |name| {
             let value = defined.contains(&name);
@@ -270,10 +293,8 @@ fn read_line<'a>(
     line: &'a str,
     active: bool,
 ) -> Option<(&'a str, &'a str)> {
-    if !active || lexical.in_code() {
-        if let Some(tail) = line.trim_start_matches(space).strip_prefix('#') {
-            return conditional(tail.trim_start_matches(space));
-        }
+    if (!active || lexical.in_code()) && line.trim_start_matches(space).starts_with('#') {
+        return directive(line);
     }
     if active {
         lexical.consume(line);
@@ -281,7 +302,11 @@ fn read_line<'a>(
     None
 }
 
-fn conditional(tail: &str) -> Option<(&str, &str)> {
+fn directive(line: &str) -> Option<(&str, &str)> {
+    let tail = line
+        .trim_start_matches(space)
+        .strip_prefix('#')?
+        .trim_start_matches(space);
     let len = tail.bytes().take_while(u8::is_ascii_lowercase).count();
     let (kind, rest) = tail.split_at(len);
     if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
@@ -327,6 +352,20 @@ mod tests {
         let offset = empty.view.code().find("class").unwrap();
         assert_eq!(offset, source.find("class").unwrap());
         assert_eq!(empty.view.line_index().point(offset).unwrap().row, 5);
+    }
+
+    #[test]
+    fn written_alternatives_end_outside_comments_and_literals() {
+        for text in ["/*\n#if FAKE\n*/", "@\"\n#endif\n\"", "/*"] {
+            let source = format!("#if DEBUG\n#else\n{text}\n#endif\nclass Shared {{}}");
+            let written = select(&source, None).unwrap();
+            assert_eq!(written.branches.len(), 2);
+            assert_eq!(
+                &source[written.branches[1].body.clone()],
+                format!("{text}\n")
+            );
+            assert!(!written.tested_symbols.contains("FAKE"));
+        }
     }
 
     #[test]
