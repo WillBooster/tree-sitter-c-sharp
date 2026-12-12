@@ -15518,6 +15518,10 @@
     {
       "type": "SYMBOL",
       "name": "_creation_nullable_question"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "comment"
     }
   ],
   "inline": [

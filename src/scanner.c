@@ -48,6 +48,7 @@ enum TokenType {
     MEMBER_RECORD_MODIFIER,
     CREATION_TYPE_START,
     CREATION_NULLABLE_QUESTION,
+    COMMENT,
 };
 
 typedef enum {
@@ -90,7 +91,7 @@ static inline bool is_space_but_line_feed(int32_t c) {
 }
 
 static bool skip_block_comment(TSLexer *lexer);
-static void skip_line_comment(TSLexer *lexer);
+static void advance_to_line_end(TSLexer *lexer);
 
 // The parameter-list caller requires a consumed non-comment slash to remain invalid.
 // Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
@@ -103,25 +104,29 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
         }
         if (c != '/') return false;
         advance(lexer);
-        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else if (lexer->lookahead == '*') skip_block_comment(lexer);
         else return true;
     }
 }
 
-static bool skip_block_comment(TSLexer *lexer) {
+static bool scan_block_extra(TSLexer *lexer) {
     advance(lexer);
-    int32_t previous = 0;
-    while (!at_eof(lexer) && !(previous == '*' && lexer->lookahead == '/')) {
-        previous = lexer->lookahead;
-        advance(lexer);
-    }
-    if (at_eof(lexer)) return false;
+    if (lexer->lookahead != '*') return false;
     advance(lexer);
+    const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
+    lexer->scan_block_comment(lexer, stops);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMENT;
     return true;
 }
 
-static void skip_line_comment(TSLexer *lexer) {
+static bool skip_block_comment(TSLexer *lexer) {
+    advance(lexer);
+    return lexer->scan_block_comment(lexer, 0) != TSBlockCommentUnterminated;
+}
+
+static void advance_to_line_end(TSLexer *lexer) {
     while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
 }
 
@@ -323,16 +328,22 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
     // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
-    if (valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] && !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] &&
-        !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] && !valid_symbols[END_OF_INPUT] && !valid_symbols[DIRECTIVE_NEWLINE] &&
-        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] && !valid_symbols[INTERPOLATION_STRING_CONTENT]) {
-        while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '#') {
+    bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
+    bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
+        !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
+        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
+        !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
+    if (code_trivia) {
+        while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
+            skip(lexer);
+        }
+        if (!directive_end && lexer->lookahead == '#') {
             advance(lexer);
             if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
@@ -820,7 +831,7 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
     advance(lexer);
     if (c == '/' && (lexer->lookahead == '/' || lexer->lookahead == '*')) {
-        if (lexer->lookahead == '/') skip_line_comment(lexer);
+        if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else skip_block_comment(lexer);
         return 0;
     }

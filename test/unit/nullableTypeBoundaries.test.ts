@@ -66,6 +66,20 @@ test('preserves nullable ownership before function-pointer calling conventions',
   ]);
 });
 
+test('keeps a nullable declaration across a disabled branch and a line mapping', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('T?\n#if false\nunused;\n#endif\nvalue\n#line hidden\n= null;')!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const declaration = tree.rootNode.descendantsOfType('variable_declaration')[0]!;
+    expect(declaration.childForFieldName('type')?.type).toBe('nullable_type');
+    expect(declaration.descendantsOfType('variable_declarator')[0]?.childForFieldName('name')?.text).toBe('value');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 function assertAlternatives(alternatives: string[]): void {
   const parser = new Parser().setLanguage(language);
   try {

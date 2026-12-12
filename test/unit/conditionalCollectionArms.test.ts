@@ -35,6 +35,8 @@ test('parses collection-arm type operators after a non-ASCII comment without cha
   try {
     for (const [consequence, alternative] of [
       ['[x]', 'e'],
+      ['[$@"{F("generated C#")}\n#if false\n"\n]', 'e'],
+      ['[$"{value:hh//mm}"]', 'e'],
       ['[x is T]', 'e'],
       ['[x as T]', 'e as T'],
       ['[x is T?[]]', 'e as T?'],
@@ -90,6 +92,33 @@ test('does not carry type uncertainty across statement and block boundaries', ()
     parser.delete();
   }
 });
+
+test('ignores disabled statements on either side of a collection arm', () => {
+  const parser = new Parser().setLanguage(language);
+  const arm = '[a]';
+  const tree = parser.parse(`var x = c ?\n#if false\n0\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
+  try {
+    assertConditional(tree, 'c', arm, 'b');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
+test.each(['', '#if DEBUG\nint x;\n#endif '])(
+  'keeps a field in its class after an unfinished comment following %j',
+  (prefix) => {
+    const parser = new Parser().setLanguage(language);
+    const tree = parser.parse(`class C {\n${prefix}/* }\nint y;\n}`)!;
+    try {
+      const declaration = tree.rootNode.descendantsOfType('class_declaration')[0]!;
+      expect(declaration.descendantsOfType('field_declaration').map((field) => field.text)).toContain('int y;');
+    } finally {
+      tree.delete();
+      parser.delete();
+    }
+  }
+);
 
 function assertConditional(tree: Tree, condition: string, consequence: string, alternative: string): void {
   expect(tree.rootNode.hasError, tree.rootNode.text).toBe(false);

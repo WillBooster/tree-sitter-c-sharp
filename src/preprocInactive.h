@@ -13,10 +13,6 @@ static size_t read_directive_name(TSLexer *lexer, char *name, size_t max) {
     return length;
 }
 
-static void advance_to_line_end(TSLexer *lexer) {
-    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) advance(lexer);
-}
-
 // Whether the condition of an `#if`, which the lexer is in, is the literal `false`. Other conditions name build
 // symbols that the source cannot tell, so their branch is kept as written.
 static bool condition_is_false(TSLexer *lexer) {
@@ -36,7 +32,6 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
     unsigned depth = 0;
     for (;;) {
         advance_to_line_end(lexer);
-        lexer->mark_end(lexer);
         if (at_eof(lexer)) return;
         advance(lexer);
         while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
@@ -55,7 +50,6 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
         }
     }
     advance_to_line_end(lexer);
-    lexer->mark_end(lexer);
 }
 
 // The lexer is after `#`. Keeps the first branch of each conditional section, unless its condition is the literal
@@ -72,6 +66,7 @@ static bool scan_preproc_inactive(TSLexer *lexer) {
         return false;
     }
     skip_inactive_lines(lexer, stop_at_alternative);
+    lexer->mark_end(lexer);
     lexer->result_symbol = PREPROC_INACTIVE;
     return true;
 }
