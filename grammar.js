@@ -188,6 +188,8 @@ module.exports = grammar({
     sym('_pragma_boundary'),
     sym('_pragma_text'),
     sym('preproc_inactive'),
+    sym('_inactive_open'),
+    sym('_inactive_close'),
     sym('_conditional_access_question'),
     sym('_nullable_question'),
     sym('_ternary_question'),
@@ -353,32 +355,40 @@ module.exports = grammar({
         choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
-    _enum_declaration_initializer: ($) =>
-      seq(
+    _enum_declaration_initializer: ($) => {
+      const name = field('name', $.identifier);
+      /** @param {import('@willbooster/web-tree-sitter/dsl').Rule} header */
+      const section = (header) =>
+        prec.dynamic(
+          1,
+          seq(
+            choice($.preproc_if, alias(sym('_inactive_open'), sym('preproc_inactive'))),
+            header,
+            choice($.preproc_endif, alias(sym('_inactive_close'), sym('preproc_inactive')))
+          )
+        );
+      const base = alias($._enum_base_region, $.base_list);
+      const full = seq(name, optional(base));
+      const pending = prec.dynamic(4, seq(name, alias(':', $.base_list)));
+      const tail = alias($._enum_base_tail, $.base_list);
+      return seq(
         repeat($.attribute_list),
         repeat($.modifier),
         'enum',
         choice(
-          $._enum_header,
+          full,
+          seq(repeat1(section(full)), optional(prec.dynamic(2, base))),
           seq(
-            repeat1(
-              prec.dynamic(
-                1,
-                seq(
-                  choice($.preproc_if, sym('preproc_inactive')),
-                  $._enum_header,
-                  choice($.preproc_endif, sym('preproc_inactive'))
-                )
-              )
-            ),
-            optional(seq(optional($.preproc_if), alias($._enum_base_tail, $.base_list)))
+            repeat(section(full)),
+            section(pending),
+            repeat(section(seq(name, choice(alias(':', $.base_list), base)))),
+            tail
           )
         )
-      ),
+      );
+    },
 
-    _enum_header: ($) => prec(1, seq(field('name', $.identifier), optional(alias($._enum_base_region, $.base_list)))),
-
-    _enum_base_region: ($) => seq(':', optional($._enum_base_tail)),
+    _enum_base_region: ($) => seq(':', $._enum_base_tail),
 
     _enum_base_tail: ($) => repeat1(choice(':', $.predefined_type, $.identifier, '.', '::')),
 

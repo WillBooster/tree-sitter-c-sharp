@@ -51,6 +51,7 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
             depth--;
         } else if (depth == 0 && stop_at_alternative &&
                    (buf_equals(name, length, "else") || (buf_equals(name, length, "elif") && !condition_is_false(lexer)))) {
+            lexer->result_symbol = INACTIVE_OPEN;
             break;
         }
     }
@@ -62,7 +63,7 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
 // `false`, and matches the source that is not kept as one token: from an `#if false` through the directive line of the
 // next `#elif` that is not `#elif false` or `#else`, or the closing `#endif`, and from an `#elif` or `#else` that
 // follows a kept branch through the closing `#endif`.
-static bool scan_preproc_inactive(TSLexer *lexer) {
+static bool scan_preproc_inactive(TSLexer *lexer, const bool *valid_symbols) {
     char name[5];
     size_t length = read_directive_name(lexer, name, sizeof name);
     bool stop_at_alternative = buf_equals(name, length, "if");
@@ -71,8 +72,9 @@ static bool scan_preproc_inactive(TSLexer *lexer) {
     } else if (!buf_equals(name, length, "elif") && !buf_equals(name, length, "else")) {
         return false;
     }
+    lexer->result_symbol = stop_at_alternative ? PREPROC_INACTIVE : INACTIVE_CLOSE;
     skip_inactive_lines(lexer, stop_at_alternative);
-    lexer->result_symbol = PREPROC_INACTIVE;
+    if (!valid_symbols || !valid_symbols[lexer->result_symbol]) lexer->result_symbol = PREPROC_INACTIVE;
     return true;
 }
 

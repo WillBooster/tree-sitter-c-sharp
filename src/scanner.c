@@ -35,6 +35,8 @@ enum TokenType {
     PRAGMA_BOUNDARY,
     PRAGMA_TEXT,
     PREPROC_INACTIVE,
+    INACTIVE_OPEN,
+    INACTIVE_CLOSE,
     CONDITIONAL_ACCESS_QUESTION,
     NULLABLE_QUESTION,
     TERNARY_QUESTION,
@@ -284,7 +286,7 @@ static bool is_directive_horizontal(int32_t c);
 static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
-static bool scan_preproc_inactive(TSLexer *lexer);
+static bool scan_preproc_inactive(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_question(TSLexer *lexer, const bool *valid_symbols);
 
 typedef enum {
@@ -329,7 +331,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '#') {
             advance(lexer);
-            if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
+            if (lexer->lookahead != ':') return scan_preproc_inactive(lexer, valid_symbols);
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
@@ -738,7 +740,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     }
     if (lexer->lookahead != '#') return false;
     advance(lexer);
-    if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
+    if (lexer->lookahead != ':') return scan_preproc_inactive(lexer, NULL);
     advance(lexer);
     return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
 }
