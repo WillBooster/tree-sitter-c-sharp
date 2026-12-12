@@ -877,37 +877,20 @@
           }
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "REPEAT1",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "base_list"
-                  }
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_enum_builtin_base_choices"
-                  },
-                  "named": true,
-                  "value": "base_list"
-                }
-              ]
+          "type": "REPEAT",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_enum_base_clause"
             },
-            {
-              "type": "BLANK"
-            }
-          ]
+            "named": true,
+            "value": "base_list"
+          }
         }
       ]
     },
-    "_enum_builtin_base_choices": {
+    "_enum_base_clause": {
       "type": "SEQ",
       "members": [
         {
@@ -915,14 +898,27 @@
           "value": ":"
         },
         {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
           "type": "REPEAT1",
           "content": {
-            "type": "SYMBOL",
-            "name": "predefined_type"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "predefined_type"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_simple_name"
+              },
+              {
+                "type": "STRING",
+                "value": "."
+              },
+              {
+                "type": "STRING",
+                "value": "::"
+              }
+            ]
           }
         }
       ]
