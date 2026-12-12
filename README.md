@@ -195,7 +195,9 @@ The selector evaluates `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#def
 `#undef` directives in source order. It masks these directives and inactive text with spaces,
 preserving line breaks. Restore the original ranges in `definitions` when compiling the selected
 program. `tested_symbols` (`testedSymbols` on the Web) collects the names consulted for that
-build, including locally defined names. Evaluate each candidate build with its own symbols
+build, including locally defined names. `external_symbols` (`externalSymbols` on the Web)
+contains only names read from the build configuration before a local override.
+Evaluate each candidate build with its own symbols
 and retain those symbols with its results. Further builds can consult new symbols. Keep masked
 ranges intact when formatting and validate edits in every affected build before writing them back.
 

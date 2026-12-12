@@ -7,7 +7,10 @@ mod web;
 
 use condition::{evaluate, symbol};
 use lexical::LexicalState;
-use std::{collections::HashSet, ops::Range};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 
 use tree_sitter::SourceView;
 
@@ -19,6 +22,8 @@ pub struct Projection<'a> {
     pub branches: Vec<Branch>,
     /// Names read while selecting a build, including file-local names.
     pub tested_symbols: HashSet<String>,
+    /// Names read before an active local definition or undefinition overrides them.
+    pub external_symbols: HashSet<String>,
 }
 
 #[derive(Debug)]
@@ -36,6 +41,11 @@ pub struct Branch {
     /// Up to the start of the next alternative or closing directive.
     pub body: Range<usize>,
     pub active: bool,
+}
+
+struct Symbols {
+    external: HashSet<String>,
+    local: HashMap<String, bool>,
 }
 
 struct Group {
@@ -72,14 +82,19 @@ fn scan<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Selection<'a>, 
         definitions: Vec::new(),
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
+        external_symbols: HashSet::new(),
     };
     let Some(symbols) = symbols else {
         return Ok((projection, None));
     };
-    let mut defined = symbols
+    let external = symbols
         .iter()
         .map(|s| symbol(s))
         .collect::<Result<_, _>>()?;
+    let mut defined = Symbols {
+        external,
+        local: HashMap::new(),
+    };
     let mut groups = Vec::new();
     let mut lexical = LexicalState::default();
     let mut excluded = Vec::new();
@@ -119,7 +134,7 @@ impl Projection<'_> {
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
-        defined: &mut HashSet<String>,
+        defined: &mut Symbols,
         active: bool,
         range: Range<usize>,
         (kind, argument): (&str, &str),
@@ -158,9 +173,12 @@ impl Projection<'_> {
         Ok(selected)
     }
 
-    fn condition(&mut self, argument: &str, defined: &HashSet<String>) -> Result<bool, String> {
+    fn condition(&mut self, argument: &str, defined: &Symbols) -> Result<bool, String> {
         evaluate(argument, |name| {
-            let value = defined.contains(&name);
+            let value = defined.local.get(&name).copied().unwrap_or_else(|| {
+                self.external_symbols.insert(name.clone());
+                defined.external.contains(&name)
+            });
             self.tested_symbols.insert(name);
             value
         })
@@ -214,17 +232,12 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     (&text[..i], start + i + width)
 }
 
-fn update(defined: &mut HashSet<String>, kind: &str, argument: &str) -> Result<(), String> {
+fn update(defined: &mut Symbols, kind: &str, argument: &str) -> Result<(), String> {
     let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
     if !trivia.trim_matches(space).is_empty() {
         return Err("Unexpected text after conditional symbol".into());
     }
-    let name = symbol(token)?;
-    if kind == "define" {
-        defined.insert(name);
-    } else {
-        defined.remove(&name);
-    }
+    defined.local.insert(symbol(token)?, kind == "define");
     Ok(())
 }
 
@@ -336,6 +349,16 @@ mod tests {
             assert!(source[branch.directive.clone()].starts_with("#"));
             assert_eq!(projection.view.code().len(), source.len());
         }
+    }
+
+    #[test]
+    fn external_reads_follow_the_selected_path() {
+        let source = "#if A\n#define B\n#undef A\n#endif\n#if A || B\nint x;\n#endif\n";
+        let selected = project(source, &["A"]).unwrap();
+        assert!(selected.tested_symbols.contains("B"));
+        assert_eq!(selected.external_symbols, ["A".into()].into());
+        let other = project(source, &[]).unwrap();
+        assert_eq!(other.external_symbols, ["A".into(), "B".into()].into());
     }
 
     #[test]

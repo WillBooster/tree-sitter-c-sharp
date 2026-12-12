@@ -15,6 +15,7 @@ struct Projection<'a> {
     definitions: Vec<Range<usize>>,
     branches: Vec<Branch>,
     tested_symbols: Vec<String>,
+    external_symbols: Vec<String>,
     line_starts: &'a [usize],
     #[serde(with = "serde_wasm_bindgen::preserve")]
     byte_offsets: Uint32Array,
@@ -34,18 +35,23 @@ pub fn project(source: JsString, symbols: Option<Vec<String>>) -> Result<JsValue
         offsets.extend(std::iter::repeat_n(byte as u32, c.len_utf16()));
     }
     offsets.push(text.len() as u32);
-    let mut tested_symbols: Vec<_> = projection.tested_symbols.into_iter().collect();
-    tested_symbols.sort_unstable();
     Ok(serde_wasm_bindgen::to_value(&Projection {
         source,
         code,
         excluded,
         definitions: projection.definitions,
         branches: projection.branches,
-        tested_symbols,
+        tested_symbols: sorted(projection.tested_symbols),
+        external_symbols: sorted(projection.external_symbols),
         line_starts: projection.view.line_index().starts(),
         byte_offsets: Uint32Array::from(offsets.as_slice()),
     })?)
+}
+
+fn sorted(names: std::collections::HashSet<String>) -> Vec<String> {
+    let mut names: Vec<_> = names.into_iter().collect();
+    names.sort_unstable();
+    names
 }
 
 // UTF-8 conversion replaces unpaired surrogates. Copy visible runs from the original JS string.

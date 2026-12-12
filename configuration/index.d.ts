@@ -13,6 +13,7 @@ export interface Projection {
     active: boolean;
   }[];
   testedSymbols: string[];
+  externalSymbols: string[];
   lineStarts: number[];
   byteOffsets: Uint32Array;
 }
