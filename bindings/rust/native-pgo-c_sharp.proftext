@@ -565,11 +565,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-12356246318195350137
+12128553947813682445
 # Num Counters:
-38
+37
 # Counter Values:
-0
 0
 0
 0
@@ -1370,17 +1369,6 @@ scanner.c:skip_ws_and_comments
 5157
 5154
 5154
-0
-0
-
-scanner.c:starts_lambda_return_type
-# Func Hash:
-706929329056
-# Num Counters:
-4
-# Counter Values:
-0
-0
 0
 0
 

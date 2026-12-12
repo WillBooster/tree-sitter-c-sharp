@@ -960,7 +960,6 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
 }
 
 static int32_t probe_next(TSLexer *lexer, unsigned nesting);
-static bool starts_lambda_return_type(TSLexer *lexer);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
@@ -980,7 +979,6 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         if (c == ']' && !skip_trivia_and_directives(lexer)) {
             if (lexer->lookahead == '.') return false;
             attribute_prefix = is_ascii_in(lexer->lookahead, "[(");
-            if (starts_lambda_return_type(lexer)) return true;
         } else {
             attribute_prefix = c == ')' && !skip_trivia_and_directives(lexer) && lexer->lookahead == '=';
         }
@@ -1004,11 +1002,6 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
     }
     if (is_id_continue(c)) advance_identifier(lexer);
     return c;
-}
-
-static bool starts_lambda_return_type(TSLexer *lexer) {
-    if (is_ascii_in(lexer->lookahead, "@\\")) return true;
-    return is_id_start(lexer->lookahead) && name_ends_type(lexer) != TERNARY;
 }
 
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim) {
