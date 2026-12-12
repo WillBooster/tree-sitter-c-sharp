@@ -111,14 +111,8 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
 
 static bool skip_block_comment(TSLexer *lexer) {
     advance(lexer);
-    int32_t previous = 0;
-    while (!at_eof(lexer) && !(previous == '*' && lexer->lookahead == '/')) {
-        previous = lexer->lookahead;
-        advance(lexer);
-    }
-    if (at_eof(lexer)) return false;
-    advance(lexer);
-    return true;
+    const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
+    return lexer->scan_block_comment(lexer, stops) != TSBlockCommentUnterminated;
 }
 
 static void skip_line_comment(TSLexer *lexer) {
