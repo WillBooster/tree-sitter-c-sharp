@@ -220,23 +220,19 @@ impl Projection<'_> {
         if !eligible && defined.is_some() {
             return Ok(Some(false));
         }
-        let mut unknown = false;
         let result = evaluate(argument, |name| {
-            unknown |= defined.is_none();
-            let value = defined.is_some_and(|names| names.contains(&name));
+            let value = defined.map(|names| names.contains(&name));
             self.tested_symbols.insert(name);
             value
         });
         if defined.is_some() {
-            return result.map(Some);
+            return result;
         }
-        // Only a definitely disabled arm may contain arbitrary text, including unmatched delimiters.
-        Ok(if !eligible {
-            Some(false)
-        } else if unknown {
-            None
+        // Disabled text may contain invalid conditions. A written view retains their spelling.
+        Ok(if eligible {
+            result.unwrap_or_default()
         } else {
-            result.ok()
+            Some(false)
         })
     }
 }
@@ -421,7 +417,7 @@ var active = true;
         assert!(projection.view.code().contains("#if DEBUG"));
         assert!(projection.view.code().contains("var active"));
         assert!(!projection.view.code().contains("unfinished"));
-        let disabled = "#if false\n/*\n#endif\n/* comment */\nclass Following {}";
+        let disabled = "#if DEBUG && false\n/*\n#endif\n/* comment */\nclass Following {}";
         let written = select(disabled, None).unwrap();
         assert_eq!(&disabled[written.branches[0].body.clone()], "/*\n");
         let open = "#if DEBUG\n/*";
