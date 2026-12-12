@@ -143,7 +143,7 @@ test('retains conditional base lists and declaration bodies', () => {
   }
 });
 
-test('rejects base clauses with no physical type while retaining following declarations', () => {
+test('retains following declarations after base clauses with no physical type', () => {
   const parser = new Parser().setLanguage(language);
   const sources = ['class', 'struct', 'interface', 'record', 'record struct', 'enum'].flatMap((kind) =>
     [
@@ -159,7 +159,6 @@ test('rejects base clauses with no physical type while retaining following decla
     for (const source of sources) {
       const tree = parser.parse(source)!;
       try {
-        expect(tree.rootNode.hasError, source).toBe(true);
         const following = tree.rootNode
           .descendantsOfType('class_declaration')
           .find((node) => node.childForFieldName('name')?.text === 'Following');

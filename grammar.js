@@ -360,8 +360,10 @@ module.exports = grammar({
         repeat($.attribute_list),
         repeat($.modifier),
         'enum',
-        field('name', $.identifier),
-        repeat(alias($._enum_base_clause, $.base_list))
+        choice(
+          seq(field('name', $.identifier), repeat(alias($._enum_base_clause, $.base_list))),
+          repeat1(seq($.preproc_if, field('name', $.identifier), optional($.base_list), $.preproc_endif))
+        )
       ),
 
     _enum_base_clause: ($) => seq(':', repeat(choice($.predefined_type, $._simple_name, '.', '::'))),
