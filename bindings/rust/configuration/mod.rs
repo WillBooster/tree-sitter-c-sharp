@@ -108,7 +108,7 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         }
         offset = end;
     }
-    // A disabled opener can appear to close in a later arm. Prefer real boundaries and recover only unmatched groups.
+    // Only unfinished lexical contexts can hide directives that need recovery at EOF.
     for (range, command) in pending {
         let _ = projection.process(&mut groups, &mut defined, true, ALL, range, command);
     }
@@ -278,16 +278,16 @@ fn read_line<'a>(
     pending: Option<&mut Pending<'a>>,
 ) -> Option<(&'a str, &'a str)> {
     if active == NONE || (lexical.in_code() && line.trim_start_matches(space).starts_with('#')) {
-        let command = directive(line);
-        if let Some(pending) = pending.filter(|_| command.is_some()) {
-            pending.clear();
-        }
-        return command;
-    }
-    if let Some(pending) = pending.filter(|_| !lexical.in_code()) {
-        pending.extend(directive(line).map(|command| (range, command)));
+        return directive(line);
     }
     lexical.consume(line);
+    if let Some(pending) = pending {
+        if lexical.in_code() {
+            pending.clear();
+        } else {
+            pending.extend(directive(line).map(|command| (range, command)));
+        }
+    }
     None
 }
 
@@ -354,6 +354,10 @@ mod tests {
                 format!("{text}\n")
             );
             assert!(!written.tested_symbols.contains("FAKE"));
+            let open = format!("#if DEBUG\n{text}\nclass Shared {{}}");
+            let unclosed = select(&open, None).unwrap();
+            assert_eq!(unclosed.branches.len(), 1);
+            assert_eq!(unclosed.branches[0].body.end, open.len());
         }
     }
 
