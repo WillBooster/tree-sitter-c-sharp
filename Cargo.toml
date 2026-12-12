@@ -19,6 +19,7 @@ name = "tree_sitter_c_sharp"
 path = "bindings/rust/lib.rs"
 
 [dependencies]
+unicode-general-category = "1"
 tree-sitter-language = "0.1"
 
 [build-dependencies]
