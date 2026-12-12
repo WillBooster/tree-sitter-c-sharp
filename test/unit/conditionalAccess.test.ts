@@ -16,6 +16,8 @@ test('binds conditional member and element access before surrounding operators',
       for (const expression of [
         `${access} /* trailing */ + y`,
         `${access}\n#if false\n];\n#endif\n+ y`,
+        `y switch { 0 when ${access} == 42 => 1, _ => 2 }`,
+        `y switch { 0 when ${access} is > 0 => 1, _ => 2 }`,
         `y || ${access}`,
         `y && ${access}`,
         `y + ${access}`,

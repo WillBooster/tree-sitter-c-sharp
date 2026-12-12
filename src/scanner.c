@@ -969,6 +969,7 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 // code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1, nested_questions = 0;
+    bool parameters = false;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting)) >= 0) {
@@ -978,9 +979,11 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
         if (depth || dollars) continue;
-        if (c == '=' && lexer->lookahead == '>') return true;
+        if (c == '=' && lexer->lookahead == '>') return parameters;
+        if (c != ')') parameters = false;
         if (c == ']' && !skip_trivia_and_directives(lexer)) {
             if (lexer->lookahead == '.') return false;
+            parameters = lexer->lookahead == '(';
             if (starts_lambda_return_type(lexer)) return true;
         }
     }
