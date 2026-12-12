@@ -877,20 +877,37 @@
           }
         },
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_enum_base_list"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "REPEAT1",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "base_list"
+                  }
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_enum_builtin_base_choices"
+                  },
+                  "named": true,
+                  "value": "base_list"
+                }
+              ]
             },
-            "named": true,
-            "value": "base_list"
-          }
+            {
+              "type": "BLANK"
+            }
+          ]
         }
       ]
     },
-    "_enum_base_list": {
+    "_enum_builtin_base_choices": {
       "type": "SEQ",
       "members": [
         {
@@ -898,10 +915,14 @@
           "value": ":"
         },
         {
+          "type": "SYMBOL",
+          "name": "predefined_type"
+        },
+        {
           "type": "REPEAT1",
           "content": {
             "type": "SYMBOL",
-            "name": "type"
+            "name": "predefined_type"
           }
         }
       ]
