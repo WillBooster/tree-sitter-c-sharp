@@ -1110,8 +1110,7 @@ module.exports = grammar({
     parenthesized_pattern: ($) => seq('(', $._nonconstant_pattern, ')'),
 
     // `var x` parses as a declaration_pattern with an implicit_type. `var (x, y)` also reads as a positional pattern
-    // of type `var` or, after `is`, as an invocation of `o is var`; each of those carries the implicit_type's dynamic
-    // precedence of 1, so this needs more.
+    // of type `var`, which carries the implicit type's dynamic precedence of 1.
     var_pattern: ($) => prec.dynamic(2, seq('var', $.parenthesized_variable_designation)),
 
     // No associativity: tree-sitter 0.27 resolves a precedence tie with a right-associative reduce as a shift, which
@@ -1588,7 +1587,22 @@ module.exports = grammar({
     unsafe_expression: ($) => seq('unsafe', '(', $.expression, ')'),
 
     invocation_expression: ($) =>
-      prec(PREC.INVOCATION, seq(field('function', postfixOperand($)), field('arguments', $.argument_list))),
+      prec(
+        PREC.INVOCATION,
+        seq(
+          field(
+            'function',
+            choice(
+              memberAccessReceiver($),
+              $.anonymous_method_expression,
+              $.switch_expression,
+              $.with_expression,
+              $.collection_expression
+            )
+          ),
+          field('arguments', $.argument_list)
+        )
+      ),
 
     switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
@@ -2242,7 +2256,7 @@ function preprocessor(command) {
 }
 
 /**
- * The operand of a postfix operator, an invocation, an element access, or a member access. Besides `expression`, it
+ * The operand of a postfix unary operator or an element or conditional access. Besides `expression`, it
  * lists the forms that are operands of `&`, of the assignable `*`, or of the assignable cast: reaching them only
  * through `expression` would reduce the unary operator or the cast (precedence UNARY or CAST) before `expression`
  * (precedence 0) lets the postfix operator apply, reading `&a[0]` as `(&a)[0]` and `*(T*)f()[0]` as `(*(T*)f())[0]`.

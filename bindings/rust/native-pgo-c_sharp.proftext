@@ -287,26 +287,26 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-62816
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
-21391
+62810
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
+21385
 0
 0
 
@@ -343,15 +343,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37307
-34128
-34128
-34128
-34128
-34128
-34128
-37307
-34128
+37301
+34122
+34122
+34122
+34122
+34122
+34122
+37301
+34122
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -470,12 +470,12 @@ scanner.c:is_unicode_whitespace
 # Num Counters:
 6
 # Counter Values:
-32167
-32167
+32155
+32155
 2
-32167
-32165
-32165
+32155
+32153
+32153
 
 scanner.c:is_verbatim
 # Func Hash:
@@ -776,8 +776,8 @@ scanner.c:scan_await_identifier
 # Num Counters:
 12
 # Counter Values:
-17442
-7078
+17436
+7072
 10364
 10364
 10364
@@ -837,8 +837,8 @@ scanner.c:scan_contextual_word
 # Num Counters:
 2
 # Counter Values:
-17593
-17442
+17587
+17436
 
 scanner.c:scan_file_directive_kind
 # Func Hash:
@@ -1079,8 +1079,8 @@ scanner.c:scan_record_keyword
 # Num Counters:
 30
 # Counter Values:
-17593
-17119
+17587
+17113
 474
 474
 474
@@ -1089,8 +1089,8 @@ scanner.c:scan_record_keyword
 474
 474
 474
-17119
-17119
+17113
+17113
 0
 474
 474
@@ -1426,8 +1426,8 @@ tree_sitter_c_sharp_external_scanner_deserialize
 # Num Counters:
 4
 # Counter Values:
-18083
-18083
+18077
+18077
 0
 0
 
@@ -1447,7 +1447,7 @@ tree_sitter_c_sharp_external_scanner_scan
 # Num Counters:
 226
 # Counter Values:
-18083
+18077
 6
 11
 6
@@ -1457,39 +1457,39 @@ tree_sitter_c_sharp_external_scanner_scan
 6
 6
 6
+17982
+17982
+17982
+17982
+17982
+17982
+17982
 17988
+17982
+18054
 17988
-17988
-17988
-17988
-17988
-17988
-17994
-17988
-18060
-17994
-18065
-18060
-17905
+18059
+18054
+17899
 0
-17988
+17982
 43564
-21033
-20950
+21027
+20944
 3045
 76
-17905
+17899
 76
 76
 0
 0
 396
-17912
+17906
 396
 165
-8090
-8090
-8090
+8084
+8084
+8084
 9338
 9338
 9338
@@ -1498,10 +1498,10 @@ tree_sitter_c_sharp_external_scanner_scan
 9338
 0
 254
-6553
-6553
-6553
-11741
+6547
+6547
+6547
+11735
 10621
 0
 30
@@ -1522,8 +1522,8 @@ tree_sitter_c_sharp_external_scanner_scan
 0
 0
 87
-16072
-16072
+16066
+16066
 0
 74
 0
@@ -1553,10 +1553,10 @@ tree_sitter_c_sharp_external_scanner_scan
 0
 0
 4297
-11770
-11770
-11770
-11770
+11764
+11764
+11764
+11764
 2
 2
 33

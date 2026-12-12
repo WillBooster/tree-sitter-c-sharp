@@ -298,6 +298,20 @@ function typedGuardSegments(count: number): string {
   return `class C { void M(){switch(x){case y when a is T?[]? ?1: ${'c is U ? 1 : c ? [1] : '.repeat(count)}d is T?[]? ? b:d:break;}}}`;
 }
 
+test('bounds type-tested calls across a directive in a switch guard', { timeout: 60_000 }, () => {
+  const link = 'o is int ? Ready\n#if false\n];\n#endif\n(1) : ';
+  const guard = (count: number): string => `switch (o) { case var _ when ${link.repeat(count)}false: Done: break; }`;
+  const large = guard(1000);
+  expectBoundedGrowth(guard(100), large, false);
+  const tree = parser.parse(large)!;
+  try {
+    expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
+    expect(tree.rootNode.descendantsOfType('labeled_statement')).toHaveLength(1);
+  } finally {
+    tree.delete();
+  }
+});
+
 test('bounds collection choices after collection guard consequences', { timeout: 60_000 }, () => {
   const large = collectionGuardAlternatives(1000);
   expectBoundedGrowth(collectionGuardAlternatives(100), large, false);
