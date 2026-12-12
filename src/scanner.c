@@ -739,15 +739,14 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
 }
 
 static bool skip_trivia_and_directives(TSLexer *lexer);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 
 // Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
 // parameters may hold any argument tokens.
 static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
     for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
-        if (skip_trivia_and_directives(lexer) && brackets == 0) return false;
-        int32_t c = lexer->lookahead;
-        if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
-        c = advance_skipping_literal(lexer);
+        int32_t c = probe_next(lexer, 0);
+        if (c < 0 || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
         brackets += (c == '[') - (c == ']');
         if (brackets == 0) angles += (c == '<') - (c == '>');
         if (brackets == 0 && c == '>' && angles == 0) return true;
@@ -830,9 +829,8 @@ static bool parameter_list_follows(TSLexer *lexer) {
         if (lexer->lookahead != '(') return false;
     }
     for (unsigned depth = 0; budget > 0; budget--) {
-        if (skip_trivia_and_directives(lexer)) continue;
-        if (at_eof(lexer)) return false;
-        int32_t c = advance_skipping_literal(lexer);
+        int32_t c = probe_next(lexer, 0);
+        if (c < 0) return false;
         if (c == '(') depth++;
         if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
     }
@@ -963,7 +961,6 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     return false;
 }
 
-static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 

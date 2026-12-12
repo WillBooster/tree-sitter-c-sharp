@@ -33,10 +33,10 @@ scanner.c:advance_identifier
 # Num Counters:
 4
 # Counter Values:
-28
-227
-28
-28
+29
+238
+29
+29
 
 scanner.c:advance_skipping_literal
 # Func Hash:
@@ -44,7 +44,7 @@ scanner.c:advance_skipping_literal
 # Num Counters:
 16
 # Counter Values:
-15
+4
 0
 0
 0
@@ -58,8 +58,8 @@ scanner.c:advance_skipping_literal
 0
 0
 0
-15
-15
+4
+4
 
 scanner.c:advance_to_line_end
 # Func Hash:
@@ -78,7 +78,7 @@ scanner.c:at_eof
 # Num Counters:
 3
 # Counter Values:
-3104
+3093
 0
 0
 
@@ -256,9 +256,9 @@ scanner.c:is_ascii_id_continue
 # Num Counters:
 3
 # Counter Values:
-14347
-1663
-1614
+14363
+1667
+1618
 
 scanner.c:is_ascii_id_start
 # Func Hash:
@@ -266,9 +266,9 @@ scanner.c:is_ascii_id_start
 # Num Counters:
 3
 # Counter Values:
-15899
-1884
-1798
+15915
+1888
+1802
 
 scanner.c:is_ascii_in
 # Func Hash:
@@ -325,8 +325,8 @@ scanner.c:is_id_continue
 # Num Counters:
 2
 # Counter Values:
-14241
-14241
+14257
+14257
 
 scanner.c:is_id_start
 # Func Hash:
@@ -343,15 +343,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37310
-34131
-34131
-34131
-34131
-34131
-34131
-37310
-34131
+37299
+34120
+34120
+34120
+34120
+34120
+34120
+37299
+34120
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -397,21 +397,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16988
-16027
-16027
-16027
-16027
-16027
-16027
-16988
-16027
-16988
-16988
-16988
-16988
-16988
-16988
+16977
+16016
+16016
+16016
+16016
+16016
+16016
+16977
+16016
+16977
+16977
+16977
+16977
+16977
+16977
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -526,9 +526,9 @@ scanner.c:name_ends_type
 
 scanner.c:parameter_list_follows
 # Func Hash:
-3455957330169991552
+16212809444194270044
 # Num Counters:
-13
+12
 # Counter Values:
 1
 0
@@ -536,8 +536,7 @@ scanner.c:parameter_list_follows
 0
 0
 0
-15
-0
+4
 0
 1
 1
@@ -612,6 +611,11 @@ scanner.c:probe_next
 # Num Counters:
 16
 # Counter Values:
+4
+0
+0
+0
+4
 0
 0
 0
@@ -620,14 +624,9 @@ scanner.c:probe_next
 0
 0
 0
+4
 0
-0
-0
-0
-0
-0
-0
-0
+1
 
 scanner.c:probe_string
 # Func Hash:
@@ -1314,20 +1313,17 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-304
-304
-304
+293
+293
+293
 0
 
 scanner.c:skip_type_parameters
 # Func Hash:
-12008827321512993242
+1499548710536395481
 # Num Counters:
-17
+14
 # Counter Values:
-0
-0
-0
 0
 0
 0
@@ -1362,12 +1358,12 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 8
 # Counter Values:
-5169
-6132
+5158
+6121
 963
-5172
-5169
-5169
+5161
+5158
+5158
 0
 0
 
