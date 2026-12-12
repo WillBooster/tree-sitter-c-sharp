@@ -52,9 +52,6 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$.enum_header],
-    [$._simple_designation, $.declaration_expression],
-    [$.parameter, $._simple_designation],
-    [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
     [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
@@ -67,7 +64,7 @@ module.exports = grammar({
     [$._simple_name, $.subpattern],
 
     [$.tuple_element, $.type_pattern],
-    [$.type_pattern, $.declaration_pattern],
+    [$.type, $.declaration_pattern],
     [$.tuple_element, $.using_variable_declarator],
 
     [$.tuple_pattern, $.parameter],
@@ -1193,7 +1190,8 @@ module.exports = grammar({
     or_pattern: ($) =>
       prec.left(PREC.OR, seq(field('left', $.pattern), field('operator', 'or'), field('right', $.pattern))),
 
-    declaration_pattern: ($) => seq(field('type', $.type), $._simple_designation),
+    declaration_pattern: ($) =>
+      seq(field('type', choice($._nullable_base_type, $.implicit_type)), $._simple_designation),
 
     _variable_designation: ($) => choice($._simple_designation, $.parenthesized_variable_designation),
 
@@ -1587,22 +1585,7 @@ module.exports = grammar({
     unsafe_expression: ($) => seq('unsafe', '(', $.expression, ')'),
 
     invocation_expression: ($) =>
-      prec(
-        PREC.INVOCATION,
-        seq(
-          field(
-            'function',
-            choice(
-              memberAccessReceiver($),
-              $.anonymous_method_expression,
-              $.switch_expression,
-              $.with_expression,
-              $.collection_expression
-            )
-          ),
-          field('arguments', $.argument_list)
-        )
-      ),
+      prec(PREC.INVOCATION, seq(field('function', postfixOperand($)), field('arguments', $.argument_list))),
 
     switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
@@ -2256,7 +2239,7 @@ function preprocessor(command) {
 }
 
 /**
- * The operand of a postfix unary operator or an element or conditional access. Besides `expression`, it
+ * The operand of a postfix unary operator, invocation, element access or conditional access. Besides `expression`, it
  * lists the forms that are operands of `&`, of the assignable `*`, or of the assignable cast: reaching them only
  * through `expression` would reduce the unary operator or the cast (precedence UNARY or CAST) before `expression`
  * (precedence 0) lets the postfix operator apply, reading `&a[0]` as `(&a)[0]` and `*(T*)f()[0]` as `(*(T*)f())[0]`.

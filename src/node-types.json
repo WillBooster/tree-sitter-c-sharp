@@ -2198,7 +2198,35 @@
         "required": true,
         "types": [
           {
-            "type": "type",
+            "type": "alias_qualified_name",
+            "named": true
+          },
+          {
+            "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "generic_name",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "implicit_type",
+            "named": true
+          },
+          {
+            "type": "predefined_type",
+            "named": true
+          },
+          {
+            "type": "qualified_name",
+            "named": true
+          },
+          {
+            "type": "tuple_type",
             "named": true
           }
         ]
@@ -3567,71 +3595,15 @@
         "required": true,
         "types": [
           {
-            "type": "anonymous_method_expression",
-            "named": true
-          },
-          {
-            "type": "anonymous_object_creation_expression",
-            "named": true
-          },
-          {
-            "type": "array_creation_expression",
-            "named": true
-          },
-          {
-            "type": "base",
-            "named": false
-          },
-          {
             "type": "cast_expression",
             "named": true
           },
           {
-            "type": "checked_expression",
-            "named": true
-          },
-          {
-            "type": "collection_expression",
-            "named": true
-          },
-          {
-            "type": "default_expression",
-            "named": true
-          },
-          {
-            "type": "implicit_array_creation_expression",
-            "named": true
-          },
-          {
-            "type": "implicit_object_creation_expression",
-            "named": true
-          },
-          {
-            "type": "implicit_stackalloc_expression",
-            "named": true
-          },
-          {
-            "type": "interpolated_string_expression",
+            "type": "expression",
             "named": true
           },
           {
             "type": "invocation_expression",
-            "named": true
-          },
-          {
-            "type": "literal",
-            "named": true
-          },
-          {
-            "type": "lvalue_expression",
-            "named": true
-          },
-          {
-            "type": "makeref_expression",
-            "named": true
-          },
-          {
-            "type": "object_creation_expression",
             "named": true
           },
           {
@@ -3640,34 +3612,6 @@
           },
           {
             "type": "qualified_name",
-            "named": true
-          },
-          {
-            "type": "reftype_expression",
-            "named": true
-          },
-          {
-            "type": "sizeof_expression",
-            "named": true
-          },
-          {
-            "type": "stackalloc_expression",
-            "named": true
-          },
-          {
-            "type": "switch_expression",
-            "named": true
-          },
-          {
-            "type": "typeof_expression",
-            "named": true
-          },
-          {
-            "type": "unsafe_expression",
-            "named": true
-          },
-          {
-            "type": "with_expression",
             "named": true
           }
         ]

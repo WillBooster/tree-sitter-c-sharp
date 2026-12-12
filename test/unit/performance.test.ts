@@ -298,6 +298,11 @@ function typedGuardSegments(count: number): string {
   return `class C { void M(){switch(x){case y when a is T?[]? ?1: ${'c is U ? 1 : c ? [1] : '.repeat(count)}d is T?[]? ? b:d:break;}}}`;
 }
 
+test('bounds generic calls after tuple type tests in an initializer', { timeout: 60_000 }, () => {
+  const link = 'o is (int, int) ? Ready<T, U>() : ';
+  expectBoundedGrowth(`var result = ${link.repeat(100)}false;`, `var result = ${link.repeat(1000)}false;`, false);
+});
+
 test('bounds type-tested calls across a directive in a switch guard', { timeout: 60_000 }, () => {
   const link = 'o is int ? Ready\n#if false\n];\n#endif\n(1) : ';
   const guard = (count: number): string => `switch (o) { case var _ when ${link.repeat(count)}false: Done: break; }`;
