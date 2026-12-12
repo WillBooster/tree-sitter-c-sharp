@@ -623,6 +623,7 @@ c
 d
 #endif
 :e]`,
+    'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? items ? [i] : fallback',
     'flag ? items ? [0\n#if false\n];\n#endif\n]\n#if false\n#else\n:\n#endif\nfallback',
     'list?[0] != null ? (int?)list[0] : null',

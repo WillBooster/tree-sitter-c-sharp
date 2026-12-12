@@ -999,16 +999,16 @@ static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, boo
 // Only commit to access at an unambiguous continuation. The parser handles interpolations and long brackets.
 static bool index_continues(TSLexer *lexer) {
     unsigned depth = 1;
-    for (unsigned budget = 128; budget && depth; budget--) {
-        skip_trivia_and_directives(lexer);
+    for (unsigned budget = 128; budget; budget--) {
+        if (skip_trivia_and_directives(lexer)) continue;
+        // Parentheses can be lambda parameters. Check the continuation after them as well.
+        if (!depth && !is_ascii_in(lexer->lookahead, "([!")) return is_ascii_in(lexer->lookahead, ".?;),]}");
         if (at_eof(lexer) || lexer->lookahead == '$') return false;
         int32_t c = advance_skipping_literal(lexer);
-        depth += (c == '[') - (c == ']');
+        depth += is_ascii_in(c, "[(") - is_ascii_in(c, "])");
         if (is_id_continue(c)) advance_identifier(lexer);
     }
-    if (depth || skip_trivia_and_directives(lexer)) return false;
-    if (lexer->lookahead == '(') return !parameter_list_follows(lexer);
-    return is_ascii_in(lexer->lookahead, ".?;),]}");
+    return false;
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer) {
