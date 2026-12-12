@@ -12,13 +12,16 @@ test('parses C# in a browser, loading the Wasm files over HTTP', async () => {
   const parser = new Parser();
   parser.setLanguage(await Language.load(csharpUrl));
   await init({ module_or_path: configurationUrl });
-  const source = '#if DEBUG\r\n💡\r\n#else\r\nclass Café {}\r\n#endif';
+  const comment = '// \uD800 and \uDFFF';
+  const source = '#if DEBUG\r\n💡\r\n#else\r\nclass Café {}\r\n#endif\r\n' + comment;
   const written = project(source);
   expect(written.code).toBe(source);
   expect(written.excluded).toBeUndefined();
   expect(written.branches).toHaveLength(0);
   expect(written.byteOffsets[source.length]).toBe(new TextEncoder().encode(source).length);
   const build = project(source, []);
+  expect(build.source).toBe(source);
+  expect(build.code.endsWith(comment)).toBe(true);
   expect(build.branches.map((arm) => arm.active)).toEqual([false, true]);
   expect(build.branches[0]!.condition).toEqual({ start: 4, end: 9 });
   expect(build.branches[1]!.condition).toBeUndefined();
