@@ -1,6 +1,14 @@
 use unicode_general_category::{GeneralCategory::*, get_general_category};
 
 pub(super) fn symbol(text: &str) -> Result<String, String> {
+    let name = decode(text)?;
+    if matches!(name.as_str(), "true" | "false") {
+        return Err("Expected a conditional symbol".into());
+    }
+    Ok(name)
+}
+
+fn decode(text: &str) -> Result<String, String> {
     let mut name = String::new();
     let mut chars = text.chars();
     while let Some(mut c) = chars.next() {
@@ -21,7 +29,7 @@ pub(super) fn symbol(text: &str) -> Result<String, String> {
         }
         name.push(c);
     }
-    if matches!(name.as_str(), "" | "true" | "false") {
+    if name.is_empty() {
         return Err("Expected a conditional symbol".into());
     }
     Ok(name)
@@ -70,7 +78,7 @@ pub(super) fn evaluate(
             operand = op != ")";
             input = &input[n..];
         }
-        input = input.trim_start();
+        input = input.trim_start_matches(super::space);
     }
     if operand {
         return Err(INVALID.into());
@@ -86,13 +94,14 @@ fn read_operand<'a>(
     defined: impl FnOnce(String) -> bool,
 ) -> Result<(bool, &'a str), String> {
     let n = input
-        .find(|c: char| c.is_whitespace() || "()!=&|".contains(c))
+        .find(|c: char| super::space(c) || "()!=&|".contains(c))
         .unwrap_or(input.len());
     let (name, tail) = input.split_at(n);
-    let value = match name {
+    let name = decode(name)?;
+    let value = match name.as_str() {
         "true" => true,
         "false" => false,
-        _ => defined(symbol(name)?),
+        _ => defined(name),
     };
     Ok((value, tail))
 }

@@ -140,8 +140,9 @@ let tree = parser.parse(&view.code).unwrap();
 
 An empty slice selects a build with no external symbols defined. The projection evaluates
 `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and `#undef` directives in source order.
-It replaces conditional directives and disabled text with spaces, preserving line endings and UTF-8
+It replaces conditional directives, symbol definitions and disabled text with spaces, preserving line endings and UTF-8
 byte offsets. Read the original text from `view.source`, masked byte ranges from `view.excluded`,
+active definition ranges from `view.definitions`, names consulted from `view.tested_symbols`,
 and each arm's directive range, body range and selection from `view.branches`.
 A selected tree describes that build alone. Recheck other configurations before applying edits
 to shared text.

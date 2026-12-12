@@ -13,6 +13,8 @@ pub struct Projection<'a> {
     pub code: String,
     /// Ordered, non-overlapping ranges replaced with whitespace, excluding line endings.
     pub excluded: Vec<Range<usize>>,
+    /// Active #define and #undef lines to restore when compiling a projected program.
+    pub definitions: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
     /// Symbols read while selecting this view, including names defined in the file.
     pub tested_symbols: HashSet<String>,
@@ -36,6 +38,7 @@ struct Group {
 
 /// Select a configuration. An empty symbol set explicitly leaves all external symbols undefined.
 /// Local definitions take effect in source order. The input is never modified.
+// code-gauge-allow functionCognitiveComplexity -- A single source pass keeps active definitions, lexical context and masked offsets in sync.
 pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, String> {
     let mut defined = symbols
         .iter()
@@ -45,6 +48,7 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
         source,
         code: String::with_capacity(source.len()),
         excluded: Vec::new(),
+        definitions: Vec::new(),
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
     };
@@ -61,15 +65,17 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
             active = projection
                 .process(&mut groups, &mut defined, active, offset..end, command)
                 .map_err(|error| format!("{error} at byte {offset}"))?;
-        } else if active && !(lexical.in_code() && line.trim_start().starts_with('#')) {
+        } else if active && !(lexical.in_code() && line.trim_start_matches(space).starts_with('#'))
+        {
             lexical.consume(line);
         }
         let body_end = offset + line.len();
-        if !active || matches!(directive, Some(("if" | "elif" | "else" | "endif", _))) {
-            if !line.is_empty() {
-                projection.excluded.push(offset..body_end);
-                projection.code.extend(std::iter::repeat_n(' ', line.len()));
-            }
+        if active && matches!(directive, Some(("define" | "undef", _))) {
+            projection.definitions.push(offset..body_end);
+        }
+        if (!active || directive.is_some()) && !line.is_empty() {
+            projection.excluded.push(offset..body_end);
+            projection.code.extend(std::iter::repeat_n(' ', line.len()));
         } else {
             projection.code.push_str(line);
         }
@@ -166,19 +172,28 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     (&text[..i], start + i + width)
 }
 
+fn space(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\u{feff}' | '\u{1a}')
+}
+
 fn conditional(line: &str) -> Option<(&str, &str)> {
     let tail = line
-        .trim_start_matches('\u{feff}')
-        .trim_start()
+        .trim_start_matches(space)
         .strip_prefix('#')?
-        .trim_start();
+        .trim_start_matches(space);
     let len = tail.bytes().take_while(u8::is_ascii_lowercase).count();
     let (kind, rest) = tail.split_at(len);
     if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
         return None;
     }
-    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef")
-        .then(|| (kind, rest.split_once("//").map_or(rest, |v| v.0).trim()))
+    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef").then(|| {
+        (
+            kind,
+            rest.split_once("//")
+                .map_or(rest, |v| v.0)
+                .trim_matches(space),
+        )
+    })
 }
 
 #[cfg(test)]
@@ -239,22 +254,35 @@ var active = true;
         assert!(!view.code.contains("unfinished"));
         assert!(project("#if DEBUG\n", &[]).is_err());
     }
-}
 
-#[cfg(test)]
-#[test]
-fn format_text_does_not_start_comments() {
-    for value in [
-        r#"$"{System.DateTime.Today:yyyy/MM/*dd}""#,
-        r#"$"{(true ? 1 : 2):0//0}""#,
-        r####"$$"""{{1:0/*0}}""""####,
-    ] {
-        let source = format!(
-            "System.Console.WriteLine({value});\n#if DEBUG\nSystem.Console.WriteLine(\"debug\");\n#else\nSystem.Console.WriteLine(\"release\");\n#endif\n"
+    #[test]
+    fn format_text_does_not_start_comments() {
+        for value in [
+            r#"$"{System.DateTime.Today:yyyy/MM/*dd}""#,
+            r#"$"{(true ? 1 : 2):0//0}""#,
+            r####"$$"""{{1:0/*0}}""""####,
+        ] {
+            let source = format!(
+                "System.Console.WriteLine({value});\n#if DEBUG\nSystem.Console.WriteLine(\"debug\");\n#else\nSystem.Console.WriteLine(\"release\");\n#endif\n"
+            );
+            let view = project(&source, &["DEBUG"]).unwrap();
+            assert!(view.code.contains(value));
+            assert!(!view.code.contains("release"));
+            assert_eq!(view.branches.len(), 2);
+        }
+    }
+
+    #[test]
+    fn parser_sees_only_selected_code_after_unicode_directives() {
+        let source = "# \u{feff}if !DEBUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LOCAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
+        let view = project(source, &["DEBUG"]).unwrap();
+        let mut parser = Parser::new();
+        parser.set_language(&crate::LANGUAGE.into()).unwrap();
+        assert!(!parser.parse(&view.code).unwrap().root_node().has_error());
+        assert_eq!(view.code.trim(), "class A {}");
+        assert_eq!(
+            &source[view.definitions[0].clone()],
+            "#\u{2003}define\u{2003}LOCAL"
         );
-        let view = project(&source, &["DEBUG"]).unwrap();
-        assert!(view.code.contains(value));
-        assert!(!view.code.contains("release"));
-        assert_eq!(view.branches.len(), 2);
     }
 }
