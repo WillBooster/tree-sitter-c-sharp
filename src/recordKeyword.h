@@ -32,7 +32,6 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
 }
 
 // code-gauge-allow functionCognitiveComplexity -- The tokens after `record` decide among its readings in one forward scan.
-// code-gauge-allow functionNcss -- The tokens after `record` decide among its readings in one forward scan.
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = RECORD_KEYWORD;
     bool constructor = valid_symbols[RECORD_CONSTRUCTOR];
@@ -47,14 +46,12 @@ static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid
         advance(lexer);
         return lexer->lookahead == '>' ? QUESTION_MATCHED : QUESTION_MISMATCHED;
     }
-    if (!valid_symbols[CREATION_TYPE_START] && !constructor) return QUESTION_MATCHED;
     int32_t next = lexer->lookahead;
     if (valid_symbols[CREATION_TYPE_START] && is_ascii_in(next, "([<.{:?*")) return QUESTION_MISMATCHED;
-    if (!constructor) return QUESTION_MATCHED;
-    if (is_ascii_in(next, "=;,{")) return QUESTION_MISMATCHED;
+    if (!constructor || is_ascii_in(next, "=;,{#")) return QUESTION_MISMATCHED;
     if (next == ':') {
         advance(lexer);
-        if (lexer->lookahead != ':') return QUESTION_MATCHED;
+        if (lexer->lookahead != ':') return QUESTION_MISMATCHED;
     }
     if (is_ascii_in(next, "(<.:")) lexer->result_symbol = RECORD_CONSTRUCTOR;
     return QUESTION_MATCHED;
