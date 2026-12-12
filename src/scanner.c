@@ -863,6 +863,8 @@ static QuestionReading name_ends_type(TSLexer *lexer) {
     return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
 }
 
+static bool skip_trivia_and_directives(TSLexer *lexer);
+
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
 // keyword that continues a pattern or an expression after a type.
 static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
@@ -885,9 +887,7 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
         return TERNARY;
     }
     if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
-    // A division after the word makes it an operand.
-    if (skip_ws_and_comments(lexer)) return TERNARY;
-    return lexer->lookahead == '#' ? NULLABLE_OR_TERNARY : name_ends_type(lexer);
+    return skip_trivia_and_directives(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
 // Consumes the rest of an identifier, including Unicode escapes (`\u0061`), which appear nowhere else outside literals.

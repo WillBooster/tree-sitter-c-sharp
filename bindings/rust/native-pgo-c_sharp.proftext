@@ -232,9 +232,9 @@ scanner.c:follows_complete_type
 
 scanner.c:identifier_follows_type
 # Func Hash:
-15149364255817354534
+8095074657252016162
 # Num Counters:
-14
+13
 # Counter Values:
 14
 14
@@ -247,7 +247,6 @@ scanner.c:identifier_follows_type
 0
 0
 3
-0
 0
 0
 
@@ -1315,9 +1314,9 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-274
-274
-274
+288
+288
+288
 0
 
 scanner.c:skip_type_parameters

@@ -29,6 +29,22 @@ test('keeps conditional element receivers before collection arms containing type
   }
 });
 
+test('keeps both nested collection arms when a directive splits a query selector call', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`var q = from item in source select value is int ? Ready
+#if false
+]; :
+#endif
+    () ? [item] : [0] : new int[] { -1 };`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.descendantsOfType('collection_expression').map((arm) => arm.text)).toEqual(['[item]', '[0]']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('parses collection-arm type operators after a non-ASCII comment without changing the preceding receiver', () => {
   const parser = new Parser().setLanguage(language);
   const condition = 'a.b?[0]';
