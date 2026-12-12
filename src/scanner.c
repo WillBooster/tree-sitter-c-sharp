@@ -328,17 +328,14 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-    }
-
-    if (valid_symbols[COMMENT] && lexer->lookahead == '/' && !valid_symbols[RAW_STRING_CONTENT] &&
-        !valid_symbols[INTERPOLATION_STRING_CONTENT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
-        !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT]) {
-        advance(lexer);
-        if (lexer->lookahead != '*') return false;
-        skip_block_comment(lexer);
-        lexer->mark_end(lexer);
-        lexer->result_symbol = COMMENT;
-        return true;
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') {
+            advance(lexer);
+            if (lexer->lookahead != '*') return false;
+            skip_block_comment(lexer);
+            lexer->mark_end(lexer);
+            lexer->result_symbol = COMMENT;
+            return true;
+        }
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
