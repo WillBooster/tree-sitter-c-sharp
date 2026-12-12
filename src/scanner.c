@@ -958,7 +958,6 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     bool adjacent = lexer->lookahead == '[';
     if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
     if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
-    bool named = is_id_start(lexer->lookahead);
     QuestionReading reading = TERNARY;
     if (lexer->lookahead == '.') {
         advance(lexer);
@@ -970,7 +969,7 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
         reading = read_question_operand(lexer);
     }
-    if (named && reading == TERNARY && valid_symbols[TERNARY_QUESTION]) read_conditional_chain(scanner, lexer);
+    if (reading == TERNARY && valid_symbols[TERNARY_QUESTION]) read_conditional_chain(scanner, lexer);
     return select_question(lexer, valid_symbols, reading);
 }
 

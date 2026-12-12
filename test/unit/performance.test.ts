@@ -169,7 +169,7 @@ test('bounds nested conditional collection arms that can also be read as indexes
 });
 
 function nestedCollectionArms(count: number): string {
-  return `int[] result = ${'a ? b ? [0] : '.repeat(count)}fallback${' : fallback'.repeat(count)};`;
+  return `int[] result = ${'a ? (b) ? [0] : '.repeat(count)}fallback${' : fallback'.repeat(count)};`;
 }
 
 test('bounds nested collection guards with typed alternatives', { timeout: 60_000 }, () => {
