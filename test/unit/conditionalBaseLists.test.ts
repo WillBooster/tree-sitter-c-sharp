@@ -121,14 +121,23 @@ test('retains conditional base lists and declaration bodies', () => {
           'record_declaration',
           'enum_declaration',
         ]);
-        expect(
-          declarations.map((node) => node.childForFieldName('name')?.text),
-          source
-        ).toEqual(['C', 'Following']);
+        expect(declarations).toHaveLength(2);
+        expect(declarations[1]!.childForFieldName('name')?.text).toBe('Following');
         const declaration = declarations[0]!;
+        const isEnum = declaration.type === 'enum_declaration';
+        if (isEnum) {
+          const header = declaration.descendantsOfType('enum_header')[0]!;
+          expect(header.firstNamedChild?.text, source).toBe('C');
+          expect(
+            header.children.some((child) => child.type === ':'),
+            source
+          ).toBe(true);
+        } else {
+          expect(declaration.childForFieldName('name')?.text, source).toBe('C');
+        }
         const body = declaration.childForFieldName('body')!;
         expect(body.text, source).toBe('{}');
-        const baseLists = tree.rootNode.descendantsOfType('base_list');
+        const baseLists = declaration.descendantsOfType(isEnum ? 'enum_header' : 'base_list');
         expect(baseLists.length).toBeGreaterThan(0);
         for (const baseList of baseLists) {
           expect(baseList.startIndex).toBeGreaterThan(declaration.startIndex);

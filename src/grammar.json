@@ -875,117 +875,43 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "name",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "identifier"
-                  }
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_enum_base_region"
-                      },
-                      "named": true,
-                      "value": "base_list"
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "enum_header"
             },
             {
-              "type": "SYMBOL",
-              "name": "conditional_enum_header"
+              "type": "BLANK"
             }
           ]
         }
       ]
     },
-    "conditional_enum_header": {
-      "type": "PREC_DYNAMIC",
-      "value": 1,
+    "enum_header": {
+      "type": "REPEAT1",
       "content": {
-        "type": "SEQ",
+        "type": "CHOICE",
         "members": [
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "preproc_if"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_inactive_open"
-                },
-                "named": true,
-                "value": "preproc_inactive"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "identifier"
           },
           {
-            "type": "REPEAT",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_enum_header_component"
-            }
+            "type": "SYMBOL",
+            "name": "predefined_type"
+          },
+          {
+            "type": "STRING",
+            "value": ":"
+          },
+          {
+            "type": "STRING",
+            "value": "."
+          },
+          {
+            "type": "STRING",
+            "value": "::"
           }
         ]
       }
-    },
-    "_enum_base_region": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": ":"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_enum_header_component"
-          }
-        }
-      ]
-    },
-    "_enum_header_component": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": ":"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "identifier"
-        },
-        {
-          "type": "STRING",
-          "value": "."
-        },
-        {
-          "type": "STRING",
-          "value": "::"
-        }
-      ]
     },
     "enum_member_declaration_list": {
       "type": "SEQ",
@@ -15462,10 +15388,6 @@
     {
       "type": "SYMBOL",
       "name": "preproc_inactive"
-    },
-    {
-      "type": "SYMBOL",
-      "name": "_inactive_open"
     },
     {
       "type": "SYMBOL",

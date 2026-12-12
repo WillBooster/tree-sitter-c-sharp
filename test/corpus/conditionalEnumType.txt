@@ -24,8 +24,8 @@ enum F
 
 (compilation_unit
   (enum_declaration
-    (identifier)
-    (base_list
+    (enum_header
+      (identifier)
       (preproc_if
         (identifier))
       (predefined_type)
@@ -37,10 +37,10 @@ enum F
     (preproc_endif)
     (enum_member_declaration_list))
   (enum_declaration
-    (identifier)
-    (preproc_if
-      (identifier))
-    (base_list
+    (enum_header
+      (identifier)
+      (preproc_if
+        (identifier))
       (predefined_type)
       (preproc_endif)
       (preproc_if
@@ -69,9 +69,9 @@ Flags
 
 (compilation_unit
   (enum_declaration
-    (conditional_enum_header
-      (preproc_if
-        (identifier))
+    (preproc_if
+      (identifier))
+    (enum_header
       (identifier)
       (preproc_inactive)
       (preproc_if

@@ -214,10 +214,10 @@ class Following {}
 
 (compilation_unit
   (enum_declaration
-    (identifier)
-    (preproc_if
-      (identifier))
-    (base_list
+    (enum_header
+      (identifier)
+      (preproc_if
+        (identifier))
       (preproc_if
         (identifier))
       (predefined_type))
@@ -501,8 +501,8 @@ class Following {}
 
 (compilation_unit
   (enum_declaration
-    (identifier)
-    (base_list
+    (enum_header
+      (identifier)
       (preproc_if
         (identifier))
       (preproc_if

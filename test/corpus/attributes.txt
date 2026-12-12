@@ -180,7 +180,8 @@ class Zzz {
     (attribute_list
       (attribute
         name: (identifier)))
-    name: (identifier)
+    (enum_header
+      (identifier))
     body: (enum_member_declaration_list
       (enum_member_declaration
         name: (identifier))

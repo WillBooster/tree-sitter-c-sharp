@@ -10,8 +10,8 @@ enum NoBody;
 
 (compilation_unit
   (enum_declaration
-    name: (identifier)
-    (base_list
+    (enum_header
+      (identifier)
       (predefined_type))
     body: (enum_member_declaration_list
       (enum_member_declaration
@@ -23,7 +23,8 @@ enum NoBody;
         name: (identifier)
         value: (integer_literal))))
   (enum_declaration
-    name: (identifier)))
+    (enum_header
+      (identifier))))
 
 ================================================================================
 Enum members inside conditional directives
@@ -47,7 +48,8 @@ enum E {
 
 (compilation_unit
   (enum_declaration
-    name: (identifier)
+    (enum_header
+      (identifier))
     body: (enum_member_declaration_list
       (enum_member_declaration
         name: (identifier)
