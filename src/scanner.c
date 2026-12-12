@@ -95,7 +95,6 @@ static unsigned consume_run(TSLexer *lexer, int32_t c);
 static bool skip_block_comment(TSLexer *lexer);
 static void advance_to_line_end(TSLexer *lexer);
 
-// The parameter-list caller requires a consumed non-comment slash to remain invalid.
 // Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
 static bool skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
