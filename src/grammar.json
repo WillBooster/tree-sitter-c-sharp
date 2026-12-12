@@ -706,17 +706,21 @@
       ]
     },
     "struct_declaration": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_struct_declaration_initializer"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_declaration_list_body"
-        }
-      ]
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_struct_declaration_initializer"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_declaration_list_body"
+          }
+        ]
+      }
     },
     "_struct_declaration_initializer": {
       "type": "SEQ",

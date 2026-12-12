@@ -336,7 +336,7 @@ module.exports = grammar({
 
     _class_declaration_initializer: ($) => seq(optional($._declaration_prefix), 'class', $._class_or_struct_header),
 
-    struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
+    struct_declaration: ($) => prec.dynamic(1, seq($._struct_declaration_initializer, $._declaration_list_body)),
 
     _struct_declaration_initializer: ($) =>
       seq(
