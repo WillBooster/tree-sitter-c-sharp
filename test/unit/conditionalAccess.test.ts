@@ -12,8 +12,10 @@ test('binds conditional member and element access before surrounding operators',
   const parser = new Parser();
   parser.setLanguage(language);
   try {
-    for (const access of ['x?.Member', 'x?[0]']) {
+    for (const access of ['x?.Member', 'x?[0]', 'x ? [0]']) {
       for (const expression of [
+        `${access} /* trailing */ + y`,
+        `${access}\n#if false\n];\n#endif\n+ y`,
         `y || ${access}`,
         `y && ${access}`,
         `y + ${access}`,
