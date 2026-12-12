@@ -604,13 +604,10 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-9086081452135681100
+17149382670456682400
 # Num Counters:
-17
+14
 # Counter Values:
-0
-0
-0
 0
 0
 0
@@ -845,10 +842,11 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-17996104463636985022
+8853893427444790053
 # Num Counters:
-14
+15
 # Counter Values:
+0
 0
 0
 0
@@ -1058,13 +1056,14 @@ scanner.c:scan_preproc_inactive
 
 scanner.c:scan_question
 # Func Hash:
-1096368995774978506
+16540407703121243415
 # Num Counters:
-16
+17
 # Counter Values:
 252
 43
 0
+209
 0
 0
 20

@@ -78,6 +78,7 @@ typedef struct {
     Array(Interpolation) interpolation_stack;
     // This input-only trivia range belongs to the full parse and survives branch deserialization.
     TSLexerPosition trivia_start, colon;
+    uint32_t probe_ends[128];
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -297,7 +298,7 @@ static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
 static bool skip_inactive_section(TSLexer *lexer);
 static bool skip_trivia_and_directives(TSLexer *lexer);
-static bool scan_question(TSLexer *lexer, const bool *valid_symbols);
+static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
 typedef enum {
     QUESTION_NOT_STARTED,
@@ -387,7 +388,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
          valid_symbols[CREATION_NULLABLE_QUESTION]) &&
         !valid_symbols[OPT_SEMI]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '?') return scan_question(lexer, valid_symbols);
+        if (lexer->lookahead == '?') return scan_question(scanner, lexer, valid_symbols);
     }
 
     if ((valid_symbols[TYPE_LIST_OPEN] || valid_symbols[LESS_THAN]) && !valid_symbols[OPT_SEMI]) {
@@ -946,16 +947,16 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer);
-static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, bool adjacent);
+static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
 
-static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
+static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
     if (lexer->lookahead == '?') return false;
-    if (lexer->lookahead == '[') return scan_bracket_question(lexer, valid_symbols, true);
-    if (skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
-    if (lexer->lookahead == '[') return scan_bracket_question(lexer, valid_symbols, false);
+    bool adjacent = lexer->lookahead == '[';
+    if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
+    if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
     QuestionReading reading = TERNARY;
     if (lexer->lookahead == '.') {
         advance(lexer);
@@ -970,28 +971,38 @@ static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
     return select_question(lexer, valid_symbols, reading);
 }
 
-static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
+static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
     if (empty_rank_follows(lexer)) return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
-    // A colon at the top of an interpolation starts its format clause.
-    bool ambiguous = !adjacent && !valid_symbols[INTERPOLATION_CLOSE_BRACE] &&
-        valid_symbols[TERNARY_QUESTION] && valid_symbols[BRACKET_QUESTION] && probe_expression(lexer, 0, 0);
-    lexer->result_symbol = ambiguous ? BRACKET_QUESTION : CONDITIONAL_ACCESS_QUESTION;
+    lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+    if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
+        !valid_symbols[TERNARY_QUESTION] || !valid_symbols[BRACKET_QUESTION]) return true;
+
+    // Only probe disjoint spans per slot. Even malformed holes can hide later question marks.
+    TSLexerPosition pos;
+    lexer->get_position(lexer, &pos);
+    lexer->result_symbol = BRACKET_QUESTION;
+    for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
+        if (scanner->probe_ends[i] > pos.bytes) continue;
+        if (!probe_expression(lexer, 0, 0)) lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        lexer->get_position(lexer, &pos);
+        scanner->probe_ends[i] = pos.bytes;
+        break;
+    }
     return true;
 }
 
-static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 static bool starts_lambda(TSLexer *lexer, int32_t c);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
-// Split only at evidence of an arm. Bound overlapping delimiter nesting, not sibling operators.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
-    while ((c = probe_next(lexer, nesting, depth)) >= 0) {
+    while ((c = probe_next(lexer, nesting)) >= 0) {
         if (!depth && is_ascii_in(c, stops)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         if (!depth && !dollars && starts_lambda(lexer, c)) return true;
@@ -1002,13 +1013,12 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     return consume_run(lexer, '}') + (c == '}') >= dollars;
 }
 
-static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth) {
+static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
     if (skip_trivia_and_directives(lexer)) return '/';
     if (at_eof(lexer)) return -1;
     int32_t c = advance_skipping_literal(lexer);
-    if (c == '?' && depth >= 128) return -1;
     if (c == '$' || (c == '@' && lexer->lookahead == '$')) {
-        return nesting < 64 && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
+        return nesting < UINT8_MAX && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
     }
     if (c == ':' && lexer->lookahead == ':') {
         advance(lexer);

@@ -835,13 +835,11 @@ test.each([254, 255])('retains %i nested interpolation states and parser reuse',
   );
 });
 
-test.each(['var r = $"{(a, f(b, (c +\n', 'var r = $"{(a?[0], f(b, $"{(c\n', 'x ? [$"{)}"] : y + '])(
-  'recovers from repeated malformed interpolation holes %j in linear time',
-  { timeout: 60_000 },
-  (line) => {
-    expectBoundedGrowth(
-      `class C { void M() {\n${line.repeat(500)}} }`,
-      `class C { void M() {\n${line.repeat(5000)}} }`
-    );
-  }
-);
+test.each([
+  'var r = $"{(a, f(b, (c +\n',
+  'var r = $"{(a?[0], f(b, $"{(c\n',
+  'x ? [$"{)}"] : y + ',
+  'x ? [$"{F(a}"] : y + ',
+])('recovers from repeated malformed interpolation holes %j in linear time', { timeout: 60_000 }, (line) => {
+  expectBoundedGrowth(`class C { void M() {\n${line.repeat(500)}} }`, `class C { void M() {\n${line.repeat(5000)}} }`);
+});
