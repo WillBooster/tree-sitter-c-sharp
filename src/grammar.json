@@ -671,39 +671,8 @@
           "value": "class"
         },
         {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
-          }
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "type_parameter_list"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "parameter_list"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "base_list"
-              }
-            ]
-          }
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "type_parameter_constraints_clause"
-          }
+          "type": "SYMBOL",
+          "name": "_class_or_struct_header"
         }
       ]
     },
@@ -775,6 +744,15 @@
           "type": "STRING",
           "value": "struct"
         },
+        {
+          "type": "SYMBOL",
+          "name": "_class_or_struct_header"
+        }
+      ]
+    },
+    "_class_or_struct_header": {
+      "type": "SEQ",
+      "members": [
         {
           "type": "FIELD",
           "name": "name",
@@ -872,29 +850,8 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "name",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "identifier"
-                  }
-                },
-                {
-                  "type": "REPEAT",
-                  "content": {
-                    "type": "ALIAS",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_enum_base_clause"
-                    },
-                    "named": true,
-                    "value": "base_list"
-                  }
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "_enum_header"
             },
             {
               "type": "REPEAT1",
@@ -906,24 +863,8 @@
                     "name": "preproc_if"
                   },
                   {
-                    "type": "FIELD",
-                    "name": "name",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "identifier"
-                    }
-                  },
-                  {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "base_list"
-                      },
-                      {
-                        "type": "BLANK"
-                      }
-                    ]
+                    "type": "SYMBOL",
+                    "name": "_enum_header"
                   },
                   {
                     "type": "SYMBOL",
@@ -933,6 +874,31 @@
               }
             }
           ]
+        }
+      ]
+    },
+    "_enum_header": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_enum_base_clause"
+            },
+            "named": true,
+            "value": "base_list"
+          }
         }
       ]
     },
@@ -954,7 +920,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_simple_name"
+                "name": "identifier"
               },
               {
                 "type": "STRING",

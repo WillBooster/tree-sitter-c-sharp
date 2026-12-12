@@ -327,14 +327,7 @@ module.exports = grammar({
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
 
     _class_declaration_initializer: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        'class',
-        field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
-      ),
+      seq(repeat($.attribute_list), repeat($.modifier), 'class', $._class_or_struct_header),
 
     struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
@@ -344,6 +337,11 @@ module.exports = grammar({
         repeat($.modifier),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
+        $._class_or_struct_header
+      ),
+
+    _class_or_struct_header: ($) =>
+      seq(
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
         repeat($.type_parameter_constraints_clause)
@@ -360,13 +358,12 @@ module.exports = grammar({
         repeat($.attribute_list),
         repeat($.modifier),
         'enum',
-        choice(
-          seq(field('name', $.identifier), repeat(alias($._enum_base_clause, $.base_list))),
-          repeat1(seq($.preproc_if, field('name', $.identifier), optional($.base_list), $.preproc_endif))
-        )
+        choice($._enum_header, repeat1(seq($.preproc_if, $._enum_header, $.preproc_endif)))
       ),
 
-    _enum_base_clause: ($) => seq(':', repeat(choice($.predefined_type, $._simple_name, '.', '::'))),
+    _enum_header: ($) => seq(field('name', $.identifier), repeat(alias($._enum_base_clause, $.base_list))),
+
+    _enum_base_clause: ($) => seq(':', repeat(choice($.predefined_type, $.identifier, '.', '::'))),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
