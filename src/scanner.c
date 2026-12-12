@@ -901,14 +901,15 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     lexer->get_position(lexer, &pos);
     for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
         if (scanner->probe_ends[i] > pos.bytes + overlap) continue;
-        if (probe_expression(lexer, 0, 0)) lexer->result_symbol = TERNARY_QUESTION;
+        bool accepted = probe_expression(lexer, 0, 0);
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
-        return true;
+        return accepted;
     }
     return false;
 }
 
+static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
@@ -925,15 +926,20 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
         if (depth || dollars || !attribute_prefix) continue;
-        if (c == '=' && lexer->lookahead == '>') return true;
+        if (c == '=' && lexer->lookahead == '>') break;
         if (c == ']' && !skip_trivia_and_directives(lexer)) {
-            if (lexer->lookahead == '.') return false;
-            attribute_prefix = is_ascii_in(lexer->lookahead, "[(");
+            if (lexer->lookahead == '.') return true;
+            attribute_prefix = is_ascii_in(lexer->lookahead, "[(?");
         } else {
-            attribute_prefix = c == ')' && !skip_trivia_and_directives(lexer) && lexer->lookahead == '=';
+            attribute_prefix = c == ')' && !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "=?");
         }
     }
-    if (!dollars) return c == ':';
+    if (dollars) return finish_hole(lexer, dollars, c);
+    if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
+    return c != '?' || attribute_prefix;
+}
+
+static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
     if (c != ':' && c != '}') return false;
     while (c == ':' && !at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
     return consume_run(lexer, '}') + (c == '}') >= dollars;

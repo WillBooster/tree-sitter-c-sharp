@@ -27,7 +27,6 @@ export interface Projection {
  */
 export function project(source: string, symbols?: string[]): Projection;
 
-type WasmModule = typeof globalThis extends { WebAssembly: { Module: { prototype: infer M } } } ? M : never;
 type WasmExports = typeof globalThis extends { WebAssembly: { Instance: { prototype: { exports: infer E } } } }
   ? E
   : Record<string, unknown>;
@@ -35,6 +34,6 @@ type Bytes = ArrayBuffer | ArrayBufferView;
 type Payload = Response | Bytes;
 type Input = string | Request | URL | Payload | Promise<Payload>;
 
-export function initSync(options: { module: Bytes | WasmModule }): WasmExports;
+export function initSync(options: { module: Bytes }): WasmExports;
 /** Await a URL before passing it in. Only responses and bytes may be promised. */
 export default function init(options?: { module_or_path: Input }): Promise<WasmExports>;

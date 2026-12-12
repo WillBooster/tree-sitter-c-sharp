@@ -100,18 +100,18 @@ test.each(['// comment', '#line 1'])('bounds repeated %s before one conditional 
   expectBoundedGrowth(source(1000), source(10_000), false);
 });
 
-test.each([
-  'a ? [b] + global::N.d ?? ',
-  'a ? [$@"""{k}"" x"] ?? ',
-  `a ? [${'b ?? '.repeat(18)}b] ?? `,
-  'a ? [b].C ?? ',
-  'a ? [b][0] ?? ',
-  'a ? [b] + d ?? ',
-  'a ? [b] is T ?? ',
-  'a ? [$"key-{id}"] ? [1] : ',
-])('bounds repeated spaced indices in %s', (link) => {
+test.each<[string, ErrorExpectation]>([
+  ['a ? [b] + global::N.d ?? ', 'unchecked'],
+  ['a ? [$@"""{k}"" x"] ?? ', false],
+  [`a ? [${'b ?? '.repeat(18)}b] ?? `, false],
+  ['a ? [b].C ?? ', false],
+  ['a ? [b][0] ?? ', false],
+  ['a ? [b] + d ?? ', 'unchecked'],
+  ['a ? [b] is T ?? ', 'unchecked'],
+  ['a ? [$"key-{id}"] ? [1] : ', false],
+])('bounds repeated spaced indices in %s', (link, errors) => {
   const source = (n: number): string => `var r = ${link.repeat(n)}fallback;`;
-  expectBoundedGrowth(source(100), source(1000), false);
+  expectBoundedGrowth(source(100), source(1000), errors);
 });
 
 test.each([

@@ -218,6 +218,22 @@ scanner.c:declaration_end_follows
 12
 12
 
+scanner.c:finish_hole
+# Func Hash:
+11761442711850091289
+# Num Counters:
+9
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
 scanner.c:follows_complete_type
 # Func Hash:
 406644703
@@ -530,15 +546,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-12128553947813682445
+1774532903744571861
 # Num Counters:
-37
+32
 # Counter Values:
-0
-0
-0
-0
-0
 0
 0
 0
@@ -813,11 +824,10 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-10396127762675915655
+8128400354103885639
 # Num Counters:
-13
+12
 # Counter Values:
-0
 0
 0
 0
