@@ -325,11 +325,12 @@ module.exports = grammar({
         $.union_declaration
       ),
 
+    _type_constraints: ($) => repeat1($.type_parameter_constraints_clause),
     _type_header: ($) =>
       seq(
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
@@ -350,7 +351,7 @@ module.exports = grammar({
     enum_declaration: ($) =>
       seq(
         $._enum_declaration_initializer,
-        choice(seq(optional(':'), field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
+        choice(seq(repeat(':'), field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
     _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
@@ -376,11 +377,10 @@ module.exports = grammar({
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
         optional($.base_list),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
-    delegate_declaration: ($) =>
-      seq($._delegate_declaration_initializer, repeat($.type_parameter_constraints_clause), ';'),
+    delegate_declaration: ($) => seq($._delegate_declaration_initializer, optional($._type_constraints), ';'),
 
     _delegate_declaration_initializer: ($) =>
       seq(
@@ -416,7 +416,7 @@ module.exports = grammar({
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list)),
         optional(alias($.record_base, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
     record_base: ($) =>
@@ -434,7 +434,7 @@ module.exports = grammar({
         optional(field('type_parameters', $.type_parameter_list)),
         field('cases', $.union_case_list),
         optional($.base_list),
-        repeat($.type_parameter_constraints_clause),
+        optional($._type_constraints),
         $._declaration_list_body
       ),
 
@@ -613,7 +613,7 @@ module.exports = grammar({
           '(',
           $.receiver_parameter,
           ')',
-          repeat($.type_parameter_constraints_clause),
+          optional($._type_constraints),
           $.extension_body
         )
       ),
@@ -661,7 +661,7 @@ module.exports = grammar({
         field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
     event_declaration: ($) =>
@@ -1053,7 +1053,7 @@ module.exports = grammar({
       seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, ';'),
 
     local_function_statement: ($) =>
-      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._function_body),
+      seq($._local_function_declaration, optional($._type_constraints), $._function_body),
 
     _local_function_declaration: ($) =>
       seq(
