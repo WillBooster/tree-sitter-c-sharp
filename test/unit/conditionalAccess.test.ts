@@ -633,6 +633,7 @@ d
     'flag ? [$"{1::]}"] : []',
     'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? [A] int? (x) => x : null',
+    'flag ? [A]\n#line 100\n(int, int) (int x) => (x, x) : fallback',
     'flag ? [A] Dictionary<int, int> () => new() : null',
     'flag ? items ?[i] : fallback',
     'flag ? items ?[0\n#if false\n];\n#endif\n]\n#if false\n#else\n:\n#endif\nfallback',

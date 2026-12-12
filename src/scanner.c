@@ -975,9 +975,8 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
-        if (depth || dollars) continue;
-        if (c == '=' && lexer->lookahead == '>') return attribute_prefix;
-        if (!attribute_prefix) continue;
+        if (depth || dollars || !attribute_prefix) continue;
+        if (c == '=' && lexer->lookahead == '>') return true;
         if (c == ']' && !skip_trivia_and_directives(lexer)) {
             if (lexer->lookahead == '.') return false;
             attribute_prefix = is_ascii_in(lexer->lookahead, "[(");
