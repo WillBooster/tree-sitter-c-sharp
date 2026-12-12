@@ -36,7 +36,7 @@ test.each(wrappers)('retains nested conditional expressions in $name interpolati
 
 test.each(wrappers)('retains conditional element access before $name interpolation formats', ({ open, close }) => {
   for (const expression of ['a?[0]', 'a?[0]?[1]', 'a?.b?[0]', '(a?[0])', 'F(a?[0])']) {
-    for (const format of [':C', ':N0', ':=>', ':??=', ':+1', ':!', ':.x', ':&&y', ':[1]', ':is']) {
+    for (const format of [':C', ':N0', '://', ':/*', ':=>', ':??=', ':+1', ':!', ':.x', ':&&y', ':[1]', ':is']) {
       const source = `var r = ${open}${expression}${format}${close};`;
       const tree = parser.parse(source)!;
       try {

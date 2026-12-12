@@ -1700,7 +1700,11 @@ module.exports = grammar({
     interpolation_alignment_clause: ($) => seq(',', $.expression),
 
     interpolation_format_clause: () =>
-      seq(':', optional(sym('_file_directive_literal_context')), token.immediate(/[^}"\n\r\u0085\u2028\u2029]+/)),
+      seq(
+        ':',
+        optional(sym('_file_directive_literal_context')),
+        token.immediate(prec(1, /[^}"\n\r\u0085\u2028\u2029]+/))
+      ),
 
     _multiline_interpolation: ($) =>
       seq(
@@ -1711,7 +1715,8 @@ module.exports = grammar({
         alias(sym('interpolation_close_brace'), sym('interpolation_brace'))
       ),
 
-    _multiline_interpolation_format_clause: () => seq(':', optional(sym('_file_directive_literal_context')), /[^}"]+/),
+    _multiline_interpolation_format_clause: () =>
+      seq(':', optional(sym('_file_directive_literal_context')), token.immediate(prec(1, /[^}"]+/))),
 
     member_access_expression: ($) =>
       prec(
