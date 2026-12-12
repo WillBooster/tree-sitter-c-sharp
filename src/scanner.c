@@ -973,12 +973,14 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     return select_question(lexer, valid_symbols, reading);
 }
 
+static bool starts_rank(TSLexer *lexer) {
+    advance(lexer);
+    return !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],");
+}
+
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
-    advance(lexer);
-    if (!skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],")) {
-        return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
-    }
+    if (starts_rank(lexer)) return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
     if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
@@ -990,8 +992,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     lexer->result_symbol = BRACKET_QUESTION;
     for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
         if (scanner->probe_ends[i] > pos.bytes) continue;
-        if (!probe_expression(lexer, 0, 0)) lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
-        else lexer->result_symbol = bracket_reading(scanner, lexer);
+        lexer->result_symbol = probe_expression(lexer, 0, 0) ? bracket_reading(scanner, lexer) : CONDITIONAL_ACCESS_QUESTION;
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
         break;
@@ -1007,24 +1008,17 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 static enum TokenType bracket_reading(Scanner *scanner, TSLexer *lexer) {
     TSLexerPosition pos;
     lexer->get_mark_end(lexer, &pos);
-    while (scanner->next_bracket < scanner->bracket_marks.size) {
+    for (; scanner->next_bracket < scanner->bracket_marks.size; scanner->next_bracket++) {
         uint32_t i = scanner->next_bracket;
         uint32_t mark = *array_get(&scanner->bracket_marks, i);
-        if (mark < pos.bytes) {
-            scanner->next_bracket++;
-            continue;
-        }
-        if (mark != pos.bytes) break;
-        if (i > scanner->unmatched) return TERNARY_QUESTION;
-        if (i < scanner->unmatched) return CONDITIONAL_ACCESS_QUESTION;
-        break;
+        if (mark < pos.bytes) continue;
+        if (mark != pos.bytes || i == scanner->unmatched) break;
+        return i < scanner->unmatched ? CONDITIONAL_ACCESS_QUESTION : TERNARY_QUESTION;
     }
     return BRACKET_QUESTION;
 }
 
-// A second question before the next colon can introduce a collection or an
-// index. Earlier indexes account for unmatched questions. Keep both readings
-// at the boundary because a final colon may close a switch label.
+// Earlier indexes absorb unmatched questions. Leave one split for a possible switch label.
 static void read_conditional_chain(Scanner *scanner, TSLexer *lexer) {
     TSLexerPosition pos;
     lexer->get_mark_end(lexer, &pos);
@@ -1041,11 +1035,9 @@ static void read_conditional_chain(Scanner *scanner, TSLexer *lexer) {
             pending--;
             continue;
         }
-        if (question) {
-            lexer->get_position(lexer, &pos);
-            if (skip_trivia_and_directives(lexer) || lexer->lookahead != '[') break;
-            array_push(&scanner->bracket_marks, pos.bytes);
-        }
+        lexer->get_position(lexer, &pos);
+        if (skip_trivia_and_directives(lexer) || question != (lexer->lookahead == '[')) break;
+        if (question) array_push(&scanner->bracket_marks, pos.bytes);
         question = true;
         pending++;
     }
@@ -1056,13 +1048,16 @@ static void read_conditional_chain(Scanner *scanner, TSLexer *lexer) {
     scanner->unmatched = pending;
 }
 
+// code-gauge-allow functionCognitiveComplexity -- Delimiter depth and operator boundaries share one forward scan.
 static int32_t chain_separator(TSLexer *lexer) {
-    unsigned depth = 0;
+    unsigned depth = lexer->lookahead == '[';
+    if (depth && starts_rank(lexer)) return -1;
     int32_t c;
     while ((c = probe_next(lexer, 0)) >= 0) {
-        if (!depth && c == '?' && is_ascii_in(lexer->lookahead, "?.[")) return -1;
-        if (!depth && is_ascii_in(c, "?:")) return c;
         if (!depth && is_ascii_in(c, ";,)]}")) return 0;
+        if (c == ':') return depth ? -1 : c;
+        if (!depth && c == '?' && !is_ascii_in(lexer->lookahead, "?.[")) return c;
+        if (c == '?' && lexer->lookahead == '?') advance(lexer);
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
     }
     return c;

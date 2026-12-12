@@ -96,10 +96,11 @@ scanner.c:await_continues_identifier
 
 scanner.c:bracket_reading
 # Func Hash:
-2831243339840568976
+6927568182809480414
 # Num Counters:
-7
+8
 # Counter Values:
+0
 0
 0
 0
@@ -122,23 +123,28 @@ scanner.c:buf_equals
 
 scanner.c:chain_separator
 # Func Hash:
-5244305384527667927
+6006283372683511395
 # Num Counters:
-13
+18
 # Counter Values:
 66
+0
+0
+0
 337
-0
-0
-0
-217
-0
 33
 217
 33
 33
-184
-33
+0
+0
+0
+0
+151
+0
+0
+18
+0
 
 scanner.c:condition_is_false
 # Func Hash:
@@ -311,10 +317,10 @@ scanner.c:is_ascii_in
 # Num Counters:
 4
 # Counter Values:
-989
+805
 0
-2933
-186
+2664
+153
 
 scanner.c:is_directive_horizontal
 # Func Hash:
@@ -742,7 +748,7 @@ scanner.c:read_condition_symbol
 
 scanner.c:read_conditional_chain
 # Func Hash:
-8891859992483985134
+18416830789328637380
 # Num Counters:
 17
 # Counter Values:
@@ -889,12 +895,10 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-5528251232265472271
+4438676225054596979
 # Num Counters:
-17
+15
 # Counter Values:
-0
-0
 0
 0
 0
@@ -1452,6 +1456,16 @@ scanner.c:starts_pattern
 0
 0
 0
+0
+0
+0
+
+scanner.c:starts_rank
+# Func Hash:
+99226
+# Num Counters:
+3
+# Counter Values:
 0
 0
 0

@@ -158,18 +158,22 @@ function ordinaryGuardBrackets(count: number): string {
 
 test('bounds nested conditional collection arms that can also be read as indexes', { timeout: 60_000 }, () => {
   expectBoundedGrowth(nestedCollectionArms(100), nestedCollectionArms(1000), false);
-  const tree = parser.parse('int[] result = a ? items ? [0] : a ? b ? [0] : f : f;')!;
+  const tree = parser.parse(`
+    int[] first = a ? items ? [0] : a ? b ? [0] : f : f;
+    int[] second = a ? b ? [1] : a ? named ? [index: 0] : f : f;
+    int[] third = a ? b ? [0] : x is int? [,] ? [1] : f : f;
+  `)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
     const accesses = tree.rootNode.descendantsOfType('conditional_access_expression');
-    expect(accesses.map((node) => node.childForFieldName('condition')?.text)).toEqual(['items']);
+    expect(accesses.map((node) => node.childForFieldName('condition')?.text)).toEqual(['items', 'named']);
   } finally {
     tree.delete();
   }
 });
 
 function nestedCollectionArms(count: number): string {
-  return `int[] result = ${'a ? (b) ? [0] : '.repeat(count)}fallback${' : fallback'.repeat(count)};`;
+  return `int[] result = ${'a ? (b) ? [0] : '.repeat(count)}box?.Items ?? fallback${' : fallback'.repeat(count)};`;
 }
 
 test('bounds nested collection guards with typed alternatives', { timeout: 60_000 }, () => {
