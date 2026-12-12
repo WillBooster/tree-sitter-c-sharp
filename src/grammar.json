@@ -1945,31 +1945,13 @@
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_nullable_question"
-                      },
-                      "named": false,
-                      "value": "?"
-                    },
-                    {
-                      "type": "PREC_DYNAMIC",
-                      "value": -5,
-                      "content": {
-                        "type": "ALIAS",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_nullable_or_ternary_question"
-                        },
-                        "named": false,
-                        "value": "?"
-                      }
-                    }
-                  ]
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_nullable_question"
+                  },
+                  "named": false,
+                  "value": "?"
                 },
                 {
                   "type": "BLANK"
@@ -4491,13 +4473,17 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "ALIAS",
+              "type": "PREC_DYNAMIC",
+              "value": -3,
               "content": {
-                "type": "SYMBOL",
-                "name": "_nullable_question"
-              },
-              "named": false,
-              "value": "?"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_nullable_question"
+                },
+                "named": false,
+                "value": "?"
+              }
             },
             {
               "type": "PREC_DYNAMIC",
@@ -10176,13 +10162,17 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "ALIAS",
+              "type": "PREC_DYNAMIC",
+              "value": -3,
               "content": {
-                "type": "SYMBOL",
-                "name": "_nullable_question"
-              },
-              "named": false,
-              "value": "?"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_nullable_question"
+                },
+                "named": false,
+                "value": "?"
+              }
             },
             {
               "type": "PREC_DYNAMIC",

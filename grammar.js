@@ -492,7 +492,7 @@ module.exports = grammar({
 
     type_parameter_constraint: ($) =>
       choice(
-        seq('class', optional(nullableQuestion())),
+        seq('class', optional(alias(sym('_nullable_question'), '?'))),
         'struct',
         'default',
         'notnull',
@@ -2326,7 +2326,7 @@ function sep(rule, separator) {
 
 function nullableQuestion() {
   return choice(
-    alias(sym('_nullable_question'), '?'),
+    prec.dynamic(-3, alias(sym('_nullable_question'), '?')),
     prec.dynamic(-5, alias(sym('_nullable_or_ternary_question'), '?'))
   );
 }
