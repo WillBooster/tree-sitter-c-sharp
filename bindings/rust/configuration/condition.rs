@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use unicode_general_category::{GeneralCategory::*, get_general_category};
 
 pub(super) fn symbol(text: &str) -> Result<String, String> {
@@ -47,13 +46,16 @@ fn unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<char, String> {
 
 const INVALID: &str = "Invalid C# conditional expression";
 
-pub(super) fn evaluate(mut input: &str, defined: &HashSet<String>) -> Result<bool, String> {
+pub(super) fn evaluate(
+    mut input: &str,
+    mut defined: impl FnMut(String) -> bool,
+) -> Result<bool, String> {
     let mut values = Vec::new();
     let mut ops = Vec::new();
     let mut operand = true;
     while !input.is_empty() {
         if operand && !input.starts_with(['!', '(']) {
-            let (value, tail) = read_operand(input, defined)?;
+            let (value, tail) = read_operand(input, &mut defined)?;
             values.push(value);
             input = tail;
             operand = false;
@@ -79,7 +81,10 @@ pub(super) fn evaluate(mut input: &str, defined: &HashSet<String>) -> Result<boo
     values.pop().ok_or(INVALID.into())
 }
 
-fn read_operand<'a>(input: &'a str, defined: &HashSet<String>) -> Result<(bool, &'a str), String> {
+fn read_operand<'a>(
+    input: &'a str,
+    defined: impl FnOnce(String) -> bool,
+) -> Result<(bool, &'a str), String> {
     let n = input
         .find(|c: char| c.is_whitespace() || "()!=&|".contains(c))
         .unwrap_or(input.len());
@@ -87,7 +92,7 @@ fn read_operand<'a>(input: &'a str, defined: &HashSet<String>) -> Result<(bool, 
     let value = match name {
         "true" => true,
         "false" => false,
-        _ => defined.contains(&symbol(name)?),
+        _ => defined(symbol(name)?),
     };
     Ok((value, tail))
 }

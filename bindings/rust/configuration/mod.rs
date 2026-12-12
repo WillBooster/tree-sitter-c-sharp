@@ -14,6 +14,8 @@ pub struct Projection<'a> {
     /// Ordered, non-overlapping ranges replaced with whitespace, excluding line endings.
     pub excluded: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
+    /// Symbols read while selecting this view, including names defined in the file.
+    pub tested_symbols: HashSet<String>,
 }
 
 #[derive(Debug)]
@@ -44,6 +46,7 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
         code: String::with_capacity(source.len()),
         excluded: Vec::new(),
         branches: Vec::new(),
+        tested_symbols: HashSet::new(),
     };
     let mut lexical = LexicalState::default();
     let mut groups = Vec::new();
@@ -102,7 +105,7 @@ impl Projection<'_> {
                 return Ok(active);
             }
             "if" => {
-                let selected = active && evaluate(argument, defined)?;
+                let selected = active && self.condition(argument, defined)?;
                 groups.push(Group {
                     parent_active: active,
                     taken: selected,
@@ -125,7 +128,7 @@ impl Projection<'_> {
                 group.has_else = kind == "else";
                 let selected = group.parent_active
                     && !group.taken
-                    && (group.has_else || evaluate(argument, defined)?);
+                    && (group.has_else || self.condition(argument, defined)?);
                 group.taken |= selected;
                 group.branch = index;
                 selected
@@ -137,6 +140,13 @@ impl Projection<'_> {
             active: selected,
         });
         Ok(selected)
+    }
+    fn condition(&mut self, argument: &str, defined: &HashSet<String>) -> Result<bool, String> {
+        evaluate(argument, |name| {
+            let value = defined.contains(&name);
+            self.tested_symbols.insert(name);
+            value
+        })
     }
 }
 
