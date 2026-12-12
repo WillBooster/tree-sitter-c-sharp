@@ -21,8 +21,9 @@ export interface Projection {
 /**
  * Omit symbols to round-trip written source without build metadata.
  * Pass symbols for exact branch ranges. Use [] for a build with no external definitions.
- * Explicit selection throws an Error synchronously for invalid symbols or
- * malformed conditional directives, including a missing #endif.
+ * Explicit selection throws an Error synchronously for invalid symbols,
+ * unmatched groups, invalid active definitions or invalid conditions it evaluates.
+ * It records skipped conditions without evaluating them.
  * Parse code with web-tree-sitter and use byteOffsets[node.startIndex] for UTF-8.
  * All ranges and lineStarts use original UTF-8 bytes. A surrogate pair maps
  * both code units to the start of the corresponding source character.
