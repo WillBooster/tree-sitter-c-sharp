@@ -82,9 +82,8 @@ module.exports = grammar({
 
     [$.type, $.attribute],
     [$.type, $._array_base_type],
-    [$._as_type, $._array_base_type],
-    [$._as_type, $._pointer_base_type],
-    [$._as_type, $.nullable_type],
+    [$._as_type, $._as_nullable],
+    [$.as_expression, $._as_array_base],
     [$.type, $.array_creation_expression],
     [$.type, $._pointer_base_type],
 
@@ -228,6 +227,9 @@ module.exports = grammar({
 
   inline: ($) => [
     $._namespace_member_declaration,
+    $._unmodified_type,
+    $._non_array_type,
+    $._named_or_tuple_type,
     $._nullable_base_type,
     $._parameter_type_with_modifiers,
     $._top_level_item_no_statement,
@@ -804,36 +806,29 @@ module.exports = grammar({
         '>'
       ),
 
-    type: ($) =>
-      choice(
-        $.implicit_type,
-        $.array_type,
-        $._name,
-        $.nullable_type,
-        $.pointer_type,
-        $.function_pointer_type,
-        $.predefined_type,
-        $.tuple_type,
-        $.ref_type,
-        $.scoped_type
-      ),
+    type: ($) => choice($._unmodified_type, $.implicit_type, $.ref_type, $.scoped_type),
+
+    _unmodified_type: ($) => choice($.array_type, $._non_array_type),
+
+    _non_array_type: ($) => choice($._named_or_tuple_type, $.nullable_type, $.pointer_type, $.function_pointer_type),
+
+    _named_or_tuple_type: ($) => choice($._name, $.predefined_type, $.tuple_type),
 
     implicit_type: () => prec.dynamic(1, 'var'),
 
     array_type: ($) => seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier)),
 
-    _array_base_type: ($) => unmodifiedType($, $.array_type),
+    _array_base_type: ($) => $._unmodified_type,
 
     array_rank_specifier: ($) => seq('[', commaSep(optional($.expression)), ']'),
 
     nullable_type: ($) => seq(field('type', $._nullable_base_type), nullableQuestion()),
 
-    _nullable_base_type: ($) => choice($.array_type, $._name, $.predefined_type, $.tuple_type),
+    _nullable_base_type: ($) => choice($.array_type, $._named_or_tuple_type),
 
     pointer_type: ($) => seq(field('type', $._pointer_base_type), '*'),
 
-    _pointer_base_type: ($) =>
-      choice($._name, $.nullable_type, $.pointer_type, $.function_pointer_type, $.predefined_type, $.tuple_type),
+    _pointer_base_type: ($) => $._non_array_type,
 
     function_pointer_type: ($) =>
       seq(
@@ -882,17 +877,7 @@ module.exports = grammar({
     // Right-associative so that a parameter's `ref int x` keeps `ref` as a modifier instead of reducing a ref_type.
     ref_type: ($) => prec.right(seq('ref', optional('readonly'), field('type', $.type))),
 
-    _ref_base_type: ($) =>
-      choice(
-        $.implicit_type,
-        $._name,
-        $.nullable_type,
-        $.array_type,
-        $.pointer_type,
-        $.function_pointer_type,
-        $.predefined_type,
-        $.tuple_type
-      ),
+    _ref_base_type: ($) => choice($._unmodified_type, $.implicit_type),
 
     scoped_type: ($) => seq('scoped', field('type', $._scoped_base_type)),
 
@@ -1561,7 +1546,17 @@ module.exports = grammar({
     as_expression: ($) =>
       prec(PREC.REL, seq(field('left', $.expression), field('operator', 'as'), field('right', $._as_type))),
 
-    _as_type: ($) => unmodifiedType($, prec.dynamic(4, $.array_type)),
+    _as_base: ($) => choice(alias($._as_array, $.array_type), $._named_or_tuple_type),
+
+    _as_type: ($) => choice($._as_base, alias($._as_nullable, $.nullable_type), $.function_pointer_type),
+
+    _as_nullable: ($) => seq(field('type', $._as_base), nullableQuestion()),
+
+    _as_array_base: ($) => prec(PREC.REL, choice($._as_type, alias($._as_pointer, $.pointer_type))),
+
+    _as_pointer: ($) => seq(field('type', $._as_array_base), '*'),
+
+    _as_array: ($) => prec.dynamic(4, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
 
     is_pattern_expression: ($) =>
       prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
@@ -2313,22 +2308,6 @@ function sep1(rule, separator) {
  */
 function sep(rule, separator) {
   return optional(sep1(rule, separator));
-}
-
-/**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_name' | 'nullable_type' | 'pointer_type' | 'function_pointer_type' | 'predefined_type' | 'tuple_type'>} $
- * @param {import('@willbooster/web-tree-sitter/dsl').Rule} array
- */
-function unmodifiedType($, array) {
-  return choice(
-    array,
-    $._name,
-    $.nullable_type,
-    $.pointer_type,
-    $.function_pointer_type,
-    $.predefined_type,
-    $.tuple_type
-  );
 }
 
 function nullableQuestion() {

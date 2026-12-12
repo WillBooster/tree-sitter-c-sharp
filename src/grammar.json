@@ -4310,15 +4310,41 @@
       "members": [
         {
           "type": "SYMBOL",
+          "name": "_unmodified_type"
+        },
+        {
+          "type": "SYMBOL",
           "name": "implicit_type"
         },
+        {
+          "type": "SYMBOL",
+          "name": "ref_type"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "scoped_type"
+        }
+      ]
+    },
+    "_unmodified_type": {
+      "type": "CHOICE",
+      "members": [
         {
           "type": "SYMBOL",
           "name": "array_type"
         },
         {
           "type": "SYMBOL",
-          "name": "_name"
+          "name": "_non_array_type"
+        }
+      ]
+    },
+    "_non_array_type": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_named_or_tuple_type"
         },
         {
           "type": "SYMBOL",
@@ -4331,6 +4357,15 @@
         {
           "type": "SYMBOL",
           "name": "function_pointer_type"
+        }
+      ]
+    },
+    "_named_or_tuple_type": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_name"
         },
         {
           "type": "SYMBOL",
@@ -4339,14 +4374,6 @@
         {
           "type": "SYMBOL",
           "name": "tuple_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "ref_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "scoped_type"
         }
       ]
     },
@@ -4380,37 +4407,8 @@
       ]
     },
     "_array_base_type": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "array_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nullable_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "function_pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "tuple_type"
-        }
-      ]
+      "type": "SYMBOL",
+      "name": "_unmodified_type"
     },
     "array_rank_specifier": {
       "type": "SEQ",
@@ -4523,15 +4521,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "tuple_type"
+          "name": "_named_or_tuple_type"
         }
       ]
     },
@@ -4553,33 +4543,8 @@
       ]
     },
     "_pointer_base_type": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nullable_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "function_pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "tuple_type"
-        }
-      ]
+      "type": "SYMBOL",
+      "name": "_non_array_type"
     },
     "function_pointer_type": {
       "type": "SEQ",
@@ -4892,35 +4857,11 @@
       "members": [
         {
           "type": "SYMBOL",
+          "name": "_unmodified_type"
+        },
+        {
+          "type": "SYMBOL",
           "name": "implicit_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nullable_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "array_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "function_pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "tuple_type"
         }
       ]
     },
@@ -10176,42 +10117,149 @@
         ]
       }
     },
+    "_as_base": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_as_array"
+          },
+          "named": true,
+          "value": "array_type"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_named_or_tuple_type"
+        }
+      ]
+    },
     "_as_type": {
       "type": "CHOICE",
       "members": [
         {
-          "type": "PREC_DYNAMIC",
-          "value": 4,
+          "type": "SYMBOL",
+          "name": "_as_base"
+        },
+        {
+          "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
-            "name": "array_type"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_name"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nullable_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "pointer_type"
+            "name": "_as_nullable"
+          },
+          "named": true,
+          "value": "nullable_type"
         },
         {
           "type": "SYMBOL",
           "name": "function_pointer_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "predefined_type"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "tuple_type"
         }
       ]
+    },
+    "_as_nullable": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_as_base"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_nullable_question"
+              },
+              "named": false,
+              "value": "?"
+            },
+            {
+              "type": "PREC_DYNAMIC",
+              "value": -2,
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_nullable_or_ternary_question"
+                },
+                "named": false,
+                "value": "?"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "_as_array_base": {
+      "type": "PREC",
+      "value": 10,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_as_type"
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_as_pointer"
+            },
+            "named": true,
+            "value": "pointer_type"
+          }
+        ]
+      }
+    },
+    "_as_pointer": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_as_array_base"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "*"
+        }
+      ]
+    },
+    "_as_array": {
+      "type": "PREC_DYNAMIC",
+      "value": 4,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_as_array_base"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "rank",
+            "content": {
+              "type": "SYMBOL",
+              "name": "array_rank_specifier"
+            }
+          }
+        ]
+      }
     },
     "is_pattern_expression": {
       "type": "PREC",
@@ -15173,15 +15221,11 @@
     ],
     [
       "_as_type",
-      "_array_base_type"
+      "_as_nullable"
     ],
     [
-      "_as_type",
-      "_pointer_base_type"
-    ],
-    [
-      "_as_type",
-      "nullable_type"
+      "as_expression",
+      "_as_array_base"
     ],
     [
       "type",
@@ -15622,6 +15666,9 @@
   ],
   "inline": [
     "_namespace_member_declaration",
+    "_unmodified_type",
+    "_non_array_type",
+    "_named_or_tuple_type",
     "_nullable_base_type",
     "_parameter_type_with_modifiers",
     "_top_level_item_no_statement"
