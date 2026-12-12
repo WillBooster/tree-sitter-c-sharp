@@ -2068,8 +2068,6 @@ module.exports = grammar({
       );
     },
 
-    // The scanner keeps the first branch of each conditional section (unless its condition is the literal `false`) and
-    // reads the source that is not kept as `preproc_inactive` tokens (see `scan_preproc_inactive`).
     preproc_if: ($) => seq(preprocessor('if'), field('condition', $._preproc_expression), directiveEnd()),
 
     preproc_endif: () => seq(preprocessor('endif'), directiveEnd()),

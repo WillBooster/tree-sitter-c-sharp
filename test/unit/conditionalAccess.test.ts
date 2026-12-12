@@ -623,6 +623,7 @@ c
 d
 #endif
 :e]`,
+    'flag ?\n#if (false)\n/*\n#elif A && !A\n/*\n#else\n[1]\n#endif\n: [2] /* trailing */',
     'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? [A] int? (x) => x : null',
     'flag ? [A] Dictionary<int, int> () => new() : null',
