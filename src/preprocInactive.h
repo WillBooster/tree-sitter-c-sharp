@@ -72,7 +72,7 @@ static bool scan_preproc_inactive(TSLexer *lexer, const bool *valid_symbols) {
     } else if (!buf_equals(name, length, "elif") && !buf_equals(name, length, "else")) {
         return false;
     }
-    lexer->result_symbol = stop_at_alternative ? PREPROC_INACTIVE : INACTIVE_CLOSE;
+    lexer->result_symbol = PREPROC_INACTIVE;
     skip_inactive_lines(lexer, stop_at_alternative);
     if (!valid_symbols || !valid_symbols[lexer->result_symbol]) lexer->result_symbol = PREPROC_INACTIVE;
     return true;

@@ -51,8 +51,6 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [$._declaration_prefix, $.local_declaration_statement],
-    [$._declaration_prefix],
     [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
     [$._declaration_prefix, $._local_function_declaration],
     [
@@ -210,7 +208,6 @@ module.exports = grammar({
     sym('_pragma_text'),
     sym('preproc_inactive'),
     sym('_inactive_open'),
-    sym('_inactive_close'),
     sym('_conditional_access_question'),
     sym('_nullable_question'),
     sym('_ternary_question'),
@@ -376,41 +373,30 @@ module.exports = grammar({
         choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
-    _enum_declaration_initializer: ($) => {
-      const name = field('name', $.identifier);
-      /** @param {import('@willbooster/web-tree-sitter/dsl').Rule} header */
-      const section = (header) =>
-        prec.dynamic(
-          1,
-          seq(
-            choice($.preproc_if, alias(sym('_inactive_open'), sym('preproc_inactive'))),
-            header,
-            choice($.preproc_endif, alias(sym('_inactive_close'), sym('preproc_inactive')))
-          )
-        );
-      const base = alias($._enum_base_region, $.base_list);
-      const full = seq(name, optional(base));
-      const pending = prec.dynamic(4, seq(name, alias(':', $.base_list)));
-      const tail = alias($._enum_base_tail, $.base_list);
-      return seq(
+    _enum_declaration_initializer: ($) =>
+      seq(
         optional($._declaration_prefix),
         'enum',
         choice(
-          full,
-          seq(repeat1(section(full)), optional(prec.dynamic(2, base))),
-          seq(
-            repeat(section(full)),
-            section(pending),
-            repeat(section(seq(name, choice(alias(':', $.base_list), base)))),
-            tail
-          )
+          seq(field('name', $.identifier), optional(alias($._enum_base_region, $.base_list))),
+          $.conditional_enum_header
         )
-      );
-    },
+      ),
 
-    _enum_base_region: ($) => seq(':', $._enum_base_tail),
+    // A later identifier can name another enum or complete an earlier colon. Its role depends on
+    // the conditions, so retain the written header without assigning roles across branches.
+    conditional_enum_header: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          choice($.preproc_if, alias(sym('_inactive_open'), sym('preproc_inactive'))),
+          repeat($._enum_header_component)
+        )
+      ),
 
-    _enum_base_tail: ($) => repeat1(choice(':', $.predefined_type, $.identifier, '.', '::')),
+    _enum_base_region: ($) => seq(':', repeat($._enum_header_component)),
+
+    _enum_header_component: ($) => choice(':', $.predefined_type, $.identifier, '.', '::'),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 

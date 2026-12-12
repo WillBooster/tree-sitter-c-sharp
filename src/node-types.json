@@ -1844,6 +1844,33 @@
     }
   },
   {
+    "type": "conditional_enum_header",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "predefined_type",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
+          "named": true
+        },
+        {
+          "type": "preproc_inactive",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "conditional_expression",
     "named": true,
     "fields": {
@@ -2417,8 +2444,8 @@
         ]
       },
       "name": {
-        "multiple": true,
-        "required": true,
+        "multiple": false,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -2440,19 +2467,11 @@
           "named": true
         },
         {
+          "type": "conditional_enum_header",
+          "named": true
+        },
+        {
           "type": "modifier",
-          "named": true
-        },
-        {
-          "type": "preproc_endif",
-          "named": true
-        },
-        {
-          "type": "preproc_if",
-          "named": true
-        },
-        {
-          "type": "preproc_inactive",
           "named": true
         }
       ]

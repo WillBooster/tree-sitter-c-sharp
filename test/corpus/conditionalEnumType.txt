@@ -69,18 +69,18 @@ Flags
 
 (compilation_unit
   (enum_declaration
-    (preproc_if
-      (identifier))
-    (identifier)
-    (preproc_inactive)
-    (preproc_if
-      (binary_expression
-        (unary_expression
-          (identifier))
-        (unary_expression
-          (identifier))))
-    (identifier)
-    (preproc_endif)
-    (base_list
+    (conditional_enum_header
+      (preproc_if
+        (identifier))
+      (identifier)
+      (preproc_inactive)
+      (preproc_if
+        (binary_expression
+          (unary_expression
+            (identifier))
+          (unary_expression
+            (identifier))))
+      (identifier)
+      (preproc_endif)
       (predefined_type))
     (enum_member_declaration_list)))
