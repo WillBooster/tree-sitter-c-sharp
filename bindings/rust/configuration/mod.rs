@@ -62,11 +62,9 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
     };
-    let Some(symbols) = symbols else {
-        projection.read_written(source);
-        return Ok(projection);
-    };
+    let mut pending = symbols.is_none().then(Vec::new);
     let mut defined = symbols
+        .unwrap_or_default()
         .iter()
         .map(|name| symbol(name))
         .collect::<Result<HashSet<_>, _>>()?;
@@ -77,19 +75,21 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
     let mut offset = 0;
     while offset < source.len() {
         let (line, end) = line_at(source, offset);
-        let directive = read_line(&mut lexical, line, active);
+        let directive = read_line(&mut lexical, line, active, offset..end, pending.as_mut());
         if let Some(command) = directive {
-            active = projection
-                .process(
-                    &mut groups,
-                    Some(&mut defined),
-                    active,
-                    offset..end,
-                    command,
-                )
-                .map_err(|error| format!("{error} at byte {offset}"))?;
+            active = match projection.process(
+                &mut groups,
+                symbols.map(|_| &mut defined),
+                active,
+                offset..end,
+                command,
+            ) {
+                Ok(value) => value,
+                Err(_) if symbols.is_none() => active,
+                Err(error) => return Err(format!("{error} at byte {offset}")),
+            };
         }
-        if !line.is_empty() {
+        if symbols.is_some() && !line.is_empty() {
             projection.record_line(
                 &mut excluded,
                 offset..offset + line.len(),
@@ -99,44 +99,21 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         }
         offset = end;
     }
-    if !groups.is_empty() {
-        return Err("Missing #endif".into());
+    // An unfinished comment or literal in disabled text need not have a closing delimiter.
+    for (range, command) in pending.into_iter().flatten() {
+        let _ = projection.process(&mut groups, None, true, range, command);
     }
-    projection.view = SourceView::selected(source, excluded)
-        .map_err(|index| format!("Invalid exclusion at index {index}"))?;
+    if symbols.is_some() {
+        if !groups.is_empty() {
+            return Err("Missing #endif".into());
+        }
+        projection.view = SourceView::selected(source, excluded)
+            .map_err(|index| format!("Invalid exclusion at index {index}"))?;
+    }
     Ok(projection)
 }
 
 impl Projection<'_> {
-    fn read_written(&mut self, source: &str) {
-        let mut lexical = LexicalState::default();
-        let mut groups = Vec::new();
-        let mut pending = Vec::new();
-        let mut possible = true;
-        let mut offset = 0;
-        while offset < source.len() {
-            let (line, end) = line_at(source, offset);
-            if !lexical.in_code() {
-                if let Some(command) = directive(line) {
-                    pending.push((offset..end, command));
-                }
-                lexical.consume(line);
-                if lexical.in_code() {
-                    pending.clear();
-                }
-            } else if let Some(command) = read_line(&mut lexical, line, possible) {
-                possible = self
-                    .process(&mut groups, None, possible, offset..end, command)
-                    .unwrap_or(possible);
-            }
-            offset = end;
-        }
-        // An unfinished comment or literal in disabled text need not have a closing delimiter.
-        for (range, command) in pending {
-            let _ = self.process(&mut groups, None, true, range, command);
-        }
-    }
-
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
@@ -302,16 +279,27 @@ fn separator(c: char) -> bool {
     c.is_whitespace() || c == '\u{1a}'
 }
 
+type Pending<'a> = Vec<(Range<usize>, (&'a str, &'a str))>;
+
 fn read_line<'a>(
     lexical: &mut LexicalState,
     line: &'a str,
     active: bool,
+    range: Range<usize>,
+    pending: Option<&mut Pending<'a>>,
 ) -> Option<(&'a str, &'a str)> {
     if (!active || lexical.in_code()) && line.trim_start_matches(space).starts_with('#') {
         return directive(line);
     }
     if active {
         lexical.consume(line);
+    }
+    if let Some(pending) = pending {
+        if lexical.in_code() {
+            pending.clear();
+        } else {
+            pending.extend(directive(line).map(|command| (range, command)));
+        }
     }
     None
 }
