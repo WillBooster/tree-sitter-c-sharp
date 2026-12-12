@@ -1059,7 +1059,7 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
     while (!skip_ws_and_comments(lexer)) {
         if (lexer->lookahead != '#') return false;
         advance(lexer);
-        if (!skip_inactive_section(lexer, false)) advance_to_line_end(lexer);
+        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
     }
     return true;
 }
