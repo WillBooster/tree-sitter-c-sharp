@@ -154,10 +154,6 @@
         "named": true
       },
       {
-        "type": "element_binding_expression",
-        "named": true
-      },
-      {
         "type": "generic_name",
         "named": true
       },
@@ -1034,6 +1030,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "element_binding_expression",
+            "named": true
+          },
           {
             "type": "invocation_expression",
             "named": true
