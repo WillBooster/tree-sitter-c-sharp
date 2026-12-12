@@ -354,15 +354,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37293
-34117
-34117
-34117
-34117
-34117
-34117
-37293
-34117
+37308
+34132
+34132
+34132
+34132
+34132
+34132
+37308
+34132
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -408,21 +408,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16973
-16012
-16012
-16012
-16012
-16012
-16012
-16973
-16012
-16973
-16973
-16973
-16973
-16973
-16973
+16988
+16027
+16027
+16027
+16027
+16027
+16027
+16988
+16027
+16988
+16988
+16988
+16988
+16988
+16988
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -1127,14 +1127,13 @@ scanner.c:skip_inactive_section
 
 scanner.c:skip_parentheses
 # Func Hash:
-17697618261358630624
+12129195983497166948
 # Num Counters:
-8
+7
 # Counter Values:
 1
 15
-15
-15
+0
 1
 1
 1
@@ -1196,9 +1195,9 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-274
-274
-274
+304
+304
+304
 0
 
 scanner.c:skip_type_parameters
@@ -1231,12 +1230,12 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 8
 # Counter Values:
-5154
-6117
+5169
+6132
 963
-5157
-5154
-5154
+5172
+5169
+5169
 0
 0
 

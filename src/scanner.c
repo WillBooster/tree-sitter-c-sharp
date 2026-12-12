@@ -758,6 +758,17 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
 
 #include "preprocInactive.h"
 
+// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
+// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+static bool skip_trivia_and_directives(TSLexer *lexer) {
+    while (!skip_ws_and_comments(lexer)) {
+        if (lexer->lookahead != '#') return false;
+        advance(lexer);
+        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
+    }
+    return true;
+}
+
 typedef char QuestionKeyword[sizeof("stackalloc")];
 
 static bool is_word(const char *word, size_t length, const QuestionKeyword *words, size_t count) {
@@ -772,7 +783,7 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
 // parameters may hold any argument tokens.
 static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
     for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
-        if (skip_ws_and_comments(lexer) && brackets == 0) return false;
+        if (skip_trivia_and_directives(lexer) && brackets == 0) return false;
         int32_t c = lexer->lookahead;
         if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
         c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
@@ -785,7 +796,7 @@ static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
 
 // Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
 static bool local_function_body_follows(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return false;
+    if (skip_trivia_and_directives(lexer)) return false;
     if (lexer->lookahead == '{') return true;
     if (lexer->lookahead == '=') {
         advance(lexer);
@@ -808,6 +819,7 @@ static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
     }
 }
 
+// code-gauge-allow functionCognitiveComplexity -- Escapes and interpolation holes share the outer quote boundary.
 static void skip_quoted_literal(TSLexer *lexer, int32_t quote, bool verbatim, bool interpolated, unsigned nesting) {
     while (!at_eof(lexer)) {
         int32_t ch = lexer->lookahead;
@@ -832,6 +844,7 @@ static void skip_quoted_literal(TSLexer *lexer, int32_t quote, bool verbatim, bo
     }
 }
 
+// code-gauge-allow functionCognitiveComplexity -- Prefix order and opening quote width must be resolved before advancing past a literal.
 static int32_t advance_skipping_literal(TSLexer *lexer, unsigned nesting) {
     int32_t c = lexer->lookahead;
     advance(lexer);
@@ -864,14 +877,16 @@ static int32_t advance_skipping_literal(TSLexer *lexer, unsigned nesting) {
 static bool parameter_list_follows(TSLexer *lexer) {
     unsigned budget = 1024;
     if (lexer->lookahead == '<') {
-        if (!skip_type_parameters(lexer, &budget) || skip_ws_and_comments(lexer)) return false;
+        if (!skip_type_parameters(lexer, &budget) || skip_trivia_and_directives(lexer)) return false;
         if (lexer->lookahead != '(') return false;
     }
     return skip_parentheses(lexer, budget) && local_function_body_follows(lexer);
 }
 
 static bool skip_parentheses(TSLexer *lexer, unsigned budget) {
-    for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
+    for (unsigned depth = 0; budget > 0; budget--) {
+        skip_trivia_and_directives(lexer);
+        if (at_eof(lexer)) return false;
         int32_t c = advance_skipping_literal(lexer, INTERPOLATION_LOOKAHEAD_DEPTH);
         if (c == '(') depth++;
         if (c == ')' && --depth == 0) return true;
@@ -931,23 +946,12 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     }
     if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
     // A division after the word makes it an operand.
-    return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
+    return skip_trivia_and_directives(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
 // Consumes the rest of an identifier, including Unicode escapes (`\u0061`), which appear nowhere else outside literals.
 static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') advance(lexer);
-}
-
-// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
-// member chain, `#line` and `#nullable` around each type argument that Razor generates).
-static bool skip_trivia_and_directives(TSLexer *lexer) {
-    while (!skip_ws_and_comments(lexer)) {
-        if (lexer->lookahead != '#') return false;
-        advance(lexer);
-        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
-    }
-    return true;
 }
 
 // Whether `=>` follows after trivia.
