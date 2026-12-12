@@ -92,6 +92,7 @@ static inline bool is_space_but_line_feed(int32_t c) {
     return c == '\t' || c == '\v' || c == '\f' || c == '\r' || c == ' ' || c == 0xA0 || c == 0x3000 || c == 0xFEFF;
 }
 
+static unsigned consume_run(TSLexer *lexer, int32_t c);
 static bool skip_block_comment(TSLexer *lexer);
 static void advance_to_line_end(TSLexer *lexer);
 
@@ -330,33 +331,43 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_pragma_text(lexer);
     }
 
-    // Emit the boundary before trivia so extras stay outside the access. A direct colon
-    // would let every earlier ternary in a switch guard reduce at this point.
-    if (valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI]) {
-        lexer->mark_end(lexer);
-        while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) advance(lexer);
-        lexer->result_symbol = INDEX_END;
-        return lexer->lookahead != ':';
-    }
+    bool index_end = valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI];
+    TSLexerCheckpoint end;
+    if (index_end) lexer->get_checkpoint(lexer, &end);
 
-    // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
-    // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
     bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
     bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
         !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
         !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
         !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
-    if (code_trivia) {
+    bool extra = false;
+    if (code_trivia || index_end) {
         while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
             skip(lexer);
         }
         if (!directive_end && lexer->lookahead == '#') {
             advance(lexer);
-            if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
-            advance(lexer);
-            return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
+            if (lexer->lookahead == ':') {
+                advance(lexer);
+                return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
+            }
+            extra = scan_preproc_inactive(lexer);
+            if (!index_end) return extra;
+            if (!extra) advance_to_line_end(lexer);
+        } else if (valid_symbols[COMMENT] && lexer->lookahead == '/') {
+            extra = scan_block_extra(lexer);
+            if (!index_end) return extra;
+            if (!extra && lexer->lookahead == '/') advance_to_line_end(lexer);
         }
-        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
+    }
+    // A colon can close every pending ternary in a switch guard. Shift its leading
+    // extras normally, but keep a completed access before all its trailing trivia.
+    if (index_end) {
+        if (!skip_trivia_and_directives(lexer) && lexer->lookahead == ':') return extra;
+        lexer->mark_start(lexer, &end);
+        lexer->mark_end_at(lexer, &end);
+        lexer->result_symbol = INDEX_END;
+        return true;
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
@@ -419,26 +430,16 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[RAW_STRING_START]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
 
-        if (lexer->lookahead == '"') {
-            while (lexer->lookahead == '"') {
-                advance(lexer);
-                quote_count++;
-            }
-
-            if (quote_count >= 3) {
-                lexer->result_symbol = RAW_STRING_START;
-                scanner->quote_count = quote_count;
-                return true;
-            }
+        quote_count = consume_run(lexer, '"');
+        if (quote_count >= 3) {
+            lexer->result_symbol = RAW_STRING_START;
+            scanner->quote_count = quote_count;
+            return true;
         }
     }
 
     if (valid_symbols[RAW_STRING_END] && lexer->lookahead == '"') {
-        while (lexer->lookahead == '"') {
-            advance(lexer);
-            quote_count++;
-        }
-
+        quote_count = consume_run(lexer, '"');
         if (quote_count == scanner->quote_count) {
             lexer->result_symbol = RAW_STRING_END;
             scanner->quote_count = 0;
@@ -452,13 +453,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (!at_eof(lexer)) {
             if (lexer->lookahead == '"') {
                 lexer->mark_end(lexer);
-                quote_count = 0;
-
-                while (lexer->lookahead == '"') {
-                    advance(lexer);
-                    quote_count++;
-                }
-
+                quote_count = consume_run(lexer, '"');
                 if (quote_count == scanner->quote_count) {
                     lexer->result_symbol = RAW_STRING_CONTENT;
                     return true;
@@ -819,10 +814,7 @@ static void skip_verbatim_string(TSLexer *lexer) {
 
 // Skips the rest of a raw string after its opening run of `quotes` quotes, through a run of as many.
 static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
-    while (lexer->lookahead == '"') {
-        quotes++;
-        advance(lexer);
-    }
+    quotes += consume_run(lexer, '"');
     for (unsigned run = 0; !at_eof(lexer) && run < quotes;) {
         run = lexer->lookahead == '"' ? run + 1 : 0;
         advance(lexer);
@@ -999,7 +991,6 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned *budget)
 static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget);
 static bool probe_string(TSLexer *lexer, bool verbatim, unsigned *budget);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
-static unsigned consume_run(TSLexer *lexer, int32_t c);
 
 // Only another question or a nested interpolation can start an overlapping probe. Counting
 // ordinary tokens instead makes long arguments split the parse at every coalescing operator.

@@ -103,22 +103,25 @@ test.each(['a ? [b].C ?? ', 'a ? [b][0] ?? ', 'a ? [b] + d ?? ', 'a ? [b] is T ?
   }
 );
 
-test.each(['a ? b : ', 'a is T z ? b : ', 'a is T[] z ? [1] : ', 'a is T?[] z ? [1] : ', 'a is (T,U)[] z ? [1] : '])(
-  'bounds conditional chain proofs in case guards: %s',
-  { timeout: 60_000 },
-  (link) => {
-    const source = (count: number): string => `switch (x) { case y when ${link.repeat(count)}b: break; }`;
-    const large = source(1000);
-    expectBoundedGrowth(source(100), large, false);
-    const tree = parser.parse(large)!;
-    try {
-      expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
-      expect(tree.rootNode.descendantsOfType('when_clause')[0]!.text).toBe(`when ${link.repeat(1000)}b`);
-    } finally {
-      tree.delete();
-    }
+test.each([
+  'a ? b : ',
+  'a ? [b] /*x*/ : ',
+  'a is T z ? b : ',
+  'a is T[] z ? [1] : ',
+  'a is T?[] z ? [1] : ',
+  'a is (T,U)[] z ? [1] : ',
+])('bounds conditional chain proofs in case guards: %s', { timeout: 60_000 }, (link) => {
+  const source = (count: number): string => `switch (x) { case y when ${link.repeat(count)}b: break; }`;
+  const large = source(1000);
+  expectBoundedGrowth(source(100), large, false);
+  const tree = parser.parse(large)!;
+  try {
+    expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
+    expect(tree.rootNode.descendantsOfType('when_clause')[0]!.text).toBe(`when ${link.repeat(1000)}b`);
+  } finally {
+    tree.delete();
   }
-);
+});
 
 test.each(['&&', '||'])('bounds nullable array type tests in %s chains', { timeout: 60_000 }, (operator) => {
   const source = (count: number): string =>
