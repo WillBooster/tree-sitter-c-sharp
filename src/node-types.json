@@ -2415,32 +2415,41 @@
             "named": true
           }
         ]
-      },
-      "name": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "identifier",
-            "named": true
-          }
-        ]
       }
     },
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "attribute_list",
           "named": true
         },
         {
-          "type": "base_list",
+          "type": "enum_header",
           "named": true
         },
         {
           "type": "modifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "enum_header",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "predefined_type",
           "named": true
         }
       ]

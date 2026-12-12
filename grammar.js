@@ -51,6 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.enum_header],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
     [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
@@ -324,17 +325,17 @@ module.exports = grammar({
         $.union_declaration
       ),
 
-    class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
-
-    _class_declaration_initializer: ($) =>
+    _type_constraints: ($) => repeat1($.type_parameter_constraints_clause),
+    _type_header: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        'class',
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
+
+    class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
+
+    _class_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'class', $._type_header),
 
     struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
@@ -344,19 +345,22 @@ module.exports = grammar({
         repeat($.modifier),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
-        field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        $._type_header
       ),
 
     enum_declaration: ($) =>
       seq(
         $._enum_declaration_initializer,
-        choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
+        choice(seq(repeat(':'), field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
-    _enum_declaration_initializer: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), 'enum', field('name', $.identifier), optional($.base_list)),
+    _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
+
+    enum_header: ($) => {
+      const path = seq($.identifier, repeat(seq(choice('.', '::'), $.identifier)));
+      const types = choice(path, $.predefined_type);
+      return seq($.identifier, repeat(choice(seq(repeat1(':'), types), $.predefined_type)));
+    },
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
@@ -373,11 +377,10 @@ module.exports = grammar({
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
         optional($.base_list),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
-    delegate_declaration: ($) =>
-      seq($._delegate_declaration_initializer, repeat($.type_parameter_constraints_clause), ';'),
+    delegate_declaration: ($) => seq($._delegate_declaration_initializer, optional($._type_constraints), ';'),
 
     _delegate_declaration_initializer: ($) =>
       seq(
@@ -413,7 +416,7 @@ module.exports = grammar({
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list)),
         optional(alias($.record_base, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
     record_base: ($) =>
@@ -431,7 +434,7 @@ module.exports = grammar({
         optional(field('type_parameters', $.type_parameter_list)),
         field('cases', $.union_case_list),
         optional($.base_list),
-        repeat($.type_parameter_constraints_clause),
+        optional($._type_constraints),
         $._declaration_list_body
       ),
 
@@ -564,7 +567,8 @@ module.exports = grammar({
         $._function_body
       ),
 
-    declaration_list: ($) => seq('{', repeat($.declaration), '}'),
+    declaration_list: ($) =>
+      seq('{', repeat(seq(optional(alias($._enum_declaration_initializer, $.enum_declaration)), $.declaration)), '}'),
 
     declaration: ($) =>
       choice(
@@ -609,7 +613,7 @@ module.exports = grammar({
           '(',
           $.receiver_parameter,
           ')',
-          repeat($.type_parameter_constraints_clause),
+          optional($._type_constraints),
           $.extension_body
         )
       ),
@@ -657,7 +661,7 @@ module.exports = grammar({
         field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
-        repeat($.type_parameter_constraints_clause)
+        optional($._type_constraints)
       ),
 
     event_declaration: ($) =>
@@ -1049,7 +1053,7 @@ module.exports = grammar({
       seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, ';'),
 
     local_function_statement: ($) =>
-      seq($._local_function_declaration, repeat($.type_parameter_constraints_clause), $._function_body),
+      seq($._local_function_declaration, optional($._type_constraints), $._function_body),
 
     _local_function_declaration: ($) =>
       seq(
