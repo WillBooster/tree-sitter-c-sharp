@@ -856,7 +856,9 @@ static QuestionReading declaration_end_follows(TSLexer *lexer) {
 static QuestionReading name_ends_type(TSLexer *lexer) {
     static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
-    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer) ? NULLABLE : TERNARY;
+    if (lexer->lookahead == '(' || lexer->lookahead == '<') {
+        return parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
+    }
     if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
     QuestionKeyword word;
     size_t length = consume_identifier_into(lexer, word, sizeof word);

@@ -633,6 +633,7 @@ d
     `flag ? [${'$"{'.repeat(65)}x${'}"'.repeat(65)}] : []`,
     'flag ? [$"{x::]}", $"{(global::N.F())::]}"] : []',
     'flag ? [$"{1::]}"] : []',
+    'value is int ? String\n#if false\n]; :\n#endif\n(int n) => n.ToString() : n => ""',
     'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? [A]\n#line 100\n(int, int) (int x) => (x, x) : fallback',
     'flag ? items ?[i] : fallback',
