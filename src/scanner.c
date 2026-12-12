@@ -977,13 +977,13 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
         if (depth || dollars) continue;
         if (c == '=' && lexer->lookahead == '>') return attribute_prefix;
-        if (!attribute_prefix || c == ')') continue;
+        if (!attribute_prefix) continue;
         if (c == ']' && !skip_trivia_and_directives(lexer)) {
             if (lexer->lookahead == '.') return false;
             attribute_prefix = is_ascii_in(lexer->lookahead, "[(");
             if (starts_lambda_return_type(lexer)) return true;
         } else {
-            attribute_prefix = false;
+            attribute_prefix = c == ')' && !skip_trivia_and_directives(lexer) && lexer->lookahead == '=';
         }
     }
     if (!dollars) return c == ':';

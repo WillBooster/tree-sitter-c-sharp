@@ -565,10 +565,12 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-2657820409206327025
+13760238369113208299
 # Num Counters:
-35
+37
 # Counter Values:
+0
+0
 0
 0
 0
