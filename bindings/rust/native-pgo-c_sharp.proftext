@@ -604,10 +604,12 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-17149382670456682400
+16059968043498549227
 # Num Counters:
-14
+16
 # Counter Values:
+0
+0
 0
 0
 0

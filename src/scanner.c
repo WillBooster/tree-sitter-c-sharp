@@ -994,7 +994,7 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
     if (c == '$' || (c == '@' && lexer->lookahead == '$')) {
         return nesting < UINT8_MAX && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
     }
-    if (c == ':' && lexer->lookahead == ':') {
+    if (!nesting && c == ':' && lexer->lookahead == ':') {
         advance(lexer);
         return 0;
     }
