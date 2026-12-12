@@ -13,7 +13,7 @@
 #define SYMBOL_COUNT 611
 #define ALIAS_COUNT 3
 #define TOKEN_COUNT 259
-#define EXTERNAL_TOKEN_COUNT 42
+#define EXTERNAL_TOKEN_COUNT 43
 #define FIELD_COUNT 29
 #define MAX_ALIAS_SEQUENCE_LENGTH 15
 #define MAX_RESERVED_WORD_SET_SIZE 2
@@ -79091,6 +79091,7 @@ enum ts_external_scanner_symbol_identifiers {
   ts_external_token__member_record_modifier = 39,
   ts_external_token__creation_type_start = 40,
   ts_external_token__creation_nullable_question = 41,
+  ts_external_token_comment = 42,
 };
 
 static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
@@ -79136,6 +79137,7 @@ static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
   [ts_external_token__member_record_modifier] = sym__member_record_modifier,
   [ts_external_token__creation_type_start] = sym__creation_type_start,
   [ts_external_token__creation_nullable_question] = sym__creation_nullable_question,
+  [ts_external_token_comment] = sym_comment,
 };
 
 static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
@@ -79182,6 +79184,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__member_record_modifier] = true,
     [ts_external_token__creation_type_start] = true,
     [ts_external_token__creation_nullable_question] = true,
+    [ts_external_token_comment] = true,
   },
   [2] = {
     [ts_external_token_interpolation_regular_start] = true,
@@ -79200,6 +79203,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [3] = {
     [ts_external_token_interpolation_regular_start] = true,
@@ -79217,6 +79221,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [4] = {
     [ts_external_token_interpolation_regular_start] = true,
@@ -79239,6 +79244,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [5] = {
     [ts_external_token_interpolation_regular_start] = true,
@@ -79262,6 +79268,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [6] = {
     [ts_external_token_interpolation_regular_start] = true,
@@ -79285,6 +79292,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [7] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79300,6 +79308,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__record_keyword] = true,
     [ts_external_token__record_constructor] = true,
     [ts_external_token__member_record_modifier] = true,
+    [ts_external_token_comment] = true,
   },
   [8] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79320,6 +79329,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [9] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79341,6 +79351,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [10] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79362,6 +79373,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [11] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79381,6 +79393,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [12] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79398,6 +79411,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [13] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79418,6 +79432,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [14] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79437,6 +79452,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [15] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79451,6 +79467,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [16] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79469,6 +79486,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [17] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79489,6 +79507,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [18] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79503,6 +79522,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
     [ts_external_token__creation_type_start] = true,
+    [ts_external_token_comment] = true,
   },
   [19] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79522,6 +79542,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [20] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79535,6 +79556,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [21] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79554,6 +79576,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [22] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79567,6 +79590,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [23] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79586,6 +79610,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__record_keyword] = true,
     [ts_external_token__record_constructor] = true,
     [ts_external_token__member_record_modifier] = true,
+    [ts_external_token_comment] = true,
   },
   [24] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79604,6 +79629,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [25] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79617,6 +79643,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__creation_type_start] = true,
+    [ts_external_token_comment] = true,
   },
   [26] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79637,6 +79664,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [27] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79649,6 +79677,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [28] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79667,6 +79696,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [29] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79686,6 +79716,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [30] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79703,6 +79734,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [31] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79719,6 +79751,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [32] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79737,6 +79770,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [33] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79754,6 +79788,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [34] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79771,6 +79806,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [35] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79787,6 +79823,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [36] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79804,6 +79841,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_constructor] = true,
+    [ts_external_token_comment] = true,
   },
   [37] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79817,6 +79855,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_constructor] = true,
+    [ts_external_token_comment] = true,
   },
   [38] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79837,6 +79876,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [39] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79855,6 +79895,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__creation_nullable_question] = true,
+    [ts_external_token_comment] = true,
   },
   [40] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79872,6 +79913,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__creation_nullable_question] = true,
+    [ts_external_token_comment] = true,
   },
   [41] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79889,6 +79931,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [42] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -79907,6 +79950,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [43] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79926,6 +79970,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [44] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79943,6 +79988,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [45] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79958,6 +80004,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_question] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [46] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -79976,6 +80023,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [47] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -79991,6 +80039,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [48] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80006,6 +80055,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_constructor] = true,
+    [ts_external_token_comment] = true,
   },
   [49] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80021,6 +80071,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__await_identifier] = true,
     [ts_external_token__record_constructor] = true,
+    [ts_external_token_comment] = true,
   },
   [50] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80035,6 +80086,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_question] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [51] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80049,6 +80101,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [52] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -80067,6 +80120,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__creation_nullable_question] = true,
+    [ts_external_token_comment] = true,
   },
   [53] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -80086,6 +80140,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
     [ts_external_token__creation_nullable_question] = true,
+    [ts_external_token_comment] = true,
   },
   [54] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -80104,6 +80159,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [55] = {
     [ts_external_token__end_of_input] = true,
@@ -80118,6 +80174,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__await_identifier] = true,
+    [ts_external_token_comment] = true,
   },
   [56] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -80137,6 +80194,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__less_than] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [57] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80149,6 +80207,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__record_keyword] = true,
+    [ts_external_token_comment] = true,
   },
   [58] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80160,6 +80219,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [59] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80173,6 +80233,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
+    [ts_external_token_comment] = true,
   },
   [60] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80188,6 +80249,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [61] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80201,6 +80263,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__nullable_question] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [62] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -80217,6 +80280,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [63] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80229,6 +80293,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__type_list_open] = true,
+    [ts_external_token_comment] = true,
   },
   [64] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80243,6 +80308,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__nullable_question] = true,
     [ts_external_token__type_list_open] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [65] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -80257,6 +80323,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__nullable_question] = true,
     [ts_external_token__nullable_or_ternary_question] = true,
+    [ts_external_token_comment] = true,
   },
   [66] = {
     [ts_external_token_interpolation_end_quote] = true,
@@ -80271,6 +80338,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [67] = {
     [ts_external_token__end_of_input] = true,
@@ -80284,6 +80352,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [68] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -80298,6 +80367,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_preproc_inactive] = true,
     [ts_external_token__type_list_open] = true,
     [ts_external_token__type_list_or_less_than] = true,
+    [ts_external_token_comment] = true,
   },
   [69] = {
     [ts_external_token__end_of_input] = true,
@@ -80312,6 +80382,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [70] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80324,6 +80395,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token__file_directive_literal_context] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [71] = {
     [ts_external_token__lambda_paren_open] = true,
@@ -80336,6 +80408,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [72] = {
     [ts_external_token__end_of_input] = true,
@@ -80349,6 +80422,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token__file_directive_newline] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [73] = {
     [ts_external_token__end_of_input] = true,
@@ -80363,6 +80437,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token__pragma_text] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [74] = {
     [ts_external_token__file_directive_preproc_arg] = true,
@@ -80375,6 +80450,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [75] = {
     [ts_external_token_interpolation_close_brace] = true,
@@ -80387,6 +80463,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [76] = {
     [ts_external_token_raw_string_content] = true,
@@ -80399,6 +80476,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [77] = {
     [ts_external_token__optional_semi] = true,
@@ -80411,6 +80489,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [78] = {
     [ts_external_token__file_directive_sdk] = true,
@@ -80423,6 +80502,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token__pragma_boundary] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [79] = {
     [ts_external_token_interpolation_start_quote] = true,
@@ -80435,6 +80515,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
   [80] = {
     [ts_external_token_raw_string_end] = true,
@@ -80447,6 +80528,7 @@ static const bool ts_external_scanner_states[81][EXTERNAL_TOKEN_COUNT] = {
     [ts_external_token__file_directive_exclude] = true,
     [ts_external_token_file_directive_kind] = true,
     [ts_external_token_preproc_inactive] = true,
+    [ts_external_token_comment] = true,
   },
 };
 

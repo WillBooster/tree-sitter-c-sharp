@@ -202,6 +202,7 @@ module.exports = grammar({
     sym('_member_record_modifier'),
     sym('_creation_type_start'),
     sym('_creation_nullable_question'),
+    sym('comment'),
   ],
 
   extras: ($) => [
