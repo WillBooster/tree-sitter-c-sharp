@@ -565,17 +565,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-1275849116669515321
+8804233871426956298
 # Num Counters:
-40
+33
 # Counter Values:
-0
-0
-0
-0
-0
-0
-0
 0
 0
 0
@@ -852,7 +845,7 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-16917738888802676181
+10396127762675915655
 # Num Counters:
 13
 # Counter Values:

@@ -70,13 +70,11 @@ static inline bool is_verbatim(Interpolation *interpolation) { return interpolat
 
 static inline bool is_raw(Interpolation *interpolation) { return interpolation->string_type & RAW; }
 
-enum { PROBE_WINDOW = 128 };
-
 typedef struct {
     uint8_t quote_count;
     bool next_file_directive;
     Array(Interpolation) interpolation_stack;
-    uint32_t probe_ends[PROBE_WINDOW];
+    uint32_t probe_ends[128];
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -947,18 +945,18 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
     if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] || !valid_symbols[TERNARY_QUESTION]) return true;
 
-    // Bound overlapping reads even when a malformed hole hides questions from the nesting count.
+    // Per slot, the sum of probe lengths is at most the input size plus this overlap per read.
+    const uint64_t overlap = 48 * 1024;
     TSLexerPosition pos;
     lexer->get_position(lexer, &pos);
-    lexer->result_symbol = TERNARY_QUESTION;
-    for (unsigned i = 0; i < PROBE_WINDOW; i++) {
-        if (scanner->probe_ends[i] > pos.bytes) continue;
-        if (!probe_expression(lexer, 0, 0)) lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+    for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
+        if (scanner->probe_ends[i] > pos.bytes + overlap) continue;
+        if (probe_expression(lexer, 0, 0)) lexer->result_symbol = TERNARY_QUESTION;
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
-        break;
+        return true;
     }
-    return true;
+    return false;
 }
 
 static int32_t probe_next(TSLexer *lexer, unsigned nesting);
@@ -968,13 +966,12 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 
 // code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
-    unsigned depth = dollars ? 0 : 1, nested_questions = 0;
+    unsigned depth = dollars ? 0 : 1;
     bool parameters = false;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting)) >= 0) {
         if (!depth && is_ascii_in(c, stops)) break;
-        if (!dollars && c == '?' && depth > nested_questions && ++nested_questions == PROBE_WINDOW) return true;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
