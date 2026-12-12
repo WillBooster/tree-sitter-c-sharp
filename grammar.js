@@ -51,13 +51,6 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    // The same bracket can start an index or a collection until the parser sees the following token.
-    [$._is_constant_pattern, $.non_lvalue_expression, $._index_consequence],
-    [$._is_constant_pattern, $._expression_statement_expression, $._index_consequence],
-    [$.non_lvalue_expression, $.lvalue_expression, $._index_consequence],
-    [$._expression_statement_expression, $._index_consequence],
-    [$.expression, $._index_consequence],
-    [$.non_lvalue_expression, $._index_consequence],
     [$.enum_header],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
@@ -197,8 +190,6 @@ module.exports = grammar({
     sym('_pragma_text'),
     sym('preproc_inactive'),
     sym('_conditional_access_question'),
-    sym('_bracket_question'),
-    sym('_index_end'),
     sym('_nullable_question'),
     sym('_ternary_question'),
     sym('_type_list_open'),
@@ -1294,8 +1285,7 @@ module.exports = grammar({
         $.element_access_expression,
         // `__refvalue` denotes a storage location (`__refvalue(r, int) = 4`).
         $.refvalue_expression,
-        // In a conditional arm, prefer the collection over an unbound element binding.
-        prec.dynamic(-1, alias($.bracketed_argument_list, sym('element_binding_expression'))),
+        alias($.bracketed_argument_list, sym('element_binding_expression')),
         alias($._pointer_indirection_expression, $.prefix_unary_expression),
         alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
         // C# 14 null-conditional assignment: `obj?.x = v`, `obj?[i] = v`.
@@ -1556,36 +1546,22 @@ module.exports = grammar({
         PREC.CONDITIONAL,
         seq(
           field('condition', $.expression),
-          choice(
-            alias(sym('_bracket_question'), '?'),
-            alias(sym('_ternary_question'), '?'),
-            alias(sym('_nullable_or_ternary_question'), '?')
-          ),
-          field('consequence', choice($.expression, alias($._index_consequence, $.conditional_access_expression))),
+          choice(alias(sym('_ternary_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?')),
+          field('consequence', $.expression),
           ':',
           field('alternative', $.expression)
         )
       ),
 
+    // The scanner decides whether each `?` is a conditional access, a ternary, or a nullable type `?`.
     conditional_access_expression: ($) =>
-      choice(
-        prec(
-          PREC.POSTFIX,
-          seq(
-            field('condition', postfixOperand($)),
-            alias(sym('_conditional_access_question'), '?'),
-            choice($.member_binding_expression, alias($.bracketed_argument_list, sym('element_binding_expression')))
-          )
-        ),
-        seq($._index_consequence, sym('_index_end'))
-      ),
-
-    // A colon can belong to the enclosing conditional in `flag ? items ? [i] : fallback`.
-    _index_consequence: ($) =>
-      seq(
-        field('condition', memberAccessReceiver($)),
-        alias(sym('_bracket_question'), '?'),
-        alias($.bracketed_argument_list, sym('element_binding_expression'))
+      prec(
+        PREC.POSTFIX,
+        seq(
+          field('condition', postfixOperand($)),
+          alias(sym('_conditional_access_question'), '?'),
+          choice($.member_binding_expression, alias($.bracketed_argument_list, sym('element_binding_expression')))
+        )
       ),
 
     as_expression: ($) =>

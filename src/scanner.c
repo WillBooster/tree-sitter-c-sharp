@@ -36,8 +36,6 @@ enum TokenType {
     PRAGMA_TEXT,
     PREPROC_INACTIVE,
     CONDITIONAL_ACCESS_QUESTION,
-    BRACKET_QUESTION,
-    INDEX_END,
     NULLABLE_QUESTION,
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
@@ -76,12 +74,7 @@ typedef struct {
     uint8_t quote_count;
     bool next_file_directive;
     Array(Interpolation) interpolation_stack;
-    // This input-only trivia range belongs to the full parse and survives branch deserialization.
-    TSLexerPosition trivia_start, colon;
     uint32_t probe_ends[128];
-    TSLexerPosition chain_end;
-    Array(uint32_t) bracket_marks;
-    uint32_t next_bracket, unmatched;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -158,7 +151,6 @@ void *tree_sitter_c_sharp_external_scanner_create() {
 void tree_sitter_c_sharp_external_scanner_destroy(void *payload) {
     Scanner *scanner = (Scanner *)payload;
     array_delete(&scanner->interpolation_stack);
-    array_delete(&scanner->bracket_marks);
     ts_free(scanner);
 }
 
@@ -301,7 +293,6 @@ static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
 static bool skip_inactive_section(TSLexer *lexer);
-static bool skip_trivia_and_directives(TSLexer *lexer);
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
 typedef enum {
@@ -338,51 +329,24 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_pragma_text(lexer);
     }
 
-    bool index_end = valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI];
-    TSLexerCheckpoint end;
-    TSLexerPosition start;
-    if (index_end) {
-        lexer->get_position(lexer, &start);
-        index_end = start.bytes < scanner->trivia_start.bytes || start.bytes >= scanner->colon.bytes;
-        if (index_end) lexer->get_checkpoint(lexer, &end);
-    }
-
+    // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
+    // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
     bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
     bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
         !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
         !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
         !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
-    bool extra = false;
-    if (code_trivia || index_end) {
+    if (code_trivia) {
         while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
             skip(lexer);
         }
-        bool directive = !directive_end && lexer->lookahead == '#';
-        if (directive) {
+        if (!directive_end && lexer->lookahead == '#') {
             advance(lexer);
-            if (lexer->lookahead == ':') {
-                advance(lexer);
-                return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
-            }
+            if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
+            advance(lexer);
+            return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-        if (directive || (valid_symbols[COMMENT] && lexer->lookahead == '/')) {
-            extra = directive ? scan_preproc_inactive(lexer) : scan_block_extra(lexer);
-            if (!index_end) return extra;
-            if (!extra && (directive || lexer->lookahead == '/')) advance_to_line_end(lexer);
-        }
-    }
-    // A colon can close every pending ternary in a switch guard. Shift its leading
-    // extras normally, but keep a completed access before all its trailing trivia.
-    if (index_end) {
-        if (!skip_trivia_and_directives(lexer) && lexer->lookahead == ':') {
-            scanner->trivia_start = start;
-            lexer->get_position(lexer, &scanner->colon);
-            return extra;
-        }
-        lexer->mark_start(lexer, &end);
-        lexer->mark_end_at(lexer, &end);
-        lexer->result_symbol = INDEX_END;
-        return true;
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
@@ -947,9 +911,6 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
-static enum TokenType bracket_reading(Scanner *scanner, TSLexer *lexer);
-static void read_conditional_chain(Scanner *scanner, TSLexer *lexer);
-static int32_t chain_separator(TSLexer *lexer);
 
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
@@ -969,7 +930,6 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
         reading = read_question_operand(lexer);
     }
-    if (reading == TERNARY && valid_symbols[TERNARY_QUESTION]) read_conditional_chain(scanner, lexer);
     return select_question(lexer, valid_symbols, reading);
 }
 
@@ -983,16 +943,15 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     if (starts_rank(lexer)) return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
-    if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||
-        !valid_symbols[TERNARY_QUESTION] || !valid_symbols[BRACKET_QUESTION]) return true;
+    if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] || !valid_symbols[TERNARY_QUESTION]) return true;
 
     // Only probe disjoint spans per slot. Even malformed holes can hide later question marks.
     TSLexerPosition pos;
     lexer->get_position(lexer, &pos);
-    lexer->result_symbol = BRACKET_QUESTION;
+    lexer->result_symbol = TERNARY_QUESTION;
     for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
         if (scanner->probe_ends[i] > pos.bytes) continue;
-        lexer->result_symbol = probe_expression(lexer, 0, 0) ? bracket_reading(scanner, lexer) : CONDITIONAL_ACCESS_QUESTION;
+        if (!probe_expression(lexer, 0, 0)) lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
         break;
@@ -1001,68 +960,11 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
 }
 
 static int32_t probe_next(TSLexer *lexer, unsigned nesting);
-static bool starts_lambda(TSLexer *lexer, int32_t c);
+static bool starts_lambda_return_type(TSLexer *lexer);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
-static enum TokenType bracket_reading(Scanner *scanner, TSLexer *lexer) {
-    TSLexerPosition pos;
-    lexer->get_mark_end(lexer, &pos);
-    for (; scanner->next_bracket < scanner->bracket_marks.size; scanner->next_bracket++) {
-        uint32_t i = scanner->next_bracket;
-        uint32_t mark = *array_get(&scanner->bracket_marks, i);
-        if (mark < pos.bytes) continue;
-        if (mark != pos.bytes || i == scanner->unmatched) break;
-        return i < scanner->unmatched ? CONDITIONAL_ACCESS_QUESTION : TERNARY_QUESTION;
-    }
-    return BRACKET_QUESTION;
-}
-
-// Earlier indexes absorb unmatched questions. Leave one split for a possible switch label.
-static void read_conditional_chain(Scanner *scanner, TSLexer *lexer) {
-    TSLexerPosition pos;
-    lexer->get_mark_end(lexer, &pos);
-    if (pos.bytes < scanner->chain_end.bytes) return;
-    array_clear(&scanner->bracket_marks);
-    scanner->next_bracket = 0;
-    uint32_t pending = 1;
-    bool question = true;
-    int32_t c;
-    while ((c = chain_separator(lexer)) > 0) {
-        if (c == ':') {
-            question = false;
-            if (!pending) break;
-            pending--;
-            continue;
-        }
-        lexer->get_position(lexer, &pos);
-        if (skip_trivia_and_directives(lexer) || question != (lexer->lookahead == '[')) break;
-        if (question) array_push(&scanner->bracket_marks, pos.bytes);
-        question = true;
-        pending++;
-    }
-    lexer->get_position(lexer, &scanner->chain_end);
-    if (c || question || scanner->bracket_marks.size < 2 || pending > scanner->bracket_marks.size) {
-        array_clear(&scanner->bracket_marks);
-    }
-    scanner->unmatched = pending;
-}
-
-// code-gauge-allow functionCognitiveComplexity -- Delimiter depth and operator boundaries share one forward scan.
-static int32_t chain_separator(TSLexer *lexer) {
-    unsigned depth = lexer->lookahead == '[';
-    if (depth && starts_rank(lexer)) return -1;
-    int32_t c;
-    while ((c = probe_next(lexer, 0)) >= 0) {
-        if (!depth && is_ascii_in(c, ";,)]}")) return 0;
-        if (c == ':') return depth ? -1 : c;
-        if (!depth && c == '?' && !is_ascii_in(lexer->lookahead, "?.[")) return c;
-        if (c == '?' && lexer->lookahead == '?') advance(lexer);
-        depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
-    }
-    return c;
-}
-
+// code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
@@ -1070,7 +972,14 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     while ((c = probe_next(lexer, nesting)) >= 0) {
         if (!depth && is_ascii_in(c, stops)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
-        if (!depth && !dollars && starts_lambda(lexer, c)) return true;
+        // An unfinished hole can otherwise invert the quotes and hide every later question.
+        if (dollars && c == '}' && lexer->lookahead == '"') return false;
+        if (depth || dollars) continue;
+        if (c == '=' && lexer->lookahead == '>') return true;
+        if (c == ']' && !skip_trivia_and_directives(lexer)) {
+            if (lexer->lookahead == '.') return false;
+            if (starts_lambda_return_type(lexer)) return true;
+        }
     }
     if (!dollars) return c == ':';
     if (c != ':' && c != '}') return false;
@@ -1093,9 +1002,7 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
     return c;
 }
 
-static bool starts_lambda(TSLexer *lexer, int32_t c) {
-    if (c == '=') return lexer->lookahead == '>';
-    if (c != ']' || skip_trivia_and_directives(lexer)) return false;
+static bool starts_lambda_return_type(TSLexer *lexer) {
     if (is_ascii_in(lexer->lookahead, "@\\")) return true;
     return is_id_start(lexer->lookahead) && name_ends_type(lexer) != TERNARY;
 }

@@ -159,8 +159,8 @@ function ordinaryGuardBrackets(count: number): string {
 test('bounds nested conditional collection arms that can also be read as indexes', { timeout: 60_000 }, () => {
   expectBoundedGrowth(nestedCollectionArms(100), nestedCollectionArms(1000), false);
   const tree = parser.parse(`
-    int[] first = a ? items ? [0] : a ? b ? [0] : f : f;
-    int[] second = a ? b ? [1] : a ? named ? [index: 0] : f : f;
+    int[] first = a ? items ?[0] : a ? b ? [0] : f : f;
+    int[] second = a ? b ? [1] : a ? named ?[index: 0] : f : f;
     int[] third = a ? b ? [0] : x is int? [,] ? [1] : f : f;
   `)!;
   try {
