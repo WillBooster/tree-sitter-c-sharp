@@ -3,27 +3,6 @@ use serde::Serialize;
 use std::ops::Range;
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(typescript_custom_section)]
-const TYPES: &str = r#"
-export type ByteRange = { start: number; end: number };
-export interface Projection {
-    source: string;
-    code: string;
-    excluded?: ByteRange[];
-    definitions: ByteRange[];
-    branches: {
-        group: number;
-        directive: ByteRange;
-        condition?: ByteRange;
-        body: ByteRange;
-        active?: boolean;
-    }[];
-    testedSymbols: string[];
-    lineStarts: number[];
-    byteOffsets: Uint32Array;
-}
-"#;
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Projection<'a> {
@@ -38,11 +17,7 @@ struct Projection<'a> {
     byte_offsets: js_sys::Uint32Array,
 }
 
-/// Omit symbols for written source. Pass [] for an explicit empty build.
-/// Parse code with web-tree-sitter and use byteOffsets[node.startIndex] for UTF-8.
-/// All ranges and lineStarts use original UTF-8 bytes. A surrogate pair maps
-/// both code units to the start of the corresponding source character.
-#[wasm_bindgen(unchecked_return_type = "Projection")]
+#[wasm_bindgen]
 pub fn project(source: &str, symbols: Option<Vec<String>>) -> Result<JsValue, JsError> {
     let names = symbols
         .as_ref()
