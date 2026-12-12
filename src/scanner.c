@@ -889,10 +889,9 @@ static QuestionReading name_ends_type(TSLexer *lexer) {
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
     if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer) ? NULLABLE : TERNARY;
     if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
-    char word[7];
+    QuestionKeyword word;
     size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return length <= sizeof word && is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY
-                                                                                                         : NULLABLE;
+    return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
 }
 
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
@@ -1017,6 +1016,11 @@ static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget) {
     if (!*depth && c == '=' && lexer->lookahead == '>') return false;
     if (c == '?' && !(*budget)--) return false;
     *depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
+    // An identifier after an attribute list can start the return type of a lambda.
+    if (!*depth && c == ']' && !skip_trivia_and_directives(lexer)) {
+        if (is_ascii_in(lexer->lookahead, "@\\")) return false;
+        if (is_id_start(lexer->lookahead)) return name_ends_type(lexer) == TERNARY;
+    }
     if (is_id_continue(c)) advance_identifier(lexer);
     return true;
 }

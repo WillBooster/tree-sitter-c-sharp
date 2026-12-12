@@ -517,9 +517,9 @@ scanner.c:local_function_body_follows
 
 scanner.c:name_ends_type
 # Func Hash:
-10666368791250461017
+9855990732286616372
 # Num Counters:
-12
+10
 # Counter Values:
 14
 0
@@ -530,8 +530,6 @@ scanner.c:name_ends_type
 14
 0
 14
-0
-0
 0
 
 scanner.c:parameter_list_follows
@@ -628,10 +626,17 @@ scanner.c:probe_text
 
 scanner.c:probe_token
 # Func Hash:
-9718630892300217094
+946065490254690348
 # Num Counters:
-15
+22
 # Counter Values:
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
