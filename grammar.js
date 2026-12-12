@@ -51,6 +51,27 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$._declaration_prefix, $.local_declaration_statement],
+    [$._declaration_prefix],
+    [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
+    [$._declaration_prefix, $._local_function_declaration],
+    [
+      $._declaration_prefix,
+      $.operator_declaration,
+      $.field_declaration,
+      $._method_signature,
+      $.indexer_declaration,
+      $.property_declaration,
+    ],
+    [
+      $._declaration_prefix,
+      $.operator_declaration,
+      $.field_declaration,
+      $._constructor_declaration_initializer,
+      $._method_signature,
+      $.indexer_declaration,
+      $.property_declaration,
+    ],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
     [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
@@ -326,17 +347,17 @@ module.exports = grammar({
         $.union_declaration
       ),
 
+    _declaration_prefix: ($) => choice(seq(repeat1($.attribute_list), repeat($.modifier)), repeat1($.modifier)),
+
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
 
-    _class_declaration_initializer: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), 'class', $._class_or_struct_header),
+    _class_declaration_initializer: ($) => seq(optional($._declaration_prefix), 'class', $._class_or_struct_header),
 
     struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
     _struct_declaration_initializer: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
         $._class_or_struct_header
@@ -372,8 +393,7 @@ module.exports = grammar({
       const pending = prec.dynamic(4, seq(name, alias(':', $.base_list)));
       const tail = alias($._enum_base_tail, $.base_list);
       return seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         'enum',
         choice(
           full,
@@ -401,8 +421,7 @@ module.exports = grammar({
 
     _interface_declaration_initializer: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         'interface',
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
@@ -415,8 +434,7 @@ module.exports = grammar({
 
     _delegate_declaration_initializer: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         'delegate',
         field('type', $.type),
         field('name', $.identifier),
@@ -426,14 +444,13 @@ module.exports = grammar({
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
+    _record_declaration_initializer: ($) => seq(optional($._declaration_prefix), $._record_header),
 
     // `partial record`, `file record`, and `required record` in a type body: the scanner reads the modifier, which also
     // names a type (`partial record() {}` is a method of type `partial`), only before a record declaration.
     _modified_member_record: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         alias(sym('_member_record_modifier'), $.modifier),
         $._record_header,
         $._declaration_list_body
@@ -458,8 +475,7 @@ module.exports = grammar({
 
     union_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         'union',
         field('name', $.identifier),
         optional(field('type_parameters', $.type_parameter_list)),
