@@ -51,14 +51,6 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [$.enum_declaration],
-    [$.enum_header],
-    [$.modifier, $.extern_alias_directive],
-    [$._declaration_prefix],
-    [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
-    [$._declaration_prefix, $._local_function_declaration],
-    [$._declaration_prefix, $._constructor_declaration_initializer, $._method_signature],
-    [$._declaration_prefix, $._method_signature],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
     [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
@@ -264,11 +256,17 @@ module.exports = grammar({
     _top_level_item: ($) => prec(2, choice($._top_level_item_no_statement, $.global_statement)),
 
     _top_level_item_no_statement: ($) =>
-      choice($.global_attribute, $._namespace_member_declaration, $.file_scoped_namespace_declaration),
+      choice(
+        $.extern_alias_directive,
+        $.using_directive,
+        $.global_attribute,
+        $._namespace_member_declaration,
+        $.file_scoped_namespace_declaration
+      ),
 
     global_statement: ($) => prec(1, $.statement),
 
-    extern_alias_directive: ($) => prec.dynamic(1, seq('extern', 'alias', field('name', $.identifier), ';')),
+    extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), ';'),
 
     using_directive: ($) =>
       seq(
@@ -300,11 +298,17 @@ module.exports = grammar({
     attribute_target_specifier: () =>
       prec(1, seq(choice('field', 'event', 'method', 'param', 'property', 'return', 'type', 'typevar'), ':')),
 
-    _namespace_member_declaration: ($) =>
-      choice($.namespace_declaration, $.type_declaration, $.extern_alias_directive, $.using_directive),
+    _namespace_member_declaration: ($) => choice($.namespace_declaration, $.type_declaration),
 
     namespace_declaration: ($) =>
-      seq('namespace', field('name', $._name), field('body', $.declaration_list), sym('_optional_semi')),
+      seq(
+        'namespace',
+        field('name', $._name),
+        field('body', alias($._namespace_body, $.declaration_list)),
+        sym('_optional_semi')
+      ),
+
+    _namespace_body: ($) => seq('{', repeat(choice($.extern_alias_directive, $.declaration)), '}'),
 
     file_scoped_namespace_declaration: ($) =>
       prec.right(seq('namespace', field('name', $._name), ';', repeat($._top_level_item_no_statement))),
@@ -320,49 +324,44 @@ module.exports = grammar({
         $.union_declaration
       ),
 
-    _declaration_prefix: ($) => choice(seq(repeat1($.attribute_list), repeat($.modifier)), repeat1($.modifier)),
-
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
 
-    _class_declaration_initializer: ($) => seq(optional($._declaration_prefix), 'class', $._class_or_struct_header),
-
-    struct_declaration: ($) => prec.dynamic(1, seq($._struct_declaration_initializer, $._declaration_list_body)),
-
-    _struct_declaration_initializer: ($) =>
+    _class_declaration_initializer: ($) =>
       seq(
-        optional($._declaration_prefix),
-        optional(seq('ref', optional(alias('partial', $.modifier)))),
-        'struct',
-        $._class_or_struct_header
-      ),
-
-    _class_or_struct_header: ($) =>
-      seq(
+        repeat($.attribute_list),
+        repeat($.modifier),
+        'class',
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
         repeat($.type_parameter_constraints_clause)
       ),
 
-    // Conditional alternatives can introduce another declaration before the shared enum body.
-    enum_declaration: ($) => {
-      const body = seq(field('body', $.enum_member_declaration_list), sym('_optional_semi'));
-      return seq(
-        optional($._declaration_prefix),
-        choice(seq('enum', $.enum_header), prec.dynamic(-3, 'enum')),
-        optional(choice(body, ';'))
-      );
-    },
+    struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
-    // A later identifier can name another enum or complete an earlier colon, depending on which branches are active.
+    _struct_declaration_initializer: ($) =>
+      seq(
+        repeat($.attribute_list),
+        repeat($.modifier),
+        optional(seq('ref', optional(alias('partial', $.modifier)))),
+        'struct',
+        field('name', $.identifier),
+        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
+        repeat($.type_parameter_constraints_clause)
+      ),
+
+    enum_declaration: ($) =>
+      seq(
+        $._enum_declaration_initializer,
+        choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
+      ),
+
+    _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
+
     enum_header: ($) =>
-      repeat1(
-        choice(
-          $.identifier,
-          prec.dynamic(-2, alias(sym('_record_keyword'), $.identifier)),
-          $.predefined_type,
-          ':',
-          '.',
-          '::'
+      seq(
+        $.identifier,
+        repeat(
+          seq(':', optional(seq($.identifier, repeat(seq(choice('.', '::'), $.identifier)))), repeat($.predefined_type))
         )
       ),
 
@@ -375,7 +374,8 @@ module.exports = grammar({
 
     _interface_declaration_initializer: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         'interface',
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
@@ -388,7 +388,8 @@ module.exports = grammar({
 
     _delegate_declaration_initializer: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         'delegate',
         field('type', $.type),
         field('name', $.identifier),
@@ -396,10 +397,17 @@ module.exports = grammar({
         field('parameters', $.parameter_list)
       ),
 
-    record_declaration: ($) =>
+    record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
+
+    _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
+
+    // `partial record`, `file record`, and `required record` in a type body: the scanner reads the modifier, which also
+    // names a type (`partial record() {}` is a method of type `partial`), only before a record declaration.
+    _modified_member_record: ($) =>
       seq(
-        optional($._declaration_prefix),
-        optional(alias(sym('_member_record_modifier'), $.modifier)),
+        repeat($.attribute_list),
+        repeat($.modifier),
+        alias(sym('_member_record_modifier'), $.modifier),
         $._record_header,
         $._declaration_list_body
       ),
@@ -422,18 +430,16 @@ module.exports = grammar({
       ),
 
     union_declaration: ($) =>
-      prec.dynamic(
-        1,
-        seq(
-          optional($._declaration_prefix),
-          'union',
-          field('name', $.identifier),
-          optional(field('type_parameters', $.type_parameter_list)),
-          field('cases', $.union_case_list),
-          optional($.base_list),
-          repeat($.type_parameter_constraints_clause),
-          $._declaration_list_body
-        )
+      seq(
+        repeat($.attribute_list),
+        repeat($.modifier),
+        'union',
+        field('name', $.identifier),
+        optional(field('type_parameters', $.type_parameter_list)),
+        field('cases', $.union_case_list),
+        optional($.base_list),
+        repeat($.type_parameter_constraints_clause),
+        $._declaration_list_body
       ),
 
     union_case_list: ($) => seq('(', commaSep1($.type), ')'),
@@ -445,13 +451,13 @@ module.exports = grammar({
     modifier: () =>
       choice(
         'unsafe',
-        'extern',
         prec.right(
           choice(
             'abstract',
             'async',
             'closed',
             'const',
+            'extern',
             'file',
             'fixed',
             'internal',
@@ -498,7 +504,8 @@ module.exports = grammar({
 
     operator_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'operator',
@@ -548,7 +555,8 @@ module.exports = grammar({
 
     conversion_operator_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         choice('implicit', 'explicit'),
         repeat1(
           choice(
@@ -567,17 +575,26 @@ module.exports = grammar({
 
     declaration: ($) =>
       choice(
-        $._namespace_member_declaration,
+        $.class_declaration,
+        $.struct_declaration,
+        $.enum_declaration,
+        $.delegate_declaration,
         $.field_declaration,
         $.method_declaration,
         $.event_declaration,
         $.event_field_declaration,
+        $.record_declaration,
+        alias($._modified_member_record, $.record_declaration),
+        $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
+        $.interface_declaration,
+        $.namespace_declaration,
         $.operator_declaration,
         $.conversion_operator_declaration,
         $.property_declaration,
+        $.using_directive,
         $.extension_declaration
       ),
 
@@ -610,7 +627,7 @@ module.exports = grammar({
 
     extension_body: ($) => seq('{', repeat($.declaration), '}', optional(';')),
 
-    field_declaration: ($) => seq(optional($._declaration_prefix), $.variable_declaration, ';'),
+    field_declaration: ($) => seq(repeat($.attribute_list), repeat($.modifier), $.variable_declaration, ';'),
 
     constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
 
@@ -628,7 +645,8 @@ module.exports = grammar({
 
     destructor_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -651,7 +669,8 @@ module.exports = grammar({
 
     event_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -660,20 +679,22 @@ module.exports = grammar({
       ),
 
     event_field_declaration: ($) =>
-      prec.dynamic(1, seq(optional($._declaration_prefix), 'event', $.variable_declaration, ';')),
+      prec.dynamic(1, seq(repeat($.attribute_list), repeat($.modifier), 'event', $.variable_declaration, ';')),
 
     accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
 
     accessor_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
         $._function_body
       ),
 
     indexer_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
@@ -685,7 +706,8 @@ module.exports = grammar({
 
     property_declaration: ($) =>
       seq(
-        optional($._declaration_prefix),
+        repeat($.attribute_list),
+        repeat($.modifier),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
