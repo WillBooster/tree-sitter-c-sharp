@@ -110,6 +110,7 @@ test('separates typed switch guards from the following label', () => {
   try {
     for (const [guard, kind] of [
       ['o is int ? Ready() : otherwise', 'conditional_expression'],
+      ['o is not T*[] ? (Ready()) : otherwise', 'pointer_type'],
       ['o is int ? [] : otherwise', 'collection_expression'],
       ['o as int? [] ? [] is not null', 'as_expression'],
     ] as const) {

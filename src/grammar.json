@@ -1958,7 +1958,7 @@
                     },
                     {
                       "type": "PREC_DYNAMIC",
-                      "value": -2,
+                      "value": -5,
                       "content": {
                         "type": "ALIAS",
                         "content": {
@@ -4386,25 +4386,29 @@
       }
     },
     "array_type": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "FIELD",
-          "name": "type",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_array_base_type"
+      "type": "PREC_DYNAMIC",
+      "value": 3,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_array_base_type"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "rank",
+            "content": {
+              "type": "SYMBOL",
+              "name": "array_rank_specifier"
+            }
           }
-        },
-        {
-          "type": "FIELD",
-          "name": "rank",
-          "content": {
-            "type": "SYMBOL",
-            "name": "array_rank_specifier"
-          }
-        }
-      ]
+        ]
+      }
     },
     "_array_base_type": {
       "type": "SYMBOL",
@@ -4497,7 +4501,7 @@
             },
             {
               "type": "PREC_DYNAMIC",
-              "value": -2,
+              "value": -5,
               "content": {
                 "type": "ALIAS",
                 "content": {
@@ -10182,7 +10186,7 @@
             },
             {
               "type": "PREC_DYNAMIC",
-              "value": -2,
+              "value": -5,
               "content": {
                 "type": "ALIAS",
                 "content": {
@@ -10238,7 +10242,7 @@
     },
     "_as_array": {
       "type": "PREC_DYNAMIC",
-      "value": 4,
+      "value": 7,
       "content": {
         "type": "SEQ",
         "members": [
@@ -10331,7 +10335,7 @@
           },
           {
             "type": "PREC_DYNAMIC",
-            "value": 3,
+            "value": 6,
             "content": {
               "type": "SEQ",
               "members": [
@@ -10888,7 +10892,7 @@
       "value": 18,
       "content": {
         "type": "PREC_DYNAMIC",
-        "value": 2,
+        "value": 5,
         "content": {
           "type": "SEQ",
           "members": [

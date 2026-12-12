@@ -816,7 +816,7 @@ module.exports = grammar({
 
     implicit_type: () => prec.dynamic(1, 'var'),
 
-    array_type: ($) => seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier)),
+    array_type: ($) => prec.dynamic(3, seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier))),
 
     _array_base_type: ($) => $._unmodified_type,
 
@@ -1555,7 +1555,7 @@ module.exports = grammar({
 
     _as_pointer: ($) => seq(field('type', $._as_array_base), '*'),
 
-    _as_array: ($) => prec.dynamic(4, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
+    _as_array: ($) => prec.dynamic(7, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
 
     is_pattern_expression: ($) =>
       prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
@@ -1566,8 +1566,8 @@ module.exports = grammar({
         choice(
           prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $.expression))),
           // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
-          // which outweighs the element access preference (+2) for `(items)[i]`.
-          prec.dynamic(3, seq('(', field('type', $._generic_cast_type), ')', field('value', $.collection_expression)))
+          // which outweighs the element access preference (+5) for `(items)[i]`.
+          prec.dynamic(6, seq('(', field('type', $._generic_cast_type), ')', field('value', $.collection_expression)))
         )
       ),
 
@@ -1633,7 +1633,7 @@ module.exports = grammar({
     element_access_expression: ($) =>
       prec(
         PREC.POSTFIX,
-        prec.dynamic(2, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
+        prec.dynamic(5, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
       ),
 
     interpolated_string_expression: ($) =>
@@ -2327,7 +2327,7 @@ function sep(rule, separator) {
 function nullableQuestion() {
   return choice(
     alias(sym('_nullable_question'), '?'),
-    prec.dynamic(-2, alias(sym('_nullable_or_ternary_question'), '?'))
+    prec.dynamic(-5, alias(sym('_nullable_or_ternary_question'), '?'))
   );
 }
 
