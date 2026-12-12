@@ -427,15 +427,18 @@ module.exports = grammar({
       ),
 
     union_declaration: ($) =>
-      seq(
-        optional($._declaration_prefix),
-        'union',
-        field('name', $.identifier),
-        optional(field('type_parameters', $.type_parameter_list)),
-        field('cases', $.union_case_list),
-        optional($.base_list),
-        repeat($.type_parameter_constraints_clause),
-        $._declaration_list_body
+      prec.dynamic(
+        1,
+        seq(
+          optional($._declaration_prefix),
+          'union',
+          field('name', $.identifier),
+          optional(field('type_parameters', $.type_parameter_list)),
+          field('cases', $.union_case_list),
+          optional($.base_list),
+          repeat($.type_parameter_constraints_clause),
+          $._declaration_list_body
+        )
       ),
 
     union_case_list: ($) => seq('(', commaSep1($.type), ')'),
