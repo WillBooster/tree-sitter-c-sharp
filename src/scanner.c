@@ -738,8 +738,6 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
     return false;
 }
 
-static bool skip_trivia_and_directives(TSLexer *lexer);
-
 // Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
 static void skip_verbatim_string(TSLexer *lexer) {
     while (!at_eof(lexer)) {
@@ -812,7 +810,7 @@ static QuestionReading declaration_end_follows(TSLexer *lexer) {
 static QuestionReading name_ends_type(TSLexer *lexer) {
     static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
-    if (lexer->lookahead == '(' || lexer->lookahead == '<') return NULLABLE_OR_TERNARY;
+    if (is_ascii_in(lexer->lookahead, "(<#")) return NULLABLE_OR_TERNARY;
     if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
     QuestionKeyword word;
     size_t length = consume_identifier_into(lexer, word, sizeof word);
@@ -841,7 +839,7 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
         return TERNARY;
     }
     if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
-    return skip_trivia_and_directives(lexer) ? TERNARY : name_ends_type(lexer);
+    return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
 // Consumes the rest of an identifier, including Unicode escapes (`\u0061`), which appear nowhere else outside literals.
@@ -851,8 +849,7 @@ static void advance_identifier(TSLexer *lexer) {
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
-// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
-// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+// The written parser's branch selection can take this read past an entire inactive body.
 static bool skip_trivia_and_directives(TSLexer *lexer) {
     while (!skip_ws_and_comments(lexer)) {
         if (lexer->lookahead != '#') return false;

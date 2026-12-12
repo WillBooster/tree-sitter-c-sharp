@@ -2320,7 +2320,10 @@ function sep(rule, separator) {
 }
 
 function nullableQuestion() {
-  return choice(alias(sym('_nullable_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?'));
+  return choice(
+    alias(sym('_nullable_question'), '?'),
+    prec.dynamic(-2, alias(sym('_nullable_or_ternary_question'), '?'))
+  );
 }
 
 /**

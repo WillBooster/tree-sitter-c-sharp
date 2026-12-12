@@ -1957,13 +1957,17 @@
                       "value": "?"
                     },
                     {
-                      "type": "ALIAS",
+                      "type": "PREC_DYNAMIC",
+                      "value": -2,
                       "content": {
-                        "type": "SYMBOL",
-                        "name": "_nullable_or_ternary_question"
-                      },
-                      "named": false,
-                      "value": "?"
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_nullable_or_ternary_question"
+                        },
+                        "named": false,
+                        "value": "?"
+                      }
                     }
                   ]
                 },
@@ -4494,13 +4498,17 @@
               "value": "?"
             },
             {
-              "type": "ALIAS",
+              "type": "PREC_DYNAMIC",
+              "value": -2,
               "content": {
-                "type": "SYMBOL",
-                "name": "_nullable_or_ternary_question"
-              },
-              "named": false,
-              "value": "?"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_nullable_or_ternary_question"
+                },
+                "named": false,
+                "value": "?"
+              }
             }
           ]
         }

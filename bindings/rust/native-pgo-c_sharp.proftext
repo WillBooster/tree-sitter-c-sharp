@@ -276,9 +276,9 @@ scanner.c:is_ascii_in
 # Num Counters:
 4
 # Counter Values:
-46
+60
 0
-142
+184
 24
 
 scanner.c:is_directive_horizontal
@@ -498,17 +498,15 @@ scanner.c:is_word
 
 scanner.c:name_ends_type
 # Func Hash:
-2056951898249573170
+18078338968822786646
 # Num Counters:
-9
+7
 # Counter Values:
 14
 0
 14
 14
 0
-14
-14
 14
 0
 
@@ -1281,9 +1279,9 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-290
-290
-290
+276
+276
+276
 0
 
 scanner.c:skip_verbatim_string
