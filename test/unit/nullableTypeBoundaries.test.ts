@@ -47,6 +47,8 @@ test('completes nullable as-types before binary operators and type tests', () =>
     'a as T? is not null',
     '(a as T?) == b',
     'a as T?[] == b',
+    'o is int?\n#if false\n/*\n#endif\n[\n#if true\n#endif\n]',
+    'o is int?[\n#line 6\n,]',
     'a as T? ?? b',
     'a?[0] as T? != b',
     'a?[0] as T? && b',

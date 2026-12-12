@@ -929,12 +929,6 @@ static void advance_identifier(TSLexer *lexer) {
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
-// Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
-static bool empty_rank_follows(TSLexer *lexer) {
-    advance(lexer);
-    return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
-}
-
 // Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
 // member chain, `#line` and `#nullable` around each type argument that Razor generates).
 static bool skip_trivia_and_directives(TSLexer *lexer) {
@@ -973,7 +967,10 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
 
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
-    if (empty_rank_follows(lexer)) return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
+    advance(lexer);
+    if (!skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],")) {
+        return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
+    }
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
     if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] ||

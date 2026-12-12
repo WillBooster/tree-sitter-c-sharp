@@ -218,17 +218,6 @@ scanner.c:declaration_end_follows
 12
 12
 
-scanner.c:empty_rank_follows
-# Func Hash:
-26011563999
-# Num Counters:
-4
-# Counter Values:
-0
-0
-0
-0
-
 scanner.c:follows_complete_type
 # Func Hash:
 406644703
@@ -842,10 +831,12 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-8853893427444790053
+7031126207183545443
 # Num Counters:
-15
+17
 # Counter Values:
+0
+0
 0
 0
 0
