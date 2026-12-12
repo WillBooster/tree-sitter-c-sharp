@@ -32,11 +32,11 @@ static bool condition_is_false(TSLexer *lexer) {
 // with `stop_at_alternative`, of its next `#else` or `#elif` whose condition is not the literal `false`, which starts a
 // kept branch.
 // code-gauge-allow functionCognitiveComplexity -- Nesting depth and the directive kinds that end a section share one line scan.
-static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
+static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative, bool emit) {
     unsigned depth = 0;
     for (;;) {
         advance_to_line_end(lexer);
-        lexer->mark_end(lexer);
+        if (emit) lexer->mark_end(lexer);
         if (at_eof(lexer)) return;
         advance(lexer);
         while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
@@ -55,14 +55,14 @@ static void skip_inactive_lines(TSLexer *lexer, bool stop_at_alternative) {
         }
     }
     advance_to_line_end(lexer);
-    lexer->mark_end(lexer);
+    if (emit) lexer->mark_end(lexer);
 }
 
 // The lexer is after `#`. Keeps the first branch of each conditional section, unless its condition is the literal
 // `false`, and matches the source that is not kept as one token: from an `#if false` through the directive line of the
 // next `#elif` that is not `#elif false` or `#else`, or the closing `#endif`, and from an `#elif` or `#else` that
 // follows a kept branch through the closing `#endif`.
-static bool scan_preproc_inactive(TSLexer *lexer) {
+static bool skip_inactive_section(TSLexer *lexer, bool emit) {
     char name[5];
     size_t length = read_directive_name(lexer, name, sizeof name);
     bool stop_at_alternative = buf_equals(name, length, "if");
@@ -71,7 +71,12 @@ static bool scan_preproc_inactive(TSLexer *lexer) {
     } else if (!buf_equals(name, length, "elif") && !buf_equals(name, length, "else")) {
         return false;
     }
-    skip_inactive_lines(lexer, stop_at_alternative);
+    skip_inactive_lines(lexer, stop_at_alternative, emit);
+    return true;
+}
+
+static bool scan_preproc_inactive(TSLexer *lexer) {
+    if (!skip_inactive_section(lexer, true)) return false;
     lexer->result_symbol = PREPROC_INACTIVE;
     return true;
 }

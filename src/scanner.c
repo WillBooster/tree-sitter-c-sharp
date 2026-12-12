@@ -113,7 +113,9 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
 static bool scan_block_extra(TSLexer *lexer) {
     advance(lexer);
     if (lexer->lookahead != '*') return false;
-    skip_block_comment(lexer);
+    advance(lexer);
+    const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
+    lexer->scan_block_comment(lexer, stops);
     lexer->mark_end(lexer);
     lexer->result_symbol = COMMENT;
     return true;
@@ -121,8 +123,7 @@ static bool scan_block_extra(TSLexer *lexer) {
 
 static bool skip_block_comment(TSLexer *lexer) {
     advance(lexer);
-    const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
-    return lexer->scan_block_comment(lexer, stops) != TSBlockCommentUnterminated;
+    return lexer->scan_block_comment(lexer, 0) != TSBlockCommentUnterminated;
 }
 
 static void skip_line_comment(TSLexer *lexer) {
@@ -1059,7 +1060,8 @@ static bool empty_rank_follows(TSLexer *lexer) {
 static bool skip_trivia_and_directives(TSLexer *lexer) {
     while (!skip_ws_and_comments(lexer)) {
         if (lexer->lookahead != '#') return false;
-        advance_to_line_end(lexer);
+        advance(lexer);
+        if (!skip_inactive_section(lexer, false)) advance_to_line_end(lexer);
     }
     return true;
 }
