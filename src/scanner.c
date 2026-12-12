@@ -995,20 +995,84 @@ static bool scan_bracket_question(TSLexer *lexer, const bool *valid_symbols, boo
     return true;
 }
 
-// Reducing every pending right-associative operator at each spaced index makes a coalescing chain quadratic.
-// Only commit to access at an unambiguous continuation. The parser handles interpolations and long brackets.
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned *budget);
+static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget);
+static bool probe_string(TSLexer *lexer, bool verbatim, unsigned *budget);
+static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
+static unsigned consume_run(TSLexer *lexer, int32_t c);
+
+// Only another question or a nested interpolation can start an overlapping probe. Counting
+// ordinary tokens instead makes long arguments split the parse at every coalescing operator.
 static bool index_continues(TSLexer *lexer) {
-    unsigned depth = 1;
-    for (unsigned budget = 128; budget; budget--) {
+    unsigned budget = 32;
+    return probe_expression(lexer, 0, &budget);
+}
+
+// Outside strings the opening bracket is already consumed. Inside a hole a top-level colon
+// starts literal format text, where even comment delimiters have no special meaning.
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned *budget) {
+    unsigned depth = dollars ? 0 : 1;
+    const char *stops = dollars ? ":}" : ":;),]}?";
+    for (;;) {
         if (skip_trivia_and_directives(lexer)) continue;
-        // Parentheses can be lambda parameters. Check the continuation after them as well.
-        if (!depth && !is_ascii_in(lexer->lookahead, "([!")) return is_ascii_in(lexer->lookahead, ".?;),]}");
-        if (at_eof(lexer) || lexer->lookahead == '$') return false;
-        int32_t c = advance_skipping_literal(lexer);
-        depth += is_ascii_in(c, "[(") - is_ascii_in(c, "])");
-        if (is_id_continue(c)) advance_identifier(lexer);
+        if (!depth && is_ascii_in(lexer->lookahead, stops)) break;
+        if (!probe_token(lexer, &depth, budget)) return false;
+    }
+    if (!dollars) return lexer->lookahead != ':';
+    while (!at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
+    return consume_run(lexer, '}') >= dollars;
+}
+
+static bool probe_token(TSLexer *lexer, unsigned *depth, unsigned *budget) {
+    if (at_eof(lexer)) return false;
+    if (lexer->lookahead == '$') return probe_string(lexer, false, budget);
+    int32_t c = advance_skipping_literal(lexer);
+    if (c == '@' && lexer->lookahead == '$') return probe_string(lexer, true, budget);
+    if (!*depth && c == '=' && lexer->lookahead == '>') return false;
+    if (c == '?' && !(*budget)--) return false;
+    *depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
+    if (is_id_continue(c)) advance_identifier(lexer);
+    return true;
+}
+
+static bool probe_string(TSLexer *lexer, bool verbatim, unsigned *budget) {
+    if (!*budget) return false;
+    (*budget)--;
+    unsigned dollars = consume_run(lexer, '$');
+    verbatim |= consume_run(lexer, '@') != 0;
+    unsigned quotes = consume_run(lexer, '"');
+    if (!quotes) return false;
+    bool escaped = quotes == 1 && !verbatim;
+    while (quotes != 2 && probe_text(lexer, quotes, dollars, escaped)) {
+        if (!probe_expression(lexer, dollars, budget)) return false;
+    }
+    (*budget)++;
+    return !at_eof(lexer);
+}
+
+static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped) {
+    while (!at_eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c != '"' && c != '{') {
+            advance(lexer);
+            if (escaped && c == '\\') advance(lexer);
+            continue;
+        }
+        unsigned n = consume_run(lexer, c);
+        unsigned width = c == '"' ? quotes : dollars;
+        bool delimiter = quotes == 1 ? n % 2 : n >= width;
+        if (delimiter) return c == '{';
     }
     return false;
+}
+
+static unsigned consume_run(TSLexer *lexer, int32_t c) {
+    unsigned n = 0;
+    while (lexer->lookahead == c) {
+        advance(lexer);
+        n++;
+    }
+    return n;
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer) {
