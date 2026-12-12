@@ -30,7 +30,7 @@ export function project(source: string, symbols?: string[]): Projection;
 type WasmExports = typeof globalThis extends { WebAssembly: { Instance: { prototype: { exports: infer E } } } }
   ? E
   : Record<string, unknown>;
-type Bytes = ArrayBuffer | ArrayBufferView;
+type Bytes = ArrayBuffer | Uint8Array;
 type Payload = Response | Bytes;
 type Input = string | Request | URL | Payload | Promise<Payload>;
 
