@@ -53,7 +53,21 @@ fn unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<char, String> {
 
 const INVALID: &str = "Invalid C# conditional expression";
 
-type Value = Option<bool>;
+// Opposite signs denote complementary conditions. Zero represents an unresolved
+// expression and must not be treated as equal to another unresolved expression.
+pub(super) type Value = isize;
+pub(super) const ALL: Value = 1;
+pub(super) const NONE: Value = -ALL;
+
+pub(super) fn intersect(a: Value, b: Value) -> Value {
+    match (a, b) {
+        (ALL, x) | (x, ALL) => x,
+        (NONE, _) | (_, NONE) => NONE,
+        _ if a == b => a,
+        _ if a == -b => NONE,
+        _ => 0,
+    }
+}
 
 pub(super) fn evaluate(
     mut input: &str,
@@ -69,11 +83,7 @@ pub(super) fn evaluate(
             input = tail;
             operand = false;
         } else {
-            let n = if operand || input.starts_with(')') {
-                1
-            } else {
-                2
-            };
+            let n = 1 + usize::from(!operand && !input.starts_with(')'));
             let op = input.get(..n).ok_or(INVALID)?;
             operator(&mut values, &mut ops, op)?;
             operand = op != ")";
@@ -100,8 +110,8 @@ fn read_operand<'a>(
     let (name, tail) = input.split_at(n);
     let name = decode(name)?;
     let value = match name.as_str() {
-        "true" => Some(true),
-        "false" => Some(false),
+        "true" => ALL,
+        "false" => NONE,
         _ => defined(name),
     };
     Ok((value, tail))
@@ -147,18 +157,19 @@ fn precedence(op: &str) -> u8 {
 
 fn apply(values: &mut Vec<Value>, op: &str) -> Result<(), String> {
     let right = values.pop().ok_or(INVALID)?;
-    let result = if op == "!" {
-        right.map(|v| !v)
-    } else {
-        let left = values.pop().ok_or(INVALID)?;
-        match op {
-            "==" => left.zip(right).map(|(a, b)| a == b),
-            "!=" => left.zip(right).map(|(a, b)| a != b),
-            "&&" if [left, right].contains(&Some(false)) => Some(false),
-            "||" if [left, right].contains(&Some(true)) => Some(true),
-            "&&" | "||" => left.and(right),
-            _ => return Err(INVALID.into()),
+    if op == "!" {
+        values.push(-right);
+        return Ok(());
+    }
+    let left = values.pop().ok_or(INVALID)?;
+    let result = match op {
+        "&&" => intersect(left, right),
+        "||" => -intersect(-left, -right),
+        "==" | "!=" => {
+            let same = -intersect(-intersect(left, right), -intersect(-left, -right));
+            if op == "==" { same } else { -same }
         }
+        _ => return Err(INVALID.into()),
     };
     values.push(result);
     Ok(())

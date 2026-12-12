@@ -5,9 +5,12 @@ mod lexical;
 #[cfg(all(feature = "web", target_arch = "wasm32", target_os = "unknown"))]
 mod web;
 
-use condition::{evaluate, symbol};
+use condition::{ALL, NONE, Value, evaluate, intersect, symbol};
 use lexical::LexicalState;
-use std::{collections::HashSet, ops::Range};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 use tree_sitter::SourceView;
 
 #[derive(Debug)]
@@ -40,9 +43,8 @@ pub struct Branch {
 }
 
 struct Group {
-    parent_active: bool,
-    taken: bool,
-    has_else: bool,
+    parent: Value,
+    remaining: Value,
     branch: usize,
     first: usize,
 }
@@ -62,48 +64,55 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
     };
-    let mut pending = symbols.is_none().then(Vec::new);
+    let written = symbols.is_none();
+    let mut pending = Vec::new();
     let mut defined = symbols
         .unwrap_or_default()
         .iter()
-        .map(|name| symbol(name))
-        .collect::<Result<HashSet<_>, _>>()?;
-    let mut lexical = LexicalState::default();
-    let mut groups = Vec::new();
+        .map(|s| symbol(s).map(|name| (name, ALL)))
+        .collect::<Result<_, _>>()?;
+    let (mut lexical, mut groups) = (LexicalState::default(), Vec::new());
     let mut excluded = Vec::new();
-    let mut active = true;
+    let mut active = ALL;
     let mut offset = 0;
     while offset < source.len() {
         let (line, end) = line_at(source, offset);
-        let directive = read_line(&mut lexical, line, active, offset..end, pending.as_mut());
+        let directive = read_line(
+            &mut lexical,
+            line,
+            active,
+            offset..end,
+            (written && !groups.is_empty()).then_some(&mut pending),
+        );
         if let Some(command) = directive {
             active = match projection.process(
                 &mut groups,
-                symbols.map(|_| &mut defined),
+                &mut defined,
+                written,
                 active,
                 offset..end,
                 command,
             ) {
                 Ok(value) => value,
-                Err(_) if symbols.is_none() => active,
+                Err(_) if written => active,
                 Err(error) => return Err(format!("{error} at byte {offset}")),
             };
         }
-        if symbols.is_some() && !line.is_empty() {
+        if !written && !line.is_empty() {
             projection.record_line(
                 &mut excluded,
                 offset..offset + line.len(),
-                active,
+                active != NONE,
                 directive.map(|v| v.0),
             );
         }
         offset = end;
     }
-    // An unfinished comment or literal in disabled text need not have a closing delimiter.
-    for (range, command) in pending.into_iter().flatten() {
-        let _ = projection.process(&mut groups, None, true, range, command);
+    // A disabled opener can appear to close in a later arm. Prefer real boundaries and recover only unmatched groups.
+    for (range, command) in pending {
+        let _ = projection.process(&mut groups, &mut defined, true, ALL, range, command);
     }
-    if symbols.is_some() {
+    if !written {
         if !groups.is_empty() {
             return Err("Missing #endif".into());
         }
@@ -117,59 +126,55 @@ impl Projection<'_> {
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
-        defined: Option<&mut HashSet<String>>,
-        active: bool,
+        defined: &mut HashMap<String, Value>,
+        written: bool,
+        active: Value,
         range: Range<usize>,
         (kind, argument): (&str, &str),
-    ) -> Result<bool, String> {
+    ) -> Result<Value, String> {
+        if matches!(kind, "define" | "undef") {
+            update(defined, kind, argument, active, written)?;
+            return Ok(active);
+        }
         let index = self.branches.len();
-        let selected = match kind {
-            "define" | "undef" => {
-                if let Some(defined) = defined.filter(|_| active) {
-                    update_symbol(defined, kind, argument)?;
-                }
-                return Ok(active);
+        if kind == "if" {
+            groups.push(Group {
+                parent: active,
+                remaining: active,
+                branch: index,
+                first: index,
+            });
+        } else {
+            let group = groups
+                .last_mut()
+                .ok_or_else(|| format!("Unexpected #{kind}"))?;
+            self.branches[group.branch].body.end = range.start;
+            if kind == "endif" {
+                return Ok(groups.pop().unwrap().parent);
             }
-            "if" => {
-                let condition = self.condition(active, argument, defined.as_deref())?;
-                groups.push(Group {
-                    parent_active: active,
-                    taken: condition == Some(true),
-                    has_else: false,
-                    branch: index,
-                    first: index,
-                });
-                condition != Some(false)
+            if self.branches[group.branch].condition.is_none() {
+                return Err(format!("Unexpected #{kind} after #else"));
             }
-            _ => {
-                let group = groups
-                    .last_mut()
-                    .ok_or_else(|| format!("Unexpected #{kind}"))?;
-                self.branches[group.branch].body.end = range.start;
-                if kind == "endif" {
-                    return Ok(groups.pop().unwrap().parent_active);
-                }
-                if group.has_else {
-                    return Err(format!("Unexpected #{kind} after #else"));
-                }
-                group.has_else = kind == "else";
-                let eligible = group.parent_active && !group.taken;
-                let condition = if group.has_else {
-                    Some(eligible)
-                } else {
-                    self.condition(eligible, argument, defined.as_deref())?
-                };
-                group.taken |= condition == Some(true);
-                group.branch = index;
-                condition != Some(false)
-            }
+        }
+        let group = groups.last_mut().unwrap();
+        group.branch = index;
+        let condition = if kind == "else" || (!written && group.remaining == NONE) {
+            ALL
+        } else {
+            evaluate(argument, |name| {
+                self.tested_symbols.insert(name.clone());
+                resolve(defined, name, written)
+            })
+            .or_else(|e| if written { Ok(0) } else { Err(e) })?
         };
+        let selected = intersect(group.remaining, condition);
+        group.remaining = intersect(group.remaining, -condition);
         self.record_branch(
-            groups.last().unwrap().first,
+            group.first,
             range,
             kind,
             argument,
-            defined.map(|_| selected),
+            (!written).then_some(selected == ALL),
         );
         Ok(selected)
     }
@@ -210,31 +215,6 @@ impl Projection<'_> {
             active,
         });
     }
-
-    fn condition(
-        &mut self,
-        eligible: bool,
-        argument: &str,
-        defined: Option<&HashSet<String>>,
-    ) -> Result<Option<bool>, String> {
-        if !eligible && defined.is_some() {
-            return Ok(Some(false));
-        }
-        let result = evaluate(argument, |name| {
-            let value = defined.map(|names| names.contains(&name));
-            self.tested_symbols.insert(name);
-            value
-        });
-        if defined.is_some() {
-            return result;
-        }
-        // Disabled text may contain invalid conditions. A written view retains their spelling.
-        Ok(if eligible {
-            result.unwrap_or_default()
-        } else {
-            Some(false)
-        })
-    }
 }
 
 fn line_at(source: &str, start: usize) -> (&str, usize) {
@@ -245,25 +225,38 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     else {
         return (text, source.len());
     };
-    let width = if text[i..].starts_with("\r\n") {
-        2
-    } else {
-        newline.len_utf8()
-    };
+    let width = newline.len_utf8() + usize::from(text[i..].starts_with("\r\n"));
     (&text[..i], start + i + width)
 }
 
-fn update_symbol(defined: &mut HashSet<String>, kind: &str, argument: &str) -> Result<(), String> {
+fn resolve(defined: &mut HashMap<String, Value>, name: String, written: bool) -> Value {
+    let id = defined.len() as Value + 2;
+    *defined
+        .entry(name)
+        .or_insert(if written { id } else { NONE })
+}
+
+fn update(
+    defined: &mut HashMap<String, Value>,
+    kind: &str,
+    argument: &str,
+    active: Value,
+    written: bool,
+) -> Result<(), String> {
+    if active == NONE {
+        return Ok(());
+    }
     let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
     if !trivia.trim_matches(space).is_empty() {
         return Err("Unexpected text after conditional symbol".into());
     }
     let name = symbol(token)?;
-    if kind == "define" {
-        defined.insert(name);
-    } else {
-        defined.remove(&name);
-    }
+    let old = resolve(defined, name.clone(), written);
+    let value = match kind {
+        "define" => -intersect(-old, -active),
+        _ => intersect(old, -active),
+    };
+    defined.insert(name, value);
     Ok(())
 }
 
@@ -280,23 +273,21 @@ type Pending<'a> = Vec<(Range<usize>, (&'a str, &'a str))>;
 fn read_line<'a>(
     lexical: &mut LexicalState,
     line: &'a str,
-    active: bool,
+    active: Value,
     range: Range<usize>,
     pending: Option<&mut Pending<'a>>,
 ) -> Option<(&'a str, &'a str)> {
-    if (!active || lexical.in_code()) && line.trim_start_matches(space).starts_with('#') {
-        return directive(line);
-    }
-    if active {
-        lexical.consume(line);
-    }
-    if let Some(pending) = pending {
-        if lexical.in_code() {
+    if active == NONE || (lexical.in_code() && line.trim_start_matches(space).starts_with('#')) {
+        let command = directive(line);
+        if let Some(pending) = pending.filter(|_| command.is_some()) {
             pending.clear();
-        } else {
-            pending.extend(directive(line).map(|command| (range, command)));
         }
+        return command;
     }
+    if let Some(pending) = pending.filter(|_| !lexical.in_code()) {
+        pending.extend(directive(line).map(|command| (range, command)));
+    }
+    lexical.consume(line);
     None
 }
 
@@ -417,9 +408,15 @@ var active = true;
         assert!(projection.view.code().contains("#if DEBUG"));
         assert!(projection.view.code().contains("var active"));
         assert!(!projection.view.code().contains("unfinished"));
-        let disabled = "#if DEBUG && false\n/*\n#endif\n/* comment */\nclass Following {}";
-        let written = select(disabled, None).unwrap();
-        assert_eq!(&disabled[written.branches[0].body.clone()], "/*\n");
+        for guard in [
+            "#if DEBUG && false",
+            "#if DEBUG && !DEBUG",
+            "#define DEBUG\n#if !DEBUG",
+        ] {
+            let disabled = format!("{guard}\n/*\n#endif\n/* comment */\nclass Following {{}}");
+            let written = select(&disabled, None).unwrap();
+            assert_eq!(&disabled[written.branches[0].body.clone()], "/*\n");
+        }
         let open = "#if DEBUG\n/*";
         let written = select(open, None).unwrap();
         assert_eq!(written.view.code(), open);
