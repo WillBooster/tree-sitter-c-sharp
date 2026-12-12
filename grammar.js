@@ -51,7 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
-    [$.enum_header],
+    [$.modifier, $.extern_alias_directive],
     [$._declaration_prefix],
     [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
     [$._declaration_prefix, $._local_function_declaration],
@@ -262,17 +262,11 @@ module.exports = grammar({
     _top_level_item: ($) => prec(2, choice($._top_level_item_no_statement, $.global_statement)),
 
     _top_level_item_no_statement: ($) =>
-      choice(
-        $.extern_alias_directive,
-        $.using_directive,
-        $.global_attribute,
-        $._namespace_member_declaration,
-        $.file_scoped_namespace_declaration
-      ),
+      choice($.global_attribute, $._namespace_member_declaration, $.file_scoped_namespace_declaration),
 
     global_statement: ($) => prec(1, $.statement),
 
-    extern_alias_directive: ($) => seq('extern', 'alias', field('name', $.identifier), ';'),
+    extern_alias_directive: ($) => prec.dynamic(1, seq('extern', 'alias', field('name', $.identifier), ';')),
 
     using_directive: ($) =>
       seq(
@@ -304,17 +298,11 @@ module.exports = grammar({
     attribute_target_specifier: () =>
       prec(1, seq(choice('field', 'event', 'method', 'param', 'property', 'return', 'type', 'typevar'), ':')),
 
-    _namespace_member_declaration: ($) => choice($.namespace_declaration, $.type_declaration),
+    _namespace_member_declaration: ($) =>
+      choice($.namespace_declaration, $.type_declaration, $.extern_alias_directive, $.using_directive),
 
     namespace_declaration: ($) =>
-      seq(
-        'namespace',
-        field('name', $._name),
-        field('body', alias($._namespace_body, $.declaration_list)),
-        sym('_optional_semi')
-      ),
-
-    _namespace_body: ($) => seq('{', repeat(choice($.extern_alias_directive, $.declaration)), '}'),
+      seq('namespace', field('name', $._name), field('body', $.declaration_list), sym('_optional_semi')),
 
     file_scoped_namespace_declaration: ($) =>
       prec.right(seq('namespace', field('name', $._name), ';', repeat($._top_level_item_no_statement))),
@@ -353,17 +341,16 @@ module.exports = grammar({
         repeat($.type_parameter_constraints_clause)
       ),
 
-    enum_declaration: ($) =>
-      seq(
-        $._enum_declaration_initializer,
-        choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
-      ),
-
-    _enum_declaration_initializer: ($) =>
-      repeat1(seq(optional($._declaration_prefix), 'enum', optional($.enum_header))),
+    // Conditional alternatives can introduce another declaration before the shared enum body.
+    enum_declaration: ($) => {
+      const body = seq(field('body', $.enum_member_declaration_list), sym('_optional_semi'));
+      return prec.right(
+        seq(optional($._declaration_prefix), 'enum', optional($.enum_header), optional(choice(body, ';')))
+      );
+    },
 
     // A later identifier can name another enum or complete an earlier colon, depending on which branches are active.
-    enum_header: ($) => repeat1(choice($.identifier, $.predefined_type, ':', '.', '::')),
+    enum_header: ($) => prec.right(repeat1(choice($.identifier, $.predefined_type, ':', '.', '::'))),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
@@ -395,16 +382,10 @@ module.exports = grammar({
         field('parameters', $.parameter_list)
       ),
 
-    record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
-
-    _record_declaration_initializer: ($) => seq(optional($._declaration_prefix), $._record_header),
-
-    // `partial record`, `file record`, and `required record` in a type body: the scanner reads the modifier, which also
-    // names a type (`partial record() {}` is a method of type `partial`), only before a record declaration.
-    _modified_member_record: ($) =>
+    record_declaration: ($) =>
       seq(
         optional($._declaration_prefix),
-        alias(sym('_member_record_modifier'), $.modifier),
+        optional(alias(sym('_member_record_modifier'), $.modifier)),
         $._record_header,
         $._declaration_list_body
       ),
@@ -450,13 +431,13 @@ module.exports = grammar({
     modifier: () =>
       choice(
         'unsafe',
+        'extern',
         prec.right(
           choice(
             'abstract',
             'async',
             'closed',
             'const',
-            'extern',
             'file',
             'fixed',
             'internal',
@@ -572,26 +553,17 @@ module.exports = grammar({
 
     declaration: ($) =>
       choice(
-        $.class_declaration,
-        $.struct_declaration,
-        $.enum_declaration,
-        $.delegate_declaration,
+        $._namespace_member_declaration,
         $.field_declaration,
         $.method_declaration,
         $.event_declaration,
         $.event_field_declaration,
-        $.record_declaration,
-        alias($._modified_member_record, $.record_declaration),
-        $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
         $.indexer_declaration,
-        $.interface_declaration,
-        $.namespace_declaration,
         $.operator_declaration,
         $.conversion_operator_declaration,
         $.property_declaration,
-        $.using_directive,
         $.extension_declaration
       ),
 

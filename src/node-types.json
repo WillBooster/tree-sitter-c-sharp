@@ -4,10 +4,6 @@
     "named": true,
     "subtypes": [
       {
-        "type": "class_declaration",
-        "named": true
-      },
-      {
         "type": "constructor_declaration",
         "named": true
       },
@@ -16,15 +12,7 @@
         "named": true
       },
       {
-        "type": "delegate_declaration",
-        "named": true
-      },
-      {
         "type": "destructor_declaration",
-        "named": true
-      },
-      {
-        "type": "enum_declaration",
         "named": true
       },
       {
@@ -40,15 +28,15 @@
         "named": true
       },
       {
+        "type": "extern_alias_directive",
+        "named": true
+      },
+      {
         "type": "field_declaration",
         "named": true
       },
       {
         "type": "indexer_declaration",
-        "named": true
-      },
-      {
-        "type": "interface_declaration",
         "named": true
       },
       {
@@ -68,15 +56,7 @@
         "named": true
       },
       {
-        "type": "record_declaration",
-        "named": true
-      },
-      {
-        "type": "struct_declaration",
-        "named": true
-      },
-      {
-        "type": "union_declaration",
+        "type": "type_declaration",
         "named": true
       },
       {
@@ -2138,10 +2118,6 @@
       "types": [
         {
           "type": "declaration",
-          "named": true
-        },
-        {
-          "type": "extern_alias_directive",
           "named": true
         }
       ]

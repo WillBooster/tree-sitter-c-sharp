@@ -49,14 +49,6 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "extern_alias_directive"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "using_directive"
-        },
-        {
-          "type": "SYMBOL",
           "name": "global_attribute"
         },
         {
@@ -78,29 +70,33 @@
       }
     },
     "extern_alias_directive": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "extern"
-        },
-        {
-          "type": "STRING",
-          "value": "alias"
-        },
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
+      "type": "PREC_DYNAMIC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "extern"
+          },
+          {
+            "type": "STRING",
+            "value": "alias"
+          },
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
+              "type": "SYMBOL",
+              "name": "identifier"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": ";"
           }
-        },
-        {
-          "type": "STRING",
-          "value": ";"
-        }
-      ]
+        ]
+      }
     },
     "using_directive": {
       "type": "SEQ",
@@ -505,6 +501,14 @@
         {
           "type": "SYMBOL",
           "name": "type_declaration"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "extern_alias_directive"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "using_directive"
         }
       ]
     },
@@ -527,47 +531,13 @@
           "type": "FIELD",
           "name": "body",
           "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_namespace_body"
-            },
-            "named": true,
-            "value": "declaration_list"
+            "type": "SYMBOL",
+            "name": "declaration_list"
           }
         },
         {
           "type": "SYMBOL",
           "name": "_optional_semi"
-        }
-      ]
-    },
-    "_namespace_body": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "{"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "extern_alias_directive"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "declaration"
-              }
-            ]
-          }
-        },
-        {
-          "type": "STRING",
-          "value": "}"
         }
       ]
     },
@@ -822,42 +792,8 @@
       ]
     },
     "enum_declaration": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_enum_declaration_initializer"
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "FIELD",
-                  "name": "body",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "enum_member_declaration_list"
-                  }
-                },
-                {
-                  "type": "SYMBOL",
-                  "name": "_optional_semi"
-                }
-              ]
-            },
-            {
-              "type": "STRING",
-              "value": ";"
-            }
-          ]
-        }
-      ]
-    },
-    "_enum_declaration_initializer": {
-      "type": "REPEAT1",
+      "type": "PREC_RIGHT",
+      "value": 0,
       "content": {
         "type": "SEQ",
         "members": [
@@ -888,36 +824,74 @@
                 "type": "BLANK"
               }
             ]
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "FIELD",
+                        "name": "body",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "enum_member_declaration_list"
+                        }
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_optional_semi"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "STRING",
+                    "value": ";"
+                  }
+                ]
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
     },
     "enum_header": {
-      "type": "REPEAT1",
+      "type": "PREC_RIGHT",
+      "value": 0,
       "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "identifier"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "predefined_type"
-          },
-          {
-            "type": "STRING",
-            "value": ":"
-          },
-          {
-            "type": "STRING",
-            "value": "."
-          },
-          {
-            "type": "STRING",
-            "value": "::"
-          }
-        ]
+        "type": "REPEAT1",
+        "content": {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "identifier"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "predefined_type"
+            },
+            {
+              "type": "STRING",
+              "value": ":"
+            },
+            {
+              "type": "STRING",
+              "value": "."
+            },
+            {
+              "type": "STRING",
+              "value": "::"
+            }
+          ]
+        }
       }
     },
     "enum_member_declaration_list": {
@@ -1185,19 +1159,6 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "_record_declaration_initializer"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_declaration_list_body"
-        }
-      ]
-    },
-    "_record_declaration_initializer": {
-      "type": "SEQ",
-      "members": [
-        {
           "type": "CHOICE",
           "members": [
             {
@@ -1210,34 +1171,21 @@
           ]
         },
         {
-          "type": "SYMBOL",
-          "name": "_record_header"
-        }
-      ]
-    },
-    "_modified_member_record": {
-      "type": "SEQ",
-      "members": [
-        {
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "_declaration_prefix"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_member_record_modifier"
+              },
+              "named": true,
+              "value": "modifier"
             },
             {
               "type": "BLANK"
             }
           ]
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_member_record_modifier"
-          },
-          "named": true,
-          "value": "modifier"
         },
         {
           "type": "SYMBOL",
@@ -1590,6 +1538,10 @@
           "value": "unsafe"
         },
         {
+          "type": "STRING",
+          "value": "extern"
+        },
+        {
           "type": "PREC_RIGHT",
           "value": 0,
           "content": {
@@ -1610,10 +1562,6 @@
               {
                 "type": "STRING",
                 "value": "const"
-              },
-              {
-                "type": "STRING",
-                "value": "extern"
               },
               {
                 "type": "STRING",
@@ -2290,19 +2238,7 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "class_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "struct_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "enum_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "delegate_declaration"
+          "name": "_namespace_member_declaration"
         },
         {
           "type": "SYMBOL",
@@ -2322,23 +2258,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "record_declaration"
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_modified_member_record"
-          },
-          "named": true,
-          "value": "record_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "union_declaration"
-        },
-        {
-          "type": "SYMBOL",
           "name": "constructor_declaration"
         },
         {
@@ -2351,14 +2270,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "interface_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "namespace_declaration"
-        },
-        {
-          "type": "SYMBOL",
           "name": "operator_declaration"
         },
         {
@@ -2368,10 +2279,6 @@
         {
           "type": "SYMBOL",
           "name": "property_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "using_directive"
         },
         {
           "type": "SYMBOL",
@@ -14882,7 +14789,8 @@
   ],
   "conflicts": [
     [
-      "enum_header"
+      "modifier",
+      "extern_alias_directive"
     ],
     [
       "_declaration_prefix"
