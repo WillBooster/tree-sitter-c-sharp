@@ -1,0 +1,52 @@
+=========================================
+Complementary conditional enum base types
+=========================================
+
+enum E :
+#if A
+  byte
+#endif
+#if !A
+  long
+#endif
+{}
+
+enum F
+#if A
+  : byte
+#endif
+#if !A
+  : long
+#endif
+{}
+
+---
+
+(compilation_unit
+  (enum_declaration
+    (identifier)
+    (base_list
+      (preproc_if
+        (identifier))
+      (predefined_type)
+      (preproc_endif)
+      (preproc_if
+        (unary_expression
+          (identifier)))
+      (predefined_type))
+    (preproc_endif)
+    (enum_member_declaration_list))
+  (enum_declaration
+    (identifier)
+    (preproc_if
+      (identifier))
+    (base_list
+      (predefined_type))
+    (preproc_endif)
+    (preproc_if
+      (unary_expression
+        (identifier)))
+    (base_list
+      (predefined_type))
+    (preproc_endif)
+    (enum_member_declaration_list)))

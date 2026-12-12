@@ -356,7 +356,15 @@ module.exports = grammar({
       ),
 
     _enum_declaration_initializer: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), 'enum', field('name', $.identifier), optional($.base_list)),
+      seq(
+        repeat($.attribute_list),
+        repeat($.modifier),
+        'enum',
+        field('name', $.identifier),
+        repeat(alias($._enum_base_list, $.base_list))
+      ),
+
+    _enum_base_list: ($) => seq(':', repeat1($.type)),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
