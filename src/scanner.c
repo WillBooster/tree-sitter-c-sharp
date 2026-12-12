@@ -739,33 +739,6 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
 }
 
 static bool skip_trivia_and_directives(TSLexer *lexer);
-static int32_t probe_next(TSLexer *lexer, unsigned nesting);
-
-// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
-// parameters may hold any argument tokens.
-static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
-    for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
-        int32_t c = probe_next(lexer, 0);
-        if (c < 0 || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
-        brackets += (c == '[') - (c == ']');
-        if (brackets == 0) angles += (c == '<') - (c == '>');
-        if (brackets == 0 && c == '>' && angles == 0) return true;
-    }
-    return false;
-}
-
-// Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
-static bool local_function_body_follows(TSLexer *lexer) {
-    if (skip_trivia_and_directives(lexer)) return false;
-    if (lexer->lookahead == '{') return true;
-    if (lexer->lookahead == '=') {
-        advance(lexer);
-        return lexer->lookahead == '>';
-    }
-    char word[6];
-    size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return buf_equals(word, length, "where");
-}
 
 // Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
 static void skip_verbatim_string(TSLexer *lexer) {
@@ -820,23 +793,6 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
     return c;
 }
 
-// Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
-// constraint after them. A shared step budget bounds the look to keep parsing linear.
-static bool parameter_list_follows(TSLexer *lexer) {
-    unsigned budget = 1024;
-    if (lexer->lookahead == '<') {
-        if (!skip_type_parameters(lexer, &budget) || skip_trivia_and_directives(lexer)) return false;
-        if (lexer->lookahead != '(') return false;
-    }
-    for (unsigned depth = 0; budget > 0; budget--) {
-        int32_t c = probe_next(lexer, 0);
-        if (c < 0) return false;
-        if (c == '(') depth++;
-        if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
-    }
-    return false;
-}
-
 typedef enum {
     TERNARY,
     NULLABLE,
@@ -853,14 +809,10 @@ static QuestionReading declaration_end_follows(TSLexer *lexer) {
     return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
 }
 
-// Reads the tokens after a name, which the lexer is after: a declaration end or a local function's or property's body
-// ends a nullable type before the name.
 static QuestionReading name_ends_type(TSLexer *lexer) {
     static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
-    if (lexer->lookahead == '(' || lexer->lookahead == '<') {
-        return parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
-    }
+    if (lexer->lookahead == '(' || lexer->lookahead == '<') return NULLABLE_OR_TERNARY;
     if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
     QuestionKeyword word;
     size_t length = consume_identifier_into(lexer, word, sizeof word);
@@ -961,6 +913,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     return false;
 }
 
+static int32_t probe_next(TSLexer *lexer, unsigned nesting);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
@@ -1044,7 +997,7 @@ static unsigned consume_run(TSLexer *lexer, int32_t c) {
 
 static QuestionReading read_question_operand(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
-    if (c == '(') return parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
+    if (c == '(') return NULLABLE_OR_TERNARY;
     if (c == '&' || c == '!') {
         advance(lexer);
         return lexer->lookahead == (c == '&' ? '&' : '=') ? NULLABLE : TERNARY;

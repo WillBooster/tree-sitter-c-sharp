@@ -1285,7 +1285,7 @@ module.exports = grammar({
         $.element_access_expression,
         // `__refvalue` denotes a storage location (`__refvalue(r, int) = 4`).
         $.refvalue_expression,
-        alias($.bracketed_argument_list, sym('element_binding_expression')),
+        prec.dynamic(-1, alias($.bracketed_argument_list, sym('element_binding_expression'))),
         alias($._pointer_indirection_expression, $.prefix_unary_expression),
         alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
         // C# 14 null-conditional assignment: `obj?.x = v`, `obj?[i] = v`.
