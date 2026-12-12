@@ -240,3 +240,21 @@ var active = true;
         assert!(project("#if DEBUG\n", &[]).is_err());
     }
 }
+
+#[cfg(test)]
+#[test]
+fn format_text_does_not_start_comments() {
+    for value in [
+        r#"$"{System.DateTime.Today:yyyy/MM/*dd}""#,
+        r#"$"{(true ? 1 : 2):0//0}""#,
+        r####"$$"""{{1:0/*0}}""""####,
+    ] {
+        let source = format!(
+            "System.Console.WriteLine({value});\n#if DEBUG\nSystem.Console.WriteLine(\"debug\");\n#else\nSystem.Console.WriteLine(\"release\");\n#endif\n"
+        );
+        let view = project(&source, &["DEBUG"]).unwrap();
+        assert!(view.code.contains(value));
+        assert!(!view.code.contains("release"));
+        assert_eq!(view.branches.len(), 2);
+    }
+}

@@ -12,11 +12,16 @@ enum Context {
         verbatim: bool,
     },
     Expression(usize),
+    Group,
+    Format(usize),
 }
 
 impl LexicalState {
     pub(super) fn in_code(&self) -> bool {
-        matches!(self.0.last(), None | Some(Context::Expression(_)))
+        matches!(
+            self.0.last(),
+            None | Some(Context::Expression(_) | Context::Group)
+        )
     }
 
     pub(super) fn consume(&mut self, line: &str) {
@@ -29,6 +34,14 @@ impl LexicalState {
                     };
                     self.0.pop();
                     end + 2
+                }
+                Some(Context::Format(n)) => {
+                    if closes(bytes, n) {
+                        self.0.pop();
+                        n
+                    } else {
+                        1
+                    }
                 }
                 Some(Context::Text {
                     quotes,
@@ -49,13 +62,24 @@ impl LexicalState {
                 2
             }
             [b'\'', rest @ ..] => quoted(rest, b'\'') + 1,
-            [b'{', ..] if context.is_some() => {
-                self.0.push(Context::Expression(1));
+            [b'{' | b'(' | b'[', ..] if context.is_some() => {
+                self.0.push(Context::Group);
+                1
+            }
+            [b'}' | b')' | b']', ..] if matches!(context, Some(Context::Group)) => {
+                self.0.pop();
+                1
+            }
+            [b':', ..] => {
+                if let Some(Context::Expression(n)) = context {
+                    self.0.pop();
+                    self.0.push(Context::Format(n));
+                }
                 1
             }
             [b'}', ..] => {
                 if let Some(Context::Expression(n)) = context
-                    && run(bytes, b'}') >= n
+                    && closes(bytes, n)
                 {
                     self.0.pop();
                     return n;
@@ -117,6 +141,12 @@ impl LexicalState {
             _ => 1,
         }
     }
+}
+
+fn closes(bytes: &[u8], width: usize) -> bool {
+    bytes
+        .get(..width)
+        .is_some_and(|tail| tail.iter().all(|&b| b == b'}'))
 }
 
 fn run(bytes: &[u8], byte: u8) -> usize {
