@@ -202,6 +202,8 @@ module.exports = grammar({
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
     sym('_await_identifier'),
+    // Validity alone prevents record lookahead from crossing an enum header's directive boundary.
+    sym('_enum_header_identifier'),
     sym('_record_keyword'),
     sym('_record_constructor'),
     sym('_member_record_modifier'),
@@ -350,7 +352,8 @@ module.exports = grammar({
     },
 
     // A later identifier can name another enum or complete an earlier colon, depending on which branches are active.
-    enum_header: ($) => prec.right(repeat1(choice($.identifier, $.predefined_type, ':', '.', '::'))),
+    enum_header: ($) =>
+      prec.right(repeat1(choice($.identifier, sym('_enum_header_identifier'), $.predefined_type, ':', '.', '::'))),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 

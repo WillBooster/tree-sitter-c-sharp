@@ -35,6 +35,9 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols) {
     lexer->result_symbol = RECORD_KEYWORD;
     bool constructor = valid_symbols[RECORD_CONSTRUCTOR];
+    // A different conditional section may supply an alternate enum name or base type.
+    if (valid_symbols[ENUM_HEADER_IDENTIFIER] && !skip_ws_and_comments(lexer) && lexer->lookahead == '#')
+        return QUESTION_MISMATCHED;
     if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
     // After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type
     // named `record`.
