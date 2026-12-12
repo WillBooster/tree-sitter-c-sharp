@@ -59,12 +59,16 @@ static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid
 }
 
 static bool ends_enum_branch(TSLexer *lexer) {
+    unsigned depth = 0;
     while (!skip_ws_and_comments(lexer) && lexer->lookahead == '#') {
         advance(lexer);
         char name[5];
         size_t length = read_directive_name(lexer, name, sizeof name);
-        if (buf_equals(name, length, "endif") || buf_equals(name, length, "else") || buf_equals(name, length, "elif"))
-            return true;
+        if (buf_equals(name, length, "if")) depth++;
+        else if (buf_equals(name, length, "endif")) {
+            if (!depth) return true;
+            depth--;
+        } else if (!depth && (buf_equals(name, length, "else") || buf_equals(name, length, "elif"))) return true;
         skip_line_comment(lexer);
     }
     return false;
