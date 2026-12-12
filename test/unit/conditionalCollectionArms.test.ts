@@ -91,6 +91,32 @@ test('does not carry type uncertainty across statement and block boundaries', ()
   }
 });
 
+test('ignores comment openers in an inactive section before a collection arm', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('var x = c ?\n#if false\n/*\n#endif\n[a] : b;')!;
+  try {
+    assertConditional(tree, 'c', '[a]', 'b');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
+test.each(['', '#if DEBUG\nint x;\n#endif '])(
+  'keeps a field in its class after an unfinished comment following %j',
+  (prefix) => {
+    const parser = new Parser().setLanguage(language);
+    const tree = parser.parse(`class C {\n${prefix}/* }\nint y;\n}`)!;
+    try {
+      const declaration = tree.rootNode.descendantsOfType('class_declaration')[0]!;
+      expect(declaration.descendantsOfType('field_declaration').map((field) => field.text)).toContain('int y;');
+    } finally {
+      tree.delete();
+      parser.delete();
+    }
+  }
+);
+
 function assertConditional(tree: Tree, condition: string, consequence: string, alternative: string): void {
   expect(tree.rootNode.hasError, tree.rootNode.text).toBe(false);
   const conditional = tree.rootNode.descendantsOfType('conditional_expression')[0]!;
