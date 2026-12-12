@@ -621,6 +621,7 @@ c
 d
 #endif
 :e]`,
+    'flag ? items ? [i] : fallback',
     'list?[0] != null ? (int?)list[0] : null',
     '(x?[1] ? 1 : typeof(T?))',
     'M(a?[0] ? default(int?) : null)',

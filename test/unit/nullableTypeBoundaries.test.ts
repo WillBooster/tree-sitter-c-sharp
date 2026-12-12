@@ -66,9 +66,14 @@ test('preserves nullable ownership before function-pointer calling conventions',
   ]);
 });
 
-test('keeps a nullable declaration across a disabled branch and a line mapping', () => {
+test.each([
+  'T?\n#if false\nunused;\n#endif\nvalue\n#line hidden\n= null;',
+  'T? value\n#if true\n#endif\n;',
+  'T?\n#if false\nunused\n#else\nvalue\n#endif\n= null;',
+  'T?\n#if false\nunused\n#else\nvalue\n#endif\n#line hidden\n= null;',
+])('keeps a nullable declaration across directives in %j', (source) => {
   const parser = new Parser().setLanguage(language);
-  const tree = parser.parse('T?\n#if false\nunused;\n#endif\nvalue\n#line hidden\n= null;')!;
+  const tree = parser.parse(source)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
     const declaration = tree.rootNode.descendantsOfType('variable_declaration')[0]!;

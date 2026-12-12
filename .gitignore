@@ -536,3 +536,5 @@ node_modules/
 
 # Vitest failure screenshots
 .vitest/
+
+/configuration/
