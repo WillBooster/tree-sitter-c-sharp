@@ -51,6 +51,7 @@ module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.enum_header],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
     [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
@@ -350,20 +351,21 @@ module.exports = grammar({
       ),
 
     enum_declaration: ($) =>
-      seq(
-        $._enum_declaration_initializer,
-        choice(seq(field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
+      prec.right(
+        seq(
+          $._enum_declaration_initializer,
+          optional(seq(repeat(':'), field('body', $.enum_member_declaration_list))),
+          optional(';')
+        )
       ),
 
     _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
 
-    enum_header: ($) =>
-      seq(
-        $.identifier,
-        repeat(
-          seq(':', optional(seq($.identifier, repeat(seq(choice('.', '::'), $.identifier)))), repeat($.predefined_type))
-        )
-      ),
+    enum_header: ($) => {
+      const path = seq($.identifier, repeat(seq(choice('.', '::'), $.identifier)));
+      const types = choice(path, $.predefined_type);
+      return seq($.identifier, repeat(choice(seq(repeat1(':'), types), $.predefined_type)));
+    },
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
