@@ -2450,6 +2450,10 @@
         {
           "type": "preproc_if",
           "named": true
+        },
+        {
+          "type": "preproc_inactive",
+          "named": true
         }
       ]
     }

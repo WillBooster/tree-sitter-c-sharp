@@ -41,12 +41,46 @@ enum F
     (preproc_if
       (identifier))
     (base_list
+      (predefined_type)
+      (preproc_endif)
+      (preproc_if
+        (unary_expression
+          (identifier)))
       (predefined_type))
     (preproc_endif)
+    (enum_member_declaration_list)))
+
+=========================================
+Conditional names with a shared base
+=========================================
+
+enum
+#if WIDE
+WideFlags
+#elif HUGE
+HugeFlags
+#endif
+#if !WIDE && !HUGE
+Flags
+#endif
+: byte {}
+
+---
+
+(compilation_unit
+  (enum_declaration
     (preproc_if
-      (unary_expression
-        (identifier)))
+      (identifier))
+    (identifier)
+    (preproc_inactive)
+    (preproc_if
+      (binary_expression
+        (unary_expression
+          (identifier))
+        (unary_expression
+          (identifier))))
+    (identifier)
+    (preproc_endif)
     (base_list
       (predefined_type))
-    (preproc_endif)
     (enum_member_declaration_list)))

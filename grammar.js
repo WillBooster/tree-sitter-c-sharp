@@ -358,12 +358,29 @@ module.exports = grammar({
         repeat($.attribute_list),
         repeat($.modifier),
         'enum',
-        choice($._enum_header, repeat1(seq($.preproc_if, $._enum_header, $.preproc_endif)))
+        choice(
+          $._enum_header,
+          seq(
+            repeat1(
+              prec.dynamic(
+                1,
+                seq(
+                  choice($.preproc_if, sym('preproc_inactive')),
+                  $._enum_header,
+                  choice($.preproc_endif, sym('preproc_inactive'))
+                )
+              )
+            ),
+            optional(seq(optional($.preproc_if), alias($._enum_base_tail, $.base_list)))
+          )
+        )
       ),
 
-    _enum_header: ($) => seq(field('name', $.identifier), repeat(alias($._enum_base_clause, $.base_list))),
+    _enum_header: ($) => prec(1, seq(field('name', $.identifier), optional(alias($._enum_base_region, $.base_list)))),
 
-    _enum_base_clause: ($) => seq(':', repeat(choice($.predefined_type, $.identifier, '.', '::'))),
+    _enum_base_region: ($) => seq(':', optional($._enum_base_tail)),
+
+    _enum_base_tail: ($) => repeat1(choice(':', $.predefined_type, $.identifier, '.', '::')),
 
     enum_member_declaration_list: ($) => seq('{', commaSep($.enum_member_declaration), optional(','), '}'),
 
