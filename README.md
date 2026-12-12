@@ -146,9 +146,10 @@ let original = &debug.view.source()[node.byte_range()];
 let start = lines.point(node.start_byte()).unwrap();
 ```
 
-With no configuration, `written.view.code()` returns the entire source, `excluded()` is
-`None` and every branch has `active: None`. A selection with zero external symbols still
-evaluates directives. `configuration::project(source, symbols)` is shorthand for
+With no configuration, `written.view.code()` returns the entire source, including
+unfinished directives. Parse this view to inspect the written tree. The projection
+has no exclusions and its branches, definitions and tested symbols are empty.
+A selection with zero external symbols evaluates directives. `configuration::project(source, symbols)` is shorthand for
 `select(source, Some(symbols))`. Use `projection.view.source()`, `.code()` and `.excluded()`
 to access the source, parser input and masked ranges.
 
@@ -170,24 +171,26 @@ const tree = parser.parse(debug.code);
 const startByte = debug.byteOffsets[tree.rootNode.startIndex];
 ```
 
-In JavaScript, an unspecified selection has `undefined` for `excluded` and each branch's
-`active`. Web Tree-sitter uses UTF-16 indices. Use `byteOffsets` for both endpoints before
+In JavaScript, `written.excluded` is `undefined`. A selected build has an array of
+excluded ranges and a Boolean `active` on each branch. Web Tree-sitter uses UTF-16 indices. Use `byteOffsets` for both endpoints before
 slicing UTF-8 bytes. All ranges are half-open offsets in the original UTF-8 text.
 `lineStarts` and Rust's `line_index()` count CRLF as one break and recognize CR, LF, NEL, LS
 and PS. Parser rows count only LF.
 
-Each entry in `branches` identifies the first branch of its group by index, its directive
-line (excluding the terminator), condition (absent for `#else`), body and selection.
-The body stops at the next alternative or closing directive. Nested bodies overlap their
-parents. The written view recognizes comments and strings in each arm. When a delimiter
-never closes, the written view recovers directive lines in the unfinished text. Read the original text from `source` to round-trip all arms.
+Branch ranges depend on the build. For example, a block comment can cover an
+`#endif` in one build. When the opening delimiter is in disabled code, the same
+`#endif` can end a conditional group. For an explicit build each entry in `branches`
+identifies the first branch of its group by index, its directive line (excluding the
+terminator), condition (absent for `#else`), body and selection. The body stops at the
+next alternative or closing directive. Nested bodies overlap their parents. Use the
+original source to round-trip all arms, including those left opaque in the written tree.
 
 The selector evaluates `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and
 `#undef` directives in source order. It masks these directives and inactive text with spaces,
 preserving line breaks. Restore the original ranges in `definitions` when compiling the selected
-program. `tested_symbols` (`testedSymbols` on the Web) collects names from written conditions
-or the names consulted for a selected build, including locally defined names. Evaluate each
-candidate build with its own symbols and retain those symbols with its results. Keep masked
+program. `tested_symbols` (`testedSymbols` on the Web) collects the names consulted for that
+build, including locally defined names. Evaluate each candidate build with its own symbols
+and retain those symbols with its results. Further builds can consult new symbols. Keep masked
 ranges intact when formatting and validate edits in every affected build before writing them back.
 
 ## Development

@@ -15,8 +15,13 @@ test('parses C# in a browser, loading the Wasm files over HTTP', async () => {
   const source = '#if DEBUG\r\n💡\r\n#else\r\nclass Café {}\r\n#endif';
   const written = project(source);
   expect(written.code).toBe(source);
-  expect(written.branches[0]?.active).toBeUndefined();
+  expect(written.excluded).toBeUndefined();
+  expect(written.branches).toHaveLength(0);
+  expect(written.byteOffsets[source.length]).toBe(new TextEncoder().encode(source).length);
   const build = project(source, []);
+  expect(build.branches.map((arm) => arm.active)).toEqual([false, true]);
+  expect(build.branches[0]!.condition).toEqual({ start: 4, end: 9 });
+  expect(build.branches[1]!.condition).toBeUndefined();
   const tree = parser.parse(build.code)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);

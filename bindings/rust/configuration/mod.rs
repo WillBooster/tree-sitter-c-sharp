@@ -5,12 +5,10 @@ mod lexical;
 #[cfg(all(feature = "web", target_arch = "wasm32", target_os = "unknown"))]
 mod web;
 
-use condition::{ALL, NONE, Value, evaluate, intersect, invert, symbol, union};
+use condition::{evaluate, symbol};
 use lexical::LexicalState;
-use std::{
-    collections::{HashMap, HashSet},
-    ops::Range,
-};
+use std::{collections::HashSet, ops::Range};
+
 use tree_sitter::SourceView;
 
 #[derive(Debug)]
@@ -19,8 +17,7 @@ pub struct Projection<'a> {
     /// Active #define and #undef lines to restore when compiling a selected program.
     pub definitions: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
-    /// Names read during selection, including local definitions. In a written
-    /// view, collect candidates from every condition, including skipped arms.
+    /// Names read while selecting a build, including file-local names.
     pub tested_symbols: HashSet<String>,
 }
 
@@ -38,13 +35,12 @@ pub struct Branch {
     pub condition: Option<Range<usize>>,
     /// Up to the start of the next alternative or closing directive.
     pub body: Range<usize>,
-    /// Unspecified for a written view, including literal conditions.
-    pub active: Option<bool>,
+    pub active: bool,
 }
 
 struct Group {
-    parent: Value,
-    remaining: Value,
+    parent_active: bool,
+    taken: bool,
     branch: usize,
     first: usize,
 }
@@ -56,7 +52,8 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
 
 /// Pass `None` for the written file or `Some(&[])` for a build with no external definitions.
 /// Parsing `&projection.view` retains the original UTF-8 byte positions in either case.
-/// Written views tolerate unmatched directives. Open branches extend to EOF.
+/// A written view has no build metadata. The same directive can be inside a comment
+/// in one build and delimit a disabled region in another.
 pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
     let mut projection = Projection {
         view: SourceView::written(source),
@@ -64,55 +61,47 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
     };
-    let written = symbols.is_none();
-    let mut pending = Vec::new();
+    let Some(symbols) = symbols else {
+        return Ok(projection);
+    };
     let mut defined = symbols
-        .unwrap_or_default()
         .iter()
-        .map(|s| symbol(s).map(|name| (name, ALL)))
+        .map(|s| symbol(s))
         .collect::<Result<_, _>>()?;
-    let (mut lexical, mut groups) = (LexicalState::default(), Vec::new());
+    let mut groups = Vec::new();
+    let mut lexical = LexicalState::default();
     let mut excluded = Vec::new();
-    let (mut offset, mut active) = (0, ALL);
+    let mut active = true;
+    let mut offset = 0;
     while offset < source.len() {
         let (line, end) = line_at(source, offset);
-        let recover = (written && !groups.is_empty()).then_some(&mut pending);
-        let directive = read_line(&mut lexical, line, active, offset..end, recover);
-        if let Some(command) = directive {
-            active = match projection.process(
-                &mut groups,
-                &mut defined,
-                written,
-                active,
-                offset..end,
-                command,
-            ) {
-                Ok(value) => value,
-                Err(_) if written => active,
-                Err(error) => return Err(format!("{error} at byte {offset}")),
+        let command =
+            if !active || (lexical.in_code() && line.trim_start_matches(space).starts_with('#')) {
+                directive(line)
+            } else {
+                lexical.consume(line);
+                None
             };
+        if let Some(command) = command {
+            active = projection
+                .process(&mut groups, &mut defined, active, offset..end, command)
+                .map_err(|error| format!("{error} at byte {offset}"))?;
         }
-        if !written && !line.is_empty() {
+        if !line.is_empty() {
             projection.record_line(
                 &mut excluded,
                 offset..offset + line.len(),
-                active != NONE,
-                directive.map(|v| v.0),
+                active,
+                command.map(|v| v.0),
             );
         }
         offset = end;
     }
-    // Only unfinished lexical contexts can hide directives that need recovery at EOF.
-    for (range, command) in pending {
-        let _ = projection.process(&mut groups, &mut defined, true, ALL, range, command);
+    if !groups.is_empty() {
+        return Err("Missing #endif".into());
     }
-    if !written {
-        if !groups.is_empty() {
-            return Err("Missing #endif".into());
-        }
-        projection.view = SourceView::selected(source, excluded)
-            .map_err(|index| format!("Invalid exclusion at index {index}"))?;
-    }
+    projection.view = SourceView::selected(source, excluded)
+        .map_err(|index| format!("Invalid exclusion at index {index}"))?;
     Ok(projection)
 }
 
@@ -120,31 +109,30 @@ impl Projection<'_> {
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
-        defined: &mut HashMap<String, Value>,
-        written: bool,
-        active: Value,
+        defined: &mut HashSet<String>,
+        active: bool,
         range: Range<usize>,
         (kind, argument): (&str, &str),
-    ) -> Result<Value, String> {
+    ) -> Result<bool, String> {
         if matches!(kind, "define" | "undef") {
-            update(defined, kind, argument, active, written)?;
+            if active {
+                update(defined, kind, argument)?;
+            }
             return Ok(active);
         }
         let index = self.branches.len();
         if kind == "if" {
             groups.push(Group {
-                parent: active,
-                remaining: active,
+                parent_active: active,
+                taken: false,
                 branch: index,
                 first: index,
             });
         } else {
-            let group = groups
-                .last_mut()
-                .ok_or_else(|| format!("Unexpected #{kind}"))?;
+            let group = groups.last().ok_or_else(|| format!("Unexpected #{kind}"))?;
             self.branches[group.branch].body.end = range.start;
             if kind == "endif" {
-                return Ok(groups.pop().unwrap().parent);
+                return Ok(groups.pop().unwrap().parent_active);
             }
             if self.branches[group.branch].condition.is_none() {
                 return Err(format!("Unexpected #{kind} after #else"));
@@ -152,20 +140,20 @@ impl Projection<'_> {
         }
         let group = groups.last_mut().unwrap();
         group.branch = index;
-        let condition = if kind == "else" || (!written && group.remaining == NONE) {
-            ALL
-        } else {
-            evaluate(argument, |name| {
-                self.tested_symbols.insert(name.clone());
-                resolve(defined, name, written)
-            })
-            .or_else(|e| if written { Ok(None) } else { Err(e) })?
-        };
-        let selected = intersect(group.remaining, condition);
-        group.remaining = intersect(group.remaining, invert(condition));
-        let chosen = (!written).then_some(selected == ALL);
-        self.record_branch(group.first, range, (kind, argument), chosen);
+        let selected = group.parent_active
+            && !group.taken
+            && (kind == "else" || self.condition(argument, defined)?);
+        group.taken |= selected;
+        self.record_branch(group.first, range, (kind, argument), selected);
         Ok(selected)
+    }
+
+    fn condition(&mut self, argument: &str, defined: &HashSet<String>) -> Result<bool, String> {
+        evaluate(argument, |name| {
+            let value = defined.contains(&name);
+            self.tested_symbols.insert(name);
+            value
+        })
     }
 
     fn record_line(
@@ -188,7 +176,7 @@ impl Projection<'_> {
         group: usize,
         range: Range<usize>,
         (kind, argument): (&str, &str),
-        active: Option<bool>,
+        active: bool,
     ) {
         let source = self.view.source();
         let start = argument.as_ptr() as usize - source.as_ptr() as usize;
@@ -216,34 +204,17 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     (&text[..i], start + i + width)
 }
 
-fn resolve(defined: &mut HashMap<String, Value>, name: String, written: bool) -> Value {
-    let id = Some((u64::MAX / 3, [defined.len() as u32 + 1, 0, 0, 0, 0, 0]));
-    *defined
-        .entry(name)
-        .or_insert(if written { id } else { NONE })
-}
-
-fn update(
-    defined: &mut HashMap<String, Value>,
-    kind: &str,
-    argument: &str,
-    active: Value,
-    written: bool,
-) -> Result<(), String> {
-    if active == NONE {
-        return Ok(());
-    }
+fn update(defined: &mut HashSet<String>, kind: &str, argument: &str) -> Result<(), String> {
     let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
     if !trivia.trim_matches(space).is_empty() {
         return Err("Unexpected text after conditional symbol".into());
     }
     let name = symbol(token)?;
-    let old = resolve(defined, name.clone(), written);
-    let value = match kind {
-        "define" => union(old, active),
-        _ => intersect(old, invert(active)),
-    };
-    defined.insert(name, value);
+    if kind == "define" {
+        defined.insert(name);
+    } else {
+        defined.remove(&name);
+    }
     Ok(())
 }
 
@@ -253,29 +224,6 @@ fn space(c: char) -> bool {
 
 fn separator(c: char) -> bool {
     c.is_whitespace() || c == '\u{1a}'
-}
-
-type Pending<'a> = Vec<(Range<usize>, (&'a str, &'a str))>;
-
-fn read_line<'a>(
-    lexical: &mut LexicalState,
-    line: &'a str,
-    active: Value,
-    range: Range<usize>,
-    pending: Option<&mut Pending<'a>>,
-) -> Option<(&'a str, &'a str)> {
-    if active == NONE || (lexical.in_code() && line.trim_start_matches(space).starts_with('#')) {
-        return directive(line);
-    }
-    lexical.consume(line);
-    if let Some(pending) = pending {
-        if lexical.in_code() {
-            pending.clear();
-        } else {
-            pending.extend(directive(line).map(|command| (range, command)));
-        }
-    }
-    None
 }
 
 fn directive(line: &str) -> Option<(&str, &str)> {
@@ -307,9 +255,10 @@ mod tests {
         let written = select(source, None).unwrap();
         assert_eq!(written.view.code(), source);
         assert!(written.view.excluded().is_none());
-        assert!(written.branches.iter().all(|arm| arm.active.is_none()));
-        assert!(written.tested_symbols.contains("TRACE"));
-        let [first, nested, last] = written.branches.as_slice() else {
+        assert!(written.branches.is_empty());
+        let debug = project(source, &["DEBUG"]).unwrap();
+        assert!(debug.tested_symbols.contains("TRACE"));
+        let [first, nested, last] = debug.branches.as_slice() else {
             panic!()
         };
         assert_eq!(&source[first.condition.clone().unwrap()], "DEBUG");
@@ -321,27 +270,30 @@ mod tests {
         let empty = select(source, Some(&[])).unwrap();
         assert_eq!(empty.view.source(), source);
         assert_eq!(empty.view.code().trim(), "class A {}");
-        assert_eq!(empty.branches[2].active, Some(true));
+        assert!(empty.branches[2].active);
         let offset = empty.view.code().find("class").unwrap();
         assert_eq!(offset, source.find("class").unwrap());
         assert_eq!(empty.view.line_index().point(offset).unwrap().row, 5);
     }
 
     #[test]
-    fn written_alternatives_end_outside_comments_and_literals() {
-        for text in ["/*\n#if FAKE\n*/", "@\"\n#endif\n\"", "/*"] {
-            let source = format!("#if DEBUG\n#else\n{text}\n#endif\nclass Shared {{}}");
-            let written = select(&source, None).unwrap();
-            assert_eq!(written.branches.len(), 2);
-            assert_eq!(
-                &source[written.branches[1].body.clone()],
-                format!("{text}\n")
-            );
-            assert!(!written.tested_symbols.contains("FAKE"));
-            let open = format!("#if DEBUG\n{text}\nclass Shared {{}}");
-            let unclosed = select(&open, None).unwrap();
-            assert_eq!(unclosed.branches.len(), 1);
-            assert_eq!(unclosed.branches[0].body.end, open.len());
+    fn branch_boundaries_depend_on_the_selected_lexical_context() {
+        let source = "#if A\n/*\n#endif\n#if false\n*/\n#endif\nclass Following {}";
+        let on = project(source, &["A"]).unwrap();
+        let off = project(source, &[]).unwrap();
+        assert_eq!(on.branches.len(), 1);
+        assert_eq!(
+            &source[on.branches[0].body.clone()],
+            "/*\n#endif\n#if false\n*/\n"
+        );
+        assert_eq!(off.branches.len(), 2);
+        assert_eq!(&source[off.branches[0].body.clone()], "/*\n");
+        assert_eq!(&source[off.branches[1].body.clone()], "*/\n");
+        for build in [on, off] {
+            let mut parser = Parser::new();
+            parser.set_language(&crate::LANGUAGE.into()).unwrap();
+            let tree = parser.parse(&build.view).unwrap();
+            assert!(!tree.root_node().has_error());
         }
     }
 
@@ -369,7 +321,7 @@ mod tests {
             let branch = projection
                 .branches
                 .iter()
-                .find(|b| b.active == Some(true) && b.body.contains(&start))
+                .find(|b| b.active && b.body.contains(&start))
                 .unwrap();
             assert!(source[branch.directive.clone()].starts_with("#"));
             assert_eq!(projection.view.code().len(), source.len());
@@ -396,21 +348,10 @@ var active = true;
         assert!(projection.view.code().contains("#if DEBUG"));
         assert!(projection.view.code().contains("var active"));
         assert!(!projection.view.code().contains("unfinished"));
-        for guard in [
-            "#if DEBUG && false",
-            "#if DEBUG && !DEBUG",
-            "#if DEBUG\n#define LOCAL\n#endif\n#if DEBUG && !LOCAL",
-            "#define DEBUG\n#if !DEBUG",
-        ] {
-            let disabled = format!("{guard}\n/*\n#endif\n/* comment */\nclass Following {{}}");
-            let written = select(&disabled, None).unwrap();
-            let body = written.branches.last().unwrap().body.clone();
-            assert_eq!(&disabled[body], "/*\n");
-        }
         let open = "#if DEBUG\n/*";
         let written = select(open, None).unwrap();
         assert_eq!(written.view.code(), open);
-        assert_eq!(&open[written.branches[0].body.clone()], "/*");
+        assert!(written.branches.is_empty());
         assert!(project(open, &[]).is_err());
     }
 

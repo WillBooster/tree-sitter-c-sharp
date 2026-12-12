@@ -10,7 +10,7 @@ export interface Projection {
     directive: ByteRange;
     condition: ByteRange | undefined;
     body: ByteRange;
-    active: boolean | undefined;
+    active: boolean;
   }[];
   testedSymbols: string[];
   lineStarts: number[];
@@ -18,7 +18,7 @@ export interface Projection {
 }
 
 /**
- * Omit symbols for written source. Pass [] for an explicit empty build.
+ * Omit symbols for written source without build metadata. Pass [] for an explicit empty build.
  * Parse code with web-tree-sitter and use byteOffsets[node.startIndex] for UTF-8.
  * All ranges and lineStarts use original UTF-8 bytes. A surrogate pair maps
  * both code units to the start of the corresponding source character.
