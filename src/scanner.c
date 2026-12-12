@@ -333,19 +333,17 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
         !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
         !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
-    if (code_trivia && !directive_end) {
-        while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '#') {
+    if (code_trivia) {
+        while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
+            skip(lexer);
+        }
+        if (!directive_end && lexer->lookahead == '#') {
             advance(lexer);
             if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-    }
-
-    if (code_trivia && valid_symbols[COMMENT]) {
-        while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '/') return scan_block_extra(lexer);
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
