@@ -1,0 +1,232 @@
+//! A C# build configuration projected onto the original UTF-8 byte coordinates.
+
+mod condition;
+mod lexical;
+
+use condition::{evaluate, symbol};
+use lexical::LexicalState;
+use std::{collections::HashSet, ops::Range};
+
+#[derive(Debug)]
+pub struct Projection<'a> {
+    pub source: &'a str,
+    pub code: String,
+    /// Ordered, non-overlapping ranges replaced with whitespace, excluding line endings.
+    pub excluded: Vec<Range<usize>>,
+    pub branches: Vec<Branch>,
+}
+
+#[derive(Debug)]
+pub struct Branch {
+    /// The original #if, #elif or #else line, excluding its line ending.
+    pub directive: Range<usize>,
+    /// Up to the start of the next alternative or closing directive.
+    pub body: Range<usize>,
+    pub active: bool,
+}
+
+struct Group {
+    parent_active: bool,
+    taken: bool,
+    has_else: bool,
+    branch: usize,
+}
+
+/// Select a configuration. An empty symbol set explicitly leaves all external symbols undefined.
+/// Local definitions take effect in source order. The input is never modified.
+pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, String> {
+    let mut defined = symbols
+        .iter()
+        .map(|name| symbol(name))
+        .collect::<Result<HashSet<_>, _>>()?;
+    let mut projection = Projection {
+        source,
+        code: String::with_capacity(source.len()),
+        excluded: Vec::new(),
+        branches: Vec::new(),
+    };
+    let mut lexical = LexicalState::default();
+    let mut groups = Vec::new();
+    let mut active = true;
+    let mut offset = 0;
+    while offset < source.len() {
+        let (line, end) = line_at(source, offset);
+        let directive = (!active || lexical.in_code())
+            .then(|| conditional(line))
+            .flatten();
+        if let Some(command) = directive {
+            active = projection
+                .process(&mut groups, &mut defined, active, offset..end, command)
+                .map_err(|error| format!("{error} at byte {offset}"))?;
+        } else if active && !(lexical.in_code() && line.trim_start().starts_with('#')) {
+            lexical.consume(line);
+        }
+        let body_end = offset + line.len();
+        if !active || matches!(directive, Some(("if" | "elif" | "else" | "endif", _))) {
+            if !line.is_empty() {
+                projection.excluded.push(offset..body_end);
+                projection.code.extend(std::iter::repeat_n(' ', line.len()));
+            }
+        } else {
+            projection.code.push_str(line);
+        }
+        projection.code.push_str(&source[body_end..end]);
+        offset = end;
+    }
+    if !groups.is_empty() {
+        return Err("Missing #endif".into());
+    }
+    Ok(projection)
+}
+
+impl Projection<'_> {
+    fn process(
+        &mut self,
+        groups: &mut Vec<Group>,
+        defined: &mut HashSet<String>,
+        active: bool,
+        range: Range<usize>,
+        (kind, argument): (&str, &str),
+    ) -> Result<bool, String> {
+        let index = self.branches.len();
+        let selected = match kind {
+            "define" | "undef" => {
+                if active {
+                    let name = symbol(argument)?;
+                    if kind == "define" {
+                        defined.insert(name);
+                    } else {
+                        defined.remove(&name);
+                    }
+                }
+                return Ok(active);
+            }
+            "if" => {
+                let selected = active && evaluate(argument, defined)?;
+                groups.push(Group {
+                    parent_active: active,
+                    taken: selected,
+                    has_else: false,
+                    branch: index,
+                });
+                selected
+            }
+            _ => {
+                let group = groups
+                    .last_mut()
+                    .ok_or_else(|| format!("Unexpected #{kind}"))?;
+                self.branches[group.branch].body.end = range.start;
+                if kind == "endif" {
+                    return Ok(groups.pop().unwrap().parent_active);
+                }
+                if group.has_else {
+                    return Err(format!("Unexpected #{kind} after #else"));
+                }
+                group.has_else = kind == "else";
+                let selected = group.parent_active
+                    && !group.taken
+                    && (group.has_else || evaluate(argument, defined)?);
+                group.taken |= selected;
+                group.branch = index;
+                selected
+            }
+        };
+        self.branches.push(Branch {
+            directive: range.start..range.start + line_at(self.source, range.start).0.len(),
+            body: range.end..range.end,
+            active: selected,
+        });
+        Ok(selected)
+    }
+}
+
+fn line_at(source: &str, start: usize) -> (&str, usize) {
+    let text = &source[start..];
+    let Some((i, newline)) = text
+        .char_indices()
+        .find(|(_, c)| matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
+    else {
+        return (text, source.len());
+    };
+    let width = if text[i..].starts_with("\r\n") {
+        2
+    } else {
+        newline.len_utf8()
+    };
+    (&text[..i], start + i + width)
+}
+
+fn conditional(line: &str) -> Option<(&str, &str)> {
+    let tail = line
+        .trim_start_matches('\u{feff}')
+        .trim_start()
+        .strip_prefix('#')?
+        .trim_start();
+    let len = tail.bytes().take_while(u8::is_ascii_lowercase).count();
+    let (kind, rest) = tail.split_at(len);
+    if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef")
+        .then(|| (kind, rest.split_once("//").map_or(rest, |v| v.0).trim()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::project;
+    use tree_sitter::Parser;
+
+    #[test]
+    fn selected_statements_retain_original_positions() {
+        let source = concat!(
+            "#define LOCAL\r\n#undef OLD\r\n#if OLD\r\n🦀\r\n",
+            "#elif LOCAL && (!TRACE || DEBUG != true)\r\n",
+            "int result = 1;\r\n#else\r\n#if TRACE\r\nint result = 2;\r\n#endif\r\n#endif\r\n",
+            "System.Console.Write(result);\r\n",
+        );
+        let mut parser = Parser::new();
+        parser.set_language(&crate::LANGUAGE.into()).unwrap();
+        for (symbols, expected) in [(&["OLD"][..], "1"), (&["TRACE", "DEBUG"][..], "2")] {
+            let view = project(source, symbols).unwrap();
+            let tree = parser.parse(&view.code).unwrap();
+            let root = tree.root_node();
+            assert!(!root.has_error(), "{}", root.to_sexp());
+            let start = source.find(expected).unwrap();
+            let value = root
+                .named_descendant_for_byte_range(start, start + 1)
+                .unwrap();
+            assert_eq!(value.kind(), "integer_literal");
+            assert_eq!(&source[value.byte_range()], expected);
+            let branch = view
+                .branches
+                .iter()
+                .find(|b| b.active && b.body.contains(&start))
+                .unwrap();
+            assert!(source[branch.directive.clone()].starts_with("#"));
+            assert_eq!(view.code.len(), source.len());
+        }
+    }
+
+    #[test]
+    fn opaque_active_text_and_disabled_source_have_different_lexical_rules() {
+        let source = r####"var s = $"""
+            #if DEBUG
+            {42}
+            #endif
+            """;
+/*
+#else
+*/
+#if OFF
+@"unfinished
+#else
+var active = true;
+#endif"####;
+        let view = project(source, &[]).unwrap();
+        assert_eq!(view.branches.len(), 2);
+        assert!(view.code.contains("#if DEBUG"));
+        assert!(view.code.contains("var active"));
+        assert!(!view.code.contains("unfinished"));
+        assert!(project("#if DEBUG\n", &[]).is_err());
+    }
+}

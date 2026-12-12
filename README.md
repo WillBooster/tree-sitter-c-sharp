@@ -128,6 +128,24 @@ To refresh the profile, run `script/train-native-pgo <runtime-checkout> <languag
 WillBooster/tree-sitter checkout containing the native PGO trainer. Use language symbol suffixes `c_sharp`.
 Train on representative input and evaluate performance on separate files.
 
+### Selecting a C# build configuration in Rust
+
+Parse the original file with `LANGUAGE` for the written tree. To analyze one build, pass its
+defined symbols to `configuration::project` and parse `view.code` with the same language.
+
+```rust
+let view = tree_sitter_c_sharp::configuration::project(source, &["DEBUG"])?;
+let tree = parser.parse(&view.code).unwrap();
+```
+
+An empty slice selects a build with no external symbols defined. The projection evaluates
+`!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and `#undef` directives in source order.
+It replaces conditional directives and disabled text with spaces, preserving line endings and UTF-8
+byte offsets. Read the original text from `view.source`, masked byte ranges from `view.excluded`,
+and each arm's directive range, body range and selection from `view.branches`.
+A selected tree describes that build alone. Recheck other configurations before applying edits
+to shared text.
+
 ## Development
 
 ```sh
