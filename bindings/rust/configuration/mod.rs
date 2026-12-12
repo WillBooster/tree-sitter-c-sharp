@@ -274,14 +274,14 @@ var active = true;
 
     #[test]
     fn parser_sees_only_selected_code_after_unicode_directives() {
-        let source = "# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
+        let source = "#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
         let view = project(source, &["DEBUG"]).unwrap();
         let mut parser = Parser::new();
         parser.set_language(&crate::LANGUAGE.into()).unwrap();
         assert!(!parser.parse(&view.code).unwrap().root_node().has_error());
         assert_eq!(view.code.trim(), "class A {}");
         assert_eq!(
-            &source[view.definitions[0].clone()],
+            &source[view.definitions.last().unwrap().clone()],
             "#\u{2003}define\u{2003}LO\u{feff}CAL"
         );
     }

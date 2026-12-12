@@ -1,11 +1,10 @@
 use unicode_general_category::{GeneralCategory::*, get_general_category};
 
 pub(super) fn symbol(text: &str) -> Result<String, String> {
-    let name = decode(text)?;
-    if matches!(name.as_str(), "true" | "false") {
+    if matches!(text, "true" | "false") {
         return Err("Expected a conditional symbol".into());
     }
-    Ok(name)
+    decode(text)
 }
 
 fn decode(text: &str) -> Result<String, String> {
