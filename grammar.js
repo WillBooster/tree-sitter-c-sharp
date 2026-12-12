@@ -820,7 +820,7 @@ module.exports = grammar({
 
     _array_base_type: ($) => $._unmodified_type,
 
-    array_rank_specifier: ($) => seq('[', commaSep(optional($.expression)), ']'),
+    array_rank_specifier: ($) => seq('[', commaSep(optional(prec.dynamic(-3, $.expression))), ']'),
 
     nullable_type: ($) => seq(field('type', $._nullable_base_type), nullableQuestion()),
 
