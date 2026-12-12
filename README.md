@@ -50,10 +50,10 @@ field names, and the trees that error recovery produces may change; such changes
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/33.4.0), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/34.1.0), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
 The parser uses WillBooster ABI `0x57420015`, which upstream Tree-sitter runtimes and pre-`33.4.0` WillBooster runtimes reject.
-Require `@willbooster/web-tree-sitter` 33.4.0 through 33.x. The package tests use 33.4.0.
+Require `@willbooster/web-tree-sitter` 34.1.0 through 34.x. The package tests use 34.1.0.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
@@ -101,13 +101,13 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/33.4.0), the full-parse runtime this package is tested and
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/34.1.0), the full-parse runtime this package is tested and
 fuzzed with.
 ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes.
-Require `willbooster-tree-sitter` 33.4.0 through 33.x:
+Require `willbooster-tree-sitter` 34.1.0 through 34.x:
 
 ```sh
-cargo add willbooster-tree-sitter@33.4.0 --rename tree-sitter
+cargo add willbooster-tree-sitter@34.1.0 --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
@@ -128,24 +128,67 @@ To refresh the profile, run `script/train-native-pgo <runtime-checkout> <languag
 WillBooster/tree-sitter checkout containing the native PGO trainer. Use language symbol suffixes `c_sharp`.
 Train on representative input and evaluate performance on separate files.
 
-### Selecting a C# build configuration in Rust
+### Selecting a C# build configuration
 
-Parse the original file with `LANGUAGE` for the written tree. To analyze one build, pass its
-defined symbols to `configuration::project` and parse `view.code` with the same language.
+Use the same language for the written file and each selected build. In Rust, pass the view
+directly to the parser. The original source stays available even when the tree skips an arm.
 
 ```rust
-let view = tree_sitter_c_sharp::configuration::project(source, &["DEBUG"])?;
-let tree = parser.parse(&view.code).unwrap();
+use tree_sitter_c_sharp::configuration::select;
+
+let written = select(source, None)?;
+let empty = select(source, Some(&[]))?;
+let debug = select(source, Some(&["DEBUG"]))?;
+let tree = parser.parse(&debug.view).unwrap();
+let lines = debug.view.line_index();
+let node = tree.root_node();
+let original = &debug.view.source()[node.byte_range()];
+let start = lines.point(node.start_byte()).unwrap();
 ```
 
-An empty slice selects a build with no external symbols defined. The projection evaluates
-`!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and `#undef` directives in source order.
-It replaces conditional directives, symbol definitions and disabled text with spaces, preserving line endings and UTF-8
-byte offsets. Read the original text from `view.source`, masked byte ranges from `view.excluded`,
-active definition ranges from `view.definitions`, names consulted from `view.tested_symbols`,
-and each arm's directive range, body range and selection from `view.branches`.
-A selected tree describes that build alone. Recheck other configurations before applying edits
-to shared text.
+With no configuration, `written.view.code()` returns the entire source, `excluded()` is
+`None` and every branch has `active: None`. A selection with zero external symbols still
+evaluates directives. `configuration::project(source, symbols)` is shorthand for
+`select(source, Some(symbols))`. Use `projection.view.source()`, `.code()` and `.excluded()`
+to access the source, parser input and masked ranges.
+
+The npm package includes an optional WebAssembly module built from the same Rust selector.
+In a browser, serve its Wasm next to the JavaScript module or supply its URL to the initializer.
+In Node.js, initialize it with the bytes.
+
+```js
+import { readFile } from 'node:fs/promises';
+
+import { initSync, project } from '@willbooster/tree-sitter-c-sharp/configuration/index.js';
+
+const url = import.meta.resolve('@willbooster/tree-sitter-c-sharp/configuration/index_bg.wasm');
+initSync({ module: await readFile(new URL(url)) });
+const written = project(source);
+const empty = project(source, []);
+const debug = project(source, ['DEBUG']);
+const tree = parser.parse(debug.code);
+const startByte = debug.byteOffsets[tree.rootNode.startIndex];
+```
+
+In JavaScript, an unspecified selection has `undefined` for `excluded` and each branch's
+`active`. Web Tree-sitter uses UTF-16 indices. Use `byteOffsets` for both endpoints before
+slicing UTF-8 bytes. All ranges are half-open offsets in the original UTF-8 text.
+`lineStarts` and Rust's `line_index()` count CRLF as one break and recognize CR, LF, NEL, LS
+and PS. Parser rows count only LF.
+
+Each entry in `branches` identifies the first branch of its group by index, its directive
+line (excluding the terminator), condition (absent for `#else`), body and selection.
+The body stops at the next alternative or closing directive. Nested bodies overlap their
+parents. The written view recognizes comments and strings in each arm. When a delimiter
+never closes, the written view recovers directive lines in the unfinished text. Read the original text from `source` to round-trip all arms.
+
+The selector evaluates `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and
+`#undef` directives in source order. It masks these directives and inactive text with spaces,
+preserving line breaks. Restore the original ranges in `definitions` when compiling the selected
+program. `tested_symbols` (`testedSymbols` on the Web) collects names from written conditions
+or the names consulted for a selected build, including locally defined names. Evaluate each
+candidate build with its own symbols and retain those symbols with its results. Keep masked
+ranges intact when formatting and validate edits in every affected build before writing them back.
 
 ## Development
 

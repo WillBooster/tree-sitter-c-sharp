@@ -95,6 +95,11 @@ function repeatedGenericConditionalSource(count: number): string {
   return 'var r = ' + 'x ? a?[0] : G<B,C> ? a : d ? [b] : '.repeat(count) + 'c;';
 }
 
+test.each(['a ? [b].C ?? ', 'a ? [0] ? [1] : '])('bounds repeated spaced indices in %s', (link) => {
+  const source = (n: number): string => `var r = ${link.repeat(n)}fallback;`;
+  expectBoundedGrowth(source(100), source(1000), false);
+});
+
 test.each(['a ? b : ', 'a is T z ? b : ', 'a is T[] z ? [1] : ', 'a is T?[] z ? [1] : ', 'a is (T,U)[] z ? [1] : '])(
   'bounds conditional chain proofs in case guards: %s',
   { timeout: 60_000 },

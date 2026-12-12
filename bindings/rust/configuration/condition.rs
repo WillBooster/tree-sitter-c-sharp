@@ -53,10 +53,12 @@ fn unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<char, String> {
 
 const INVALID: &str = "Invalid C# conditional expression";
 
+type Value = Option<bool>;
+
 pub(super) fn evaluate(
     mut input: &str,
-    mut defined: impl FnMut(String) -> bool,
-) -> Result<bool, String> {
+    mut defined: impl FnMut(String) -> Value,
+) -> Result<Value, String> {
     let mut values = Vec::new();
     let mut ops = Vec::new();
     let mut operand = true;
@@ -90,22 +92,26 @@ pub(super) fn evaluate(
 
 fn read_operand<'a>(
     input: &'a str,
-    defined: impl FnOnce(String) -> bool,
-) -> Result<(bool, &'a str), String> {
+    defined: impl FnOnce(String) -> Value,
+) -> Result<(Value, &'a str), String> {
     let n = input
         .find(|c: char| super::separator(c) || "()!=&|".contains(c))
         .unwrap_or(input.len());
     let (name, tail) = input.split_at(n);
     let name = decode(name)?;
     let value = match name.as_str() {
-        "true" => true,
-        "false" => false,
+        "true" => Some(true),
+        "false" => Some(false),
         _ => defined(name),
     };
     Ok((value, tail))
 }
 
-fn operator<'a>(values: &mut Vec<bool>, ops: &mut Vec<&'a str>, op: &'a str) -> Result<(), String> {
+fn operator<'a>(
+    values: &mut Vec<Value>,
+    ops: &mut Vec<&'a str>,
+    op: &'a str,
+) -> Result<(), String> {
     match op {
         ")" => loop {
             let top = ops.pop().ok_or(INVALID)?;
@@ -139,15 +145,20 @@ fn precedence(op: &str) -> u8 {
     }
 }
 
-fn apply(values: &mut Vec<bool>, op: &str) -> Result<(), String> {
+fn apply(values: &mut Vec<Value>, op: &str) -> Result<(), String> {
     let right = values.pop().ok_or(INVALID)?;
-    let result = match op {
-        "!" => !right,
-        "==" => values.pop().ok_or(INVALID)? == right,
-        "!=" => values.pop().ok_or(INVALID)? != right,
-        "&&" => values.pop().ok_or(INVALID)? && right,
-        "||" => values.pop().ok_or(INVALID)? || right,
-        _ => return Err(INVALID.into()),
+    let result = if op == "!" {
+        right.map(|v| !v)
+    } else {
+        let left = values.pop().ok_or(INVALID)?;
+        match op {
+            "==" => left.zip(right).map(|(a, b)| a == b),
+            "!=" => left.zip(right).map(|(a, b)| a != b),
+            "&&" if [left, right].contains(&Some(false)) => Some(false),
+            "||" if [left, right].contains(&Some(true)) => Some(true),
+            "&&" | "||" => left.and(right),
+            _ => return Err(INVALID.into()),
+        }
     };
     values.push(result);
     Ok(())
