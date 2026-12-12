@@ -52,25 +52,11 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$.enum_header],
+    [$._declaration_prefix],
     [$._declaration_prefix, $.local_declaration_statement, $._local_function_declaration],
     [$._declaration_prefix, $._local_function_declaration],
-    [
-      $._declaration_prefix,
-      $.operator_declaration,
-      $.field_declaration,
-      $._method_signature,
-      $.indexer_declaration,
-      $.property_declaration,
-    ],
-    [
-      $._declaration_prefix,
-      $.operator_declaration,
-      $.field_declaration,
-      $._constructor_declaration_initializer,
-      $._method_signature,
-      $.indexer_declaration,
-      $.property_declaration,
-    ],
+    [$._declaration_prefix, $._constructor_declaration_initializer, $._method_signature],
+    [$._declaration_prefix, $._method_signature],
     [$._simple_designation, $.declaration_expression],
     [$.parameter, $._simple_designation],
     [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
@@ -514,8 +500,7 @@ module.exports = grammar({
 
     operator_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'operator',
@@ -565,8 +550,7 @@ module.exports = grammar({
 
     conversion_operator_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         choice('implicit', 'explicit'),
         repeat1(
           choice(
@@ -637,7 +621,7 @@ module.exports = grammar({
 
     extension_body: ($) => seq('{', repeat($.declaration), '}', optional(';')),
 
-    field_declaration: ($) => seq(repeat($.attribute_list), repeat($.modifier), $.variable_declaration, ';'),
+    field_declaration: ($) => seq(optional($._declaration_prefix), $.variable_declaration, ';'),
 
     constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
 
@@ -655,8 +639,7 @@ module.exports = grammar({
 
     destructor_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -679,8 +662,7 @@ module.exports = grammar({
 
     event_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -689,22 +671,20 @@ module.exports = grammar({
       ),
 
     event_field_declaration: ($) =>
-      prec.dynamic(1, seq(repeat($.attribute_list), repeat($.modifier), 'event', $.variable_declaration, ';')),
+      prec.dynamic(1, seq(optional($._declaration_prefix), 'event', $.variable_declaration, ';')),
 
     accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
 
     accessor_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
         $._function_body
       ),
 
     indexer_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
@@ -716,8 +696,7 @@ module.exports = grammar({
 
     property_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._declaration_prefix),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
