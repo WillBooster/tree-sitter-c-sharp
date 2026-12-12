@@ -110,6 +110,15 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
     }
 }
 
+static bool scan_block_extra(TSLexer *lexer) {
+    advance(lexer);
+    if (lexer->lookahead != '*') return false;
+    skip_block_comment(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMENT;
+    return true;
+}
+
 static bool skip_block_comment(TSLexer *lexer) {
     advance(lexer);
     const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
@@ -328,14 +337,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-        if (valid_symbols[COMMENT] && lexer->lookahead == '/') {
-            advance(lexer);
-            if (lexer->lookahead != '*') return false;
-            skip_block_comment(lexer);
-            lexer->mark_end(lexer);
-            lexer->result_symbol = COMMENT;
-            return true;
-        }
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
@@ -365,6 +367,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
     if (valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE]) {
         while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
+        if (!valid_symbols[FILE_DIRECTIVE_NEWLINE] && valid_symbols[COMMENT] && lexer->lookahead == '/') {
+            return scan_block_extra(lexer);
+        }
         if (is_line_terminator(lexer->lookahead)) {
             bool cr = lexer->lookahead == '\r';
             advance(lexer);
