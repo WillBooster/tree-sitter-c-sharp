@@ -325,17 +325,16 @@ module.exports = grammar({
         $.union_declaration
       ),
 
-    class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
-
-    _class_declaration_initializer: ($) =>
+    _type_header: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        'class',
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
         repeat($.type_parameter_constraints_clause)
       ),
+
+    class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
+
+    _class_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'class', $._type_header),
 
     struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
@@ -345,18 +344,13 @@ module.exports = grammar({
         repeat($.modifier),
         optional(seq('ref', optional(alias('partial', $.modifier)))),
         'struct',
-        field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
-        repeat($.type_parameter_constraints_clause)
+        $._type_header
       ),
 
     enum_declaration: ($) =>
-      prec.right(
-        seq(
-          $._enum_declaration_initializer,
-          optional(seq(repeat(':'), field('body', $.enum_member_declaration_list))),
-          optional(';')
-        )
+      seq(
+        $._enum_declaration_initializer,
+        choice(seq(optional(':'), field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
       ),
 
     _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
@@ -573,7 +567,8 @@ module.exports = grammar({
         $._function_body
       ),
 
-    declaration_list: ($) => seq('{', repeat($.declaration), '}'),
+    declaration_list: ($) =>
+      seq('{', repeat(seq(optional(alias($._enum_declaration_initializer, $.enum_declaration)), $.declaration)), '}'),
 
     declaration: ($) =>
       choice(
