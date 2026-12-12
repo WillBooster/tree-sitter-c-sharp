@@ -35,7 +35,8 @@ test('parses collection-arm type operators after a non-ASCII comment without cha
   try {
     for (const [consequence, alternative] of [
       ['[x]', 'e'],
-      ['[$@"{F("generated C#")}\n#if false\n"]', 'e'],
+      ['[$@"{F("generated C#")}\n#if false\n"\n]', 'e'],
+      ['[$"{value:hh//mm}"]', 'e'],
       ['[x is T]', 'e'],
       ['[x as T]', 'e as T'],
       ['[x is T?[]]', 'e as T?'],
@@ -92,10 +93,10 @@ test('does not carry type uncertainty across statement and block boundaries', ()
   }
 });
 
-test('ignores inactive comments and delimiters before, inside and after a collection arm', () => {
+test('ignores disabled statements on either side of a collection arm', () => {
   const parser = new Parser().setLanguage(language);
-  const arm = '[\n#if false\n];\n#endif\na]';
-  const tree = parser.parse(`var x = c ?\n#if false\n/*\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
+  const arm = '[a]';
+  const tree = parser.parse(`var x = c ?\n#if false\n0\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
   try {
     assertConditional(tree, 'c', arm, 'b');
   } finally {

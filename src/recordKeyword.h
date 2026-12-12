@@ -4,6 +4,7 @@
 static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_member_record_modifier(TSLexer *lexer);
+static bool parenthesized_arrow_follows(TSLexer *lexer);
 
 static QuestionScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     QuestionScanResult record = scan_record_keyword(lexer, valid_symbols);
@@ -41,11 +42,10 @@ static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid
     if (is_id_start(lexer->lookahead)) {
         advance_identifier(lexer);
         if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
-        bool parameters = lexer->lookahead == '(';
-        if (parameters && (!skip_parentheses(lexer, 1024) || !skip_await_trivia(lexer))) return QUESTION_MATCHED;
+        if (lexer->lookahead == '(') return parenthesized_arrow_follows(lexer) ? QUESTION_MISMATCHED : QUESTION_MATCHED;
         if (lexer->lookahead != '=') return QUESTION_MATCHED;
         advance(lexer);
-        return (lexer->lookahead == '>') == parameters ? QUESTION_MISMATCHED : QUESTION_MATCHED;
+        return lexer->lookahead == '>' ? QUESTION_MATCHED : QUESTION_MISMATCHED;
     }
     if (!valid_symbols[CREATION_TYPE_START] && !constructor) return QUESTION_MATCHED;
     int32_t next = lexer->lookahead;
@@ -69,6 +69,21 @@ static QuestionScanResult scan_member_record_modifier(TSLexer *lexer) {
         !skip_await_trivia(lexer) || lexer->lookahead == '(') return QUESTION_MISMATCHED;
     lexer->result_symbol = MEMBER_RECORD_MODIFIER;
     return QUESTION_MATCHED;
+}
+
+// Whether `=>` follows the bounded, balanced parenthesized group that the lexer is at.
+static bool parenthesized_arrow_follows(TSLexer *lexer) {
+    unsigned depth = 0;
+    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+        int32_t c = advance_skipping_literal(lexer);
+        if (c == '(') depth++;
+        if (c == ')' && --depth == 0) {
+            if (!skip_await_trivia(lexer) || lexer->lookahead != '=') return false;
+            advance(lexer);
+            return lexer->lookahead == '>';
+        }
+    }
+    return false;
 }
 
 #endif

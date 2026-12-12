@@ -40,9 +40,9 @@ scanner.c:advance_identifier
 
 scanner.c:advance_skipping_literal
 # Func Hash:
-8795890580763905101
+9852007934300980932
 # Num Counters:
-26
+16
 # Counter Values:
 15
 0
@@ -51,7 +51,6 @@ scanner.c:advance_skipping_literal
 0
 0
 0
-15
 0
 0
 0
@@ -61,15 +60,6 @@ scanner.c:advance_skipping_literal
 0
 15
 15
-15
-15
-15
-0
-0
-0
-0
-0
-0
 
 scanner.c:advance_to_line_end
 # Func Hash:
@@ -354,15 +344,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37308
-34132
-34132
-34132
-34132
-34132
-34132
-37308
-34132
+37293
+34117
+34117
+34117
+34117
+34117
+34117
+37293
+34117
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -408,21 +398,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16988
-16027
-16027
-16027
-16027
-16027
-16027
-16988
-16027
-16988
-16988
-16988
-16988
-16988
-16988
+16973
+16012
+16012
+16012
+16012
+16012
+16012
+16973
+16012
+16973
+16973
+16973
+16973
+16973
+16973
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -575,9 +565,9 @@ scanner.c:name_ends_type
 
 scanner.c:parameter_list_follows
 # Func Hash:
-1413885628204040887
+9993364288663085831
 # Num Counters:
-8
+13
 # Counter Values:
 1
 0
@@ -585,7 +575,30 @@ scanner.c:parameter_list_follows
 0
 0
 0
+15
+15
+15
 1
+1
+1
+1
+
+scanner.c:parenthesized_arrow_follows
+# Func Hash:
+7666558555870477587
+# Num Counters:
+11
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
 0
 
 scanner.c:read_bracket_follower
@@ -898,12 +911,16 @@ scanner.c:scan_preproc_arg
 
 scanner.c:scan_preproc_inactive
 # Func Hash:
-11178443864
+12524542603218942192
 # Num Counters:
-2
+6
 # Counter Values:
 76
-74
+32
+32
+42
+44
+42
 
 scanner.c:scan_question
 # Func Hash:
@@ -934,12 +951,10 @@ scanner.c:scan_question
 
 scanner.c:scan_record_follower
 # Func Hash:
-11378678421341411503
+144548447113621899
 # Num Counters:
-21
+19
 # Counter Values:
-0
-0
 0
 0
 0
@@ -1112,33 +1127,6 @@ scanner.c:skip_inactive_lines
 0
 0
 
-scanner.c:skip_inactive_section
-# Func Hash:
-12524542603218942192
-# Num Counters:
-6
-# Counter Values:
-76
-32
-32
-42
-44
-42
-
-scanner.c:skip_parentheses
-# Func Hash:
-12129195983497166948
-# Num Counters:
-7
-# Counter Values:
-1
-15
-0
-1
-1
-1
-1
-
 scanner.c:skip_pragma_space
 # Func Hash:
 145
@@ -1150,24 +1138,10 @@ scanner.c:skip_pragma_space
 
 scanner.c:skip_quoted_literal
 # Func Hash:
-15000739862518153658
+5098220501085009380
 # Num Counters:
-21
+7
 # Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
 0
 0
 0
@@ -1191,14 +1165,13 @@ scanner.c:skip_raw_string
 
 scanner.c:skip_trivia_and_directives
 # Func Hash:
-18262821071539374744
+678021025567832
 # Num Counters:
-4
+3
 # Counter Values:
-304
-304
-304
-0
+274
+274
+274
 
 scanner.c:skip_type_parameters
 # Func Hash:
@@ -1224,18 +1197,31 @@ scanner.c:skip_type_parameters
 0
 0
 
+scanner.c:skip_verbatim_string
+# Func Hash:
+9474253409669436143
+# Num Counters:
+6
+# Counter Values:
+0
+0
+0
+0
+0
+0
+
 scanner.c:skip_ws_and_comments
 # Func Hash:
 15080959849979396252
 # Num Counters:
 8
 # Counter Values:
-5169
-6132
+5154
+6117
 963
-5172
-5169
-5169
+5157
+5154
+5154
 0
 0
 
