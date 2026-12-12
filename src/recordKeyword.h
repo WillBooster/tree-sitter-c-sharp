@@ -64,11 +64,13 @@ static bool ends_enum_branch(TSLexer *lexer) {
         advance(lexer);
         char name[5];
         size_t length = read_directive_name(lexer, name, sizeof name);
-        if (buf_equals(name, length, "if")) depth++;
-        else if (buf_equals(name, length, "endif")) {
+        if (buf_equals(name, length, "if")) {
+            depth += !condition_is_false(lexer) || skip_inactive_lines(lexer, true);
+        } else if (buf_equals(name, length, "endif") || buf_equals(name, length, "else") || buf_equals(name, length, "elif")) {
             if (!depth) return true;
+            if (!buf_equals(name, length, "endif")) skip_inactive_lines(lexer, false);
             depth--;
-        } else if (!depth && (buf_equals(name, length, "else") || buf_equals(name, length, "elif"))) return true;
+        }
         skip_line_comment(lexer);
     }
     return false;
