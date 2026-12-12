@@ -40,33 +40,53 @@ fn unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<char, String> {
         Some('U') => 8,
         _ => return Err("Invalid symbol escape".into()),
     };
-    let mut value = 0;
-    for _ in 0..len {
-        value = value * 16
-            + chars
-                .next()
-                .and_then(|c| c.to_digit(16))
-                .ok_or("Invalid symbol escape")?;
-    }
+    let value = (0..len)
+        .try_fold(0, |n, _| {
+            let digit = chars.next()?.to_digit(16)?;
+            Some(n * 16 + digit)
+        })
+        .ok_or("Invalid symbol escape")?;
     char::from_u32(value).ok_or_else(|| "Invalid symbol character".into())
 }
 
 const INVALID: &str = "Invalid C# conditional expression";
 
-// Opposite signs denote complementary conditions. Zero represents an unresolved
-// expression and must not be treated as equal to another unresolved expression.
-pub(super) type Value = isize;
-pub(super) const ALL: Value = 1;
-pub(super) const NONE: Value = -ALL;
+// A word covers all assignments to six independent symbols per expression. Wider
+// unresolved expressions stay possible in written views. Explicit selections use only constants.
+pub(super) type Value = Option<(u64, [u32; 6])>;
+pub(super) const ALL: Value = Some((u64::MAX, [0; 6]));
+pub(super) const NONE: Value = Some((0, [0; 6]));
+
+pub(super) fn invert(a: Value) -> Value {
+    a.map(|(bits, ids)| (!bits, ids))
+}
 
 pub(super) fn intersect(a: Value, b: Value) -> Value {
-    match (a, b) {
-        (ALL, x) | (x, ALL) => x,
-        (NONE, _) | (_, NONE) => NONE,
-        _ if a == b => a,
-        _ if a == -b => NONE,
-        _ => 0,
+    let ((mut bits, mut ids), (other_bits, other_ids)) = match (a, b) {
+        (ALL, x) | (x, ALL) => return x,
+        (NONE, _) | (_, NONE) => return NONE,
+        _ => (a?, b?),
+    };
+    let mut columns = Vec::new();
+    for id in other_ids.into_iter().take_while(|id| *id != 0) {
+        let column = ids.iter().position(|&v| v == id || v == 0)?;
+        ids[column] = id;
+        columns.push(column);
     }
+    for row in 0..64 {
+        let other = columns
+            .iter()
+            .rev()
+            .fold(0, |n, i| (n << 1) | ((row >> i) & 1));
+        if other_bits & (1u64 << other) == 0 {
+            bits &= !(1u64 << row);
+        }
+    }
+    if bits == 0 { NONE } else { Some((bits, ids)) }
+}
+
+pub(super) fn union(a: Value, b: Value) -> Value {
+    invert(intersect(invert(a), invert(b)))
 }
 
 pub(super) fn evaluate(
@@ -132,10 +152,8 @@ fn operator<'a>(
         },
         "!" | "(" => (),
         "==" | "!=" | "&&" | "||" => {
-            while ops
-                .last()
-                .is_some_and(|top| precedence(top) >= precedence(op))
-            {
+            let level = precedence(op);
+            while ops.last().is_some_and(|top| precedence(top) >= level) {
                 apply(values, ops.pop().unwrap())?;
             }
         }
@@ -158,16 +176,19 @@ fn precedence(op: &str) -> u8 {
 fn apply(values: &mut Vec<Value>, op: &str) -> Result<(), String> {
     let right = values.pop().ok_or(INVALID)?;
     if op == "!" {
-        values.push(-right);
+        values.push(invert(right));
         return Ok(());
     }
     let left = values.pop().ok_or(INVALID)?;
     let result = match op {
         "&&" => intersect(left, right),
-        "||" => -intersect(-left, -right),
+        "||" => union(left, right),
         "==" | "!=" => {
-            let same = -intersect(-intersect(left, right), -intersect(-left, -right));
-            if op == "==" { same } else { -same }
+            let same = union(
+                intersect(left, right),
+                intersect(invert(left), invert(right)),
+            );
+            if op == "==" { same } else { invert(same) }
         }
         _ => return Err(INVALID.into()),
     };

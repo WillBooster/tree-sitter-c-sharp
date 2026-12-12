@@ -5,7 +5,7 @@ mod lexical;
 #[cfg(all(feature = "web", target_arch = "wasm32", target_os = "unknown"))]
 mod web;
 
-use condition::{ALL, NONE, Value, evaluate, intersect, symbol};
+use condition::{ALL, NONE, Value, evaluate, intersect, invert, symbol, union};
 use lexical::LexicalState;
 use std::{
     collections::{HashMap, HashSet},
@@ -73,17 +73,11 @@ pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projectio
         .collect::<Result<_, _>>()?;
     let (mut lexical, mut groups) = (LexicalState::default(), Vec::new());
     let mut excluded = Vec::new();
-    let mut active = ALL;
-    let mut offset = 0;
+    let (mut offset, mut active) = (0, ALL);
     while offset < source.len() {
         let (line, end) = line_at(source, offset);
-        let directive = read_line(
-            &mut lexical,
-            line,
-            active,
-            offset..end,
-            (written && !groups.is_empty()).then_some(&mut pending),
-        );
+        let recover = (written && !groups.is_empty()).then_some(&mut pending);
+        let directive = read_line(&mut lexical, line, active, offset..end, recover);
         if let Some(command) = directive {
             active = match projection.process(
                 &mut groups,
@@ -165,17 +159,12 @@ impl Projection<'_> {
                 self.tested_symbols.insert(name.clone());
                 resolve(defined, name, written)
             })
-            .or_else(|e| if written { Ok(0) } else { Err(e) })?
+            .or_else(|e| if written { Ok(None) } else { Err(e) })?
         };
         let selected = intersect(group.remaining, condition);
-        group.remaining = intersect(group.remaining, -condition);
-        self.record_branch(
-            group.first,
-            range,
-            kind,
-            argument,
-            (!written).then_some(selected == ALL),
-        );
+        group.remaining = intersect(group.remaining, invert(condition));
+        let chosen = (!written).then_some(selected == ALL);
+        self.record_branch(group.first, range, (kind, argument), chosen);
         Ok(selected)
     }
 
@@ -198,15 +187,13 @@ impl Projection<'_> {
         &mut self,
         group: usize,
         range: Range<usize>,
-        kind: &str,
-        argument: &str,
+        (kind, argument): (&str, &str),
         active: Option<bool>,
     ) {
         let source = self.view.source();
-        let condition = (kind != "else").then(|| {
-            let start = argument.as_ptr() as usize - source.as_ptr() as usize;
-            start..start + argument.trim_end_matches(space).len()
-        });
+        let start = argument.as_ptr() as usize - source.as_ptr() as usize;
+        let condition =
+            (kind != "else").then_some(start..start + argument.trim_end_matches(space).len());
         self.branches.push(Branch {
             group,
             directive: range.start..range.start + line_at(source, range.start).0.len(),
@@ -230,7 +217,7 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
 }
 
 fn resolve(defined: &mut HashMap<String, Value>, name: String, written: bool) -> Value {
-    let id = defined.len() as Value + 2;
+    let id = Some((u64::MAX / 3, [defined.len() as u32 + 1, 0, 0, 0, 0, 0]));
     *defined
         .entry(name)
         .or_insert(if written { id } else { NONE })
@@ -253,8 +240,8 @@ fn update(
     let name = symbol(token)?;
     let old = resolve(defined, name.clone(), written);
     let value = match kind {
-        "define" => -intersect(-old, -active),
-        _ => intersect(old, -active),
+        "define" => union(old, active),
+        _ => intersect(old, invert(active)),
     };
     defined.insert(name, value);
     Ok(())
@@ -301,14 +288,11 @@ fn directive(line: &str) -> Option<(&str, &str)> {
     if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
         return None;
     }
-    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef").then(|| {
-        (
-            kind,
-            rest.split_once("//")
-                .map_or(rest, |v| v.0)
-                .trim_start_matches(space),
-        )
-    })
+    let arg = rest
+        .split_once("//")
+        .map_or(rest, |v| v.0)
+        .trim_start_matches(space);
+    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef").then_some((kind, arg))
 }
 
 #[cfg(test)]
@@ -415,11 +399,13 @@ var active = true;
         for guard in [
             "#if DEBUG && false",
             "#if DEBUG && !DEBUG",
+            "#if DEBUG\n#define LOCAL\n#endif\n#if DEBUG && !LOCAL",
             "#define DEBUG\n#if !DEBUG",
         ] {
             let disabled = format!("{guard}\n/*\n#endif\n/* comment */\nclass Following {{}}");
             let written = select(&disabled, None).unwrap();
-            assert_eq!(&disabled[written.branches[0].body.clone()], "/*\n");
+            let body = written.branches.last().unwrap().body.clone();
+            assert_eq!(&disabled[body], "/*\n");
         }
         let open = "#if DEBUG\n/*";
         let written = select(open, None).unwrap();
