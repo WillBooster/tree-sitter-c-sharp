@@ -302,6 +302,7 @@ static inline bool starts_identifier(int32_t c) {
 }
 
 #include "awaitIdentifier.h"
+#include "preprocInactive.h"
 #include "recordKeyword.h"
 
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
@@ -748,7 +749,6 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
 }
 
-#include "preprocInactive.h"
 
 typedef char QuestionKeyword[sizeof("stackalloc")];
 

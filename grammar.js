@@ -202,7 +202,7 @@ module.exports = grammar({
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
     sym('_await_identifier'),
-    // Validity alone prevents record lookahead from crossing an enum header's directive boundary.
+    // Validity alone prevents record lookahead from crossing an enum header's branch boundary.
     sym('_enum_header_identifier'),
     sym('_record_keyword'),
     sym('_record_constructor'),
