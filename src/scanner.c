@@ -296,6 +296,10 @@ typedef enum {
 static void advance_identifier(TSLexer *lexer);
 static int32_t advance_skipping_literal(TSLexer *lexer);
 
+static inline bool starts_identifier(int32_t c) {
+    return is_id_start(c) || c == '@' || c == '\\';
+}
+
 #include "awaitIdentifier.h"
 #include "recordKeyword.h"
 
@@ -1134,7 +1138,7 @@ typedef enum {
 static LessThanReading type_arguments_end(TSLexer *lexer) {
     if (skip_trivia_and_directives(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
-    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
+    if (starts_identifier(c)) return TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
         advance(lexer);
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
@@ -1161,7 +1165,7 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
     for (unsigned budget = 128; budget > 0; budget--) {
         if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return COMPARISON;
         int32_t c = lexer->lookahead;
-        bool identifier = is_id_start(c) || c == '@' || c == '\\';
+        bool identifier = starts_identifier(c);
         if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
         after_identifier = identifier || c == '?' || c == ']' || c == '>';
         advance(lexer);

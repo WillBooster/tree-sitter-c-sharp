@@ -38,7 +38,8 @@ static QuestionScanResult scan_record_follower(TSLexer *lexer, const bool *valid
     if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
     // After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type
     // named `record`.
-    if (is_id_start(lexer->lookahead)) {
+    if (starts_identifier(lexer->lookahead)) {
+        advance(lexer);
         advance_identifier(lexer);
         if (!skip_await_trivia(lexer)) return QUESTION_MATCHED;
         if (lexer->lookahead == '(') return parenthesized_arrow_follows(lexer) ? QUESTION_MISMATCHED : QUESTION_MATCHED;
