@@ -1677,7 +1677,7 @@ module.exports = grammar({
 
     interpolation_format_clause: () =>
       seq(
-        ':',
+        alias(token(prec(1, ':')), ':'),
         optional(sym('_file_directive_literal_context')),
         token.immediate(prec(1, /[^}"\n\r\u0085\u2028\u2029]+/))
       ),
@@ -1692,7 +1692,11 @@ module.exports = grammar({
       ),
 
     _multiline_interpolation_format_clause: () =>
-      seq(':', optional(sym('_file_directive_literal_context')), token.immediate(prec(1, /[^}"]+/))),
+      seq(
+        alias(token(prec(1, ':')), ':'),
+        optional(sym('_file_directive_literal_context')),
+        token.immediate(prec(1, /[^}"]+/))
+      ),
 
     member_access_expression: ($) =>
       prec(

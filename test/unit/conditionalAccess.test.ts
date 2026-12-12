@@ -626,6 +626,7 @@ d
     'flag ?\n#if (false)\n/*\n#elif A && !A\n/*\n#else\n[1]\n#endif\n: [2] /* trailing */',
     `flag ? [${'('.repeat(128)}other ?? x${')'.repeat(128)}] : []`,
     `flag ? [${'$"{'.repeat(65)}x${'}"'.repeat(65)}] : []`,
+    'flag ? [$"{x::]}", $"{(global::N.F())::]}"] : []',
     'flag ? [$"{1::]}"] : []',
     'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? [A] int? (x) => x : null',
