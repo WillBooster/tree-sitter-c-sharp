@@ -5,7 +5,10 @@ mod lexical;
 
 use condition::{evaluate, symbol};
 use lexical::LexicalState;
-use std::{collections::HashSet, ops::Range};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 
 #[derive(Debug)]
 pub struct Projection<'a> {
@@ -18,6 +21,8 @@ pub struct Projection<'a> {
     pub branches: Vec<Branch>,
     /// Symbols read while selecting this view, including names defined in the file.
     pub tested_symbols: HashSet<String>,
+    /// Names read before an active local definition or undefinition overrides them.
+    pub external_symbols: HashSet<String>,
 }
 
 #[derive(Debug)]
@@ -27,6 +32,11 @@ pub struct Branch {
     /// Up to the start of the next alternative or closing directive.
     pub body: Range<usize>,
     pub active: bool,
+}
+
+struct Symbols {
+    external: HashSet<String>,
+    local: HashMap<String, bool>,
 }
 
 struct Group {
@@ -40,10 +50,14 @@ struct Group {
 /// Local definitions take effect in source order. The input is never modified.
 // code-gauge-allow functionCognitiveComplexity -- A single source pass keeps active definitions, lexical context and masked offsets in sync.
 pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, String> {
-    let mut defined = symbols
+    let external = symbols
         .iter()
         .map(|name| symbol(name))
         .collect::<Result<HashSet<_>, _>>()?;
+    let mut defined = Symbols {
+        external,
+        local: HashMap::new(),
+    };
     let mut projection = Projection {
         source,
         code: String::with_capacity(source.len()),
@@ -51,6 +65,7 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
         definitions: Vec::new(),
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
+        external_symbols: HashSet::new(),
     };
     let mut lexical = LexicalState::default();
     let mut groups = Vec::new();
@@ -92,7 +107,7 @@ impl Projection<'_> {
     fn process(
         &mut self,
         groups: &mut Vec<Group>,
-        defined: &mut HashSet<String>,
+        defined: &mut Symbols,
         active: bool,
         range: Range<usize>,
         (kind, argument): (&str, &str),
@@ -101,12 +116,9 @@ impl Projection<'_> {
         let selected = match kind {
             "define" | "undef" => {
                 if active {
-                    let name = definition_name(argument)?;
-                    if kind == "define" {
-                        defined.insert(name);
-                    } else {
-                        defined.remove(&name);
-                    }
+                    defined
+                        .local
+                        .insert(definition_name(argument)?, kind == "define");
                 }
                 return Ok(active);
             }
@@ -147,9 +159,12 @@ impl Projection<'_> {
         });
         Ok(selected)
     }
-    fn condition(&mut self, argument: &str, defined: &HashSet<String>) -> Result<bool, String> {
+    fn condition(&mut self, argument: &str, defined: &Symbols) -> Result<bool, String> {
         evaluate(argument, |name| {
-            let value = defined.contains(&name);
+            let value = defined.local.get(&name).copied().unwrap_or_else(|| {
+                self.external_symbols.insert(name.clone());
+                defined.external.contains(&name)
+            });
             self.tested_symbols.insert(name);
             value
         })
@@ -242,6 +257,16 @@ mod tests {
             assert!(source[branch.directive.clone()].starts_with("#"));
             assert_eq!(view.code.len(), source.len());
         }
+    }
+
+    #[test]
+    fn external_reads_follow_the_selected_path() {
+        let source = "#if A\n#define B\n#undef A\n#endif\n#if A || B\nint x;\n#endif\n";
+        let selected = project(source, &["A"]).unwrap();
+        assert!(selected.tested_symbols.contains("B"));
+        assert_eq!(selected.external_symbols, ["A".into()].into());
+        let other = project(source, &[]).unwrap();
+        assert_eq!(other.external_symbols, ["A".into(), "B".into()].into());
     }
 
     #[test]

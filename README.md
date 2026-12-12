@@ -50,10 +50,10 @@ field names, and the trees that error recovery produces may change; such changes
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/33.4.0), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/34.1.0), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
-The parser uses WillBooster ABI `0x57420015`, which upstream Tree-sitter runtimes and pre-`33.4.0` WillBooster runtimes reject.
-Require `@willbooster/web-tree-sitter` 33.4.0 through 33.x. The package tests use 33.4.0.
+The parser uses WillBooster ABI `0x57420015`, which upstream Tree-sitter runtimes and pre-`34.1.0` WillBooster runtimes reject.
+Require `@willbooster/web-tree-sitter` 34.1.0 through 33.x. The package tests use 34.1.0.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
@@ -101,13 +101,13 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/33.4.0), the full-parse runtime this package is tested and
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/34.1.0), the full-parse runtime this package is tested and
 fuzzed with.
-ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes.
-Require `willbooster-tree-sitter` 33.4.0 through 33.x:
+ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`34.1.0` WillBooster runtimes.
+Require `willbooster-tree-sitter` 34.1.0 through 33.x:
 
 ```sh
-cargo add willbooster-tree-sitter@33.4.0 --rename tree-sitter
+cargo add willbooster-tree-sitter@34.1.0 --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
@@ -143,6 +143,7 @@ An empty slice selects a build with no external symbols defined. The projection 
 It replaces conditional directives, symbol definitions and disabled text with spaces, preserving line endings and UTF-8
 byte offsets. Read the original text from `view.source`, masked byte ranges from `view.excluded`,
 active definition ranges from `view.definitions`, names consulted from `view.tested_symbols`,
+names read from the build configuration from `view.external_symbols`,
 and each arm's directive range, body range and selection from `view.branches`.
 A selected tree describes that build alone. Recheck other configurations before applying edits
 to shared text.
