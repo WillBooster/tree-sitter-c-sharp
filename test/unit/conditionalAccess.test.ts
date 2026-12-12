@@ -622,6 +622,7 @@ d
 #endif
 :e]`,
     'flag ? items ? [i] : fallback',
+    'flag ? items ? [0\n#if false\n];\n#endif\n]\n#if false\n#else\n:\n#endif\nfallback',
     'list?[0] != null ? (int?)list[0] : null',
     '(x?[1] ? 1 : typeof(T?))',
     'M(a?[0] ? default(int?) : null)',

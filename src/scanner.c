@@ -330,12 +330,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_pragma_text(lexer);
     }
 
-    // Each colon in a switch guard could otherwise close all preceding ternaries as a case label.
-    if (valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI]) {
-        lexer->mark_end(lexer);
-        lexer->result_symbol = INDEX_END;
-        return skip_trivia_and_directives(lexer) || lexer->lookahead != ':';
-    }
+    bool index_end = valid_symbols[INDEX_END] && !valid_symbols[OPT_SEMI];
+    TSLexerCheckpoint bracket;
+    if (index_end) lexer->get_checkpoint(lexer, &bracket);
 
     // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
     // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
@@ -354,7 +351,19 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
+        if (valid_symbols[COMMENT] && lexer->lookahead == '/') {
+            if (scan_block_extra(lexer)) return true;
+            if (!index_end || lexer->lookahead == '/') return false;
+        }
+    }
+
+    // Extras must shift first. Each colon in a switch guard could otherwise close all preceding ternaries.
+    if (index_end) {
+        if (lexer->lookahead == ':') return false;
+        lexer->mark_start(lexer, &bracket);
+        lexer->mark_end_at(lexer, &bracket);
+        lexer->result_symbol = INDEX_END;
+        return true;
     }
 
     QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);

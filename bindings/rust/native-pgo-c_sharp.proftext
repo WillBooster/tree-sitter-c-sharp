@@ -1286,9 +1286,9 @@ tree_sitter_c_sharp_external_scanner_destroy
 
 tree_sitter_c_sharp_external_scanner_scan
 # Func Hash:
-9655590300638782024
+11609334261767673963
 # Num Counters:
-238
+242
 # Counter Values:
 18078
 6
@@ -1300,8 +1300,6 @@ tree_sitter_c_sharp_external_scanner_scan
 6
 6
 6
-0
-0
 0
 0
 0
@@ -1334,6 +1332,12 @@ tree_sitter_c_sharp_external_scanner_scan
 396
 17907
 396
+8
+388
+0
+0
+0
+0
 165
 8088
 8088
