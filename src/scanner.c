@@ -1004,7 +1004,8 @@ static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
         } else return false;
         return true;
     }
-    if (*c != '?' || lexer->result_symbol == TERNARY_QUESTION || (index && arm->attribute_prefix)) return false;
+    if (*c != '?' || (index && arm->attribute_prefix)) return false;
+    if (lexer->result_symbol == TERNARY_QUESTION && (!arm->nested_bracket || !arm->pending || arm->pattern)) return false;
     bool adjacent = lexer->lookahead == '[';
 
     bool access = consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer);

@@ -457,7 +457,7 @@ test.each(['item is Box[]', '(item as Box[])'])(
   }
 );
 
-test.each(['a ? [2] + b ?? c : other', 'a ? [2] ?? b', 'a as V? ?? b'])(
+test.each(['a ? [2] + b ?? c : other', 'a ? [2] + b ?? c : other ?? last', 'a ? [2] ?? b', 'a as V? ?? b'])(
   'bounds recovery at enclosing separators after a collection plus %s',
   { timeout: 60_000 },
   (operand) => {
