@@ -563,10 +563,13 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-469431073272491225
+18371063624396575096
 # Num Counters:
-9
+12
 # Counter Values:
+0
+0
+0
 0
 0
 0
@@ -597,12 +600,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-5929761902649422486
+14052581815719561611
 # Num Counters:
-45
+43
 # Counter Values:
-0
-0
 0
 0
 0

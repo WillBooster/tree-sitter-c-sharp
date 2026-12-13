@@ -934,7 +934,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
 
 enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
 
-static bool nested_arm_token(TSLexer *lexer, int32_t c, bool *nested);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t group_suffix(TSLexer *lexer, int32_t c);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth);
@@ -949,11 +949,11 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     bool after_operand = false;
     bool next_clause = false;
     bool rank = !dollars && lexer->result_symbol == NULLABLE_QUESTION;
-    bool nested = false;
+    unsigned pending = 0;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, depth)) >= 0) {
-        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, c, &nested))) break;
+        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, &c, &pending))) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
@@ -973,26 +973,28 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     }
     if (dollars) return finish_hole(lexer, dollars, c);
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
-    return rank || c != '?' || attribute_prefix || next_clause;
+    return c != '?' || attribute_prefix || next_clause;
 }
 
-// Only pair one inner conditional at a time. Another unresolved question belongs to the parser.
-static bool nested_arm_token(TSLexer *lexer, int32_t c, bool *nested) {
-    if (c == ':' && *nested) {
-        *nested = false;
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending) {
+    if (*c == ':' && *pending) {
+        (*pending)--;
         return true;
     }
-    if (c != '?') return false;
-    if (lexer->lookahead == '[') {
+    if (*c != '?') return false;
+    if (lexer->lookahead == '?') {
         advance(lexer);
-        if (starts_rank(lexer)) return false;
-    } else if (!*nested) {
-        if (lexer->lookahead == '?') advance(lexer);
-        else *nested = !consume_access_dot(lexer);
         return true;
     }
-    lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
-    return false;
+    bool adjacent = lexer->lookahead == '[';
+    if (skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
+    (*pending)++;
+    if (lexer->lookahead != '[') return true;
+    advance(lexer);
+    *c = '[';
+    if (starts_rank(lexer)) return false;
+    if (adjacent) *c = '?';
+    return !adjacent;
 }
 
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {

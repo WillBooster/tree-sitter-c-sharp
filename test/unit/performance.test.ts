@@ -429,6 +429,16 @@ function repeatedRankSuccessors(count: number): string {
   return `switch(x){case y when ${'a is T?[] is U && a is T?[] ? [1] : b && '.repeat(count)}a ? [1] : b: break;}`;
 }
 
+test.each(['s?[0]', 's ? b ?? d : false'])(
+  'bounds repeated empty collection arms followed by %s',
+  { timeout: 60_000 },
+  (operand) => {
+    const guard = (count: number): string =>
+      `switch(o){ case var _ when ${`o is int?[] + ${operand} : `.repeat(count)}fallback: Done: break; }`;
+    expectBoundedGrowth(guard(100), guard(1000), 'unchecked');
+  }
+);
+
 test('bounds nullable relational suffix lookahead', { timeout: 60_000 }, () => {
   expectBoundedGrowth(nullableRelationalSource(100), nullableRelationalSource(1000), false);
 });
