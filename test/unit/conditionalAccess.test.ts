@@ -640,6 +640,7 @@ d
     'value is int ? String\n#if false\n]; :\n#endif\n(int n) => n.ToString() : n => ""',
     'flag ? [1] /.5.AsDivisor() : fallback',
     'flag ? [A] select (int x) => x : fallback',
+    'flag ? [A] select.where<group> (int x) => throw new Exception() : fallback',
     'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
     'flag ? [A]\n#line 100\n(int, int) (int x) => (x, x) : fallback',
     'flag ? items ?[i] : fallback',
