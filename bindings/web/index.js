@@ -22,13 +22,23 @@ export default function initializeAsync(options) {
 }
 
 function normalize(input) {
-  const kind = Object.prototype.toString.call(input);
-  if (kind === '[object Promise]') return input.then(normalize);
-  if (kind === '[object URL]') return input.href;
-  if (kind === '[object Request]' && !(input instanceof Request)) return new Request(input);
-  if (kind === '[object Response]' && !(input instanceof Response)) {
+  if (typeof input?.then === 'function') return Promise.resolve(input).then(normalize);
+  if (isForeign(input, globalThis.URL, 'href')) return input.href;
+  if (isForeign(input, globalThis.Request, 'method')) return new Request(input);
+  if (isForeign(input, globalThis.Response, 'status')) {
     if (!input.ok) throw new Error(`failed to fetch Wasm: ${input.status} ${input.statusText} fetching '${input.url}'`);
     return new Response(input.body, input);
   }
   return input;
+}
+
+function isForeign(input, type, property) {
+  if (!type || input instanceof type) return false;
+  try {
+    // Web IDL getters check the receiver across realms even with a custom Symbol.toStringTag.
+    Reflect.get(type.prototype, property, input);
+    return true;
+  } catch {
+    return false;
+  }
 }
