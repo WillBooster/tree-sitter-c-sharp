@@ -232,10 +232,15 @@ scanner.c:finish_hole
 
 scanner.c:finish_question
 # Func Hash:
-7983491625886218114
+9704728439489486662
 # Num Counters:
-11
+16
 # Counter Values:
+0
+0
+0
+0
+0
 0
 0
 0
@@ -576,10 +581,13 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-3568519637770168471
+7214842032150889625
 # Num Counters:
-13
+16
 # Counter Values:
+0
+0
+0
 0
 0
 0
@@ -629,15 +637,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-12162942095613360380
+9512847240328313799
 # Num Counters:
-40
+35
 # Counter Values:
-0
-0
-0
-0
-0
 0
 0
 0
