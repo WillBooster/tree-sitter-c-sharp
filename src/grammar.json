@@ -10269,7 +10269,7 @@
       }
     },
     "is_pattern_expression": {
-      "type": "PREC",
+      "type": "PREC_LEFT",
       "value": 10,
       "content": {
         "type": "SEQ",
@@ -10293,6 +10293,18 @@
               "type": "SYMBOL",
               "name": "_is_pattern"
             }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_is_pattern_end"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
@@ -15674,6 +15686,10 @@
     {
       "type": "SYMBOL",
       "name": "_type_list_open"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_is_pattern_end"
     },
     {
       "type": "SYMBOL",

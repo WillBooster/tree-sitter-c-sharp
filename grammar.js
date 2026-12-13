@@ -197,6 +197,7 @@ module.exports = grammar({
     sym('_nullable_question'),
     sym('_ternary_question'),
     sym('_type_list_open'),
+    sym('_is_pattern_end'),
     sym('_less_than'),
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
@@ -1560,7 +1561,10 @@ module.exports = grammar({
     _as_array: ($) => prec.dynamic(7, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
 
     is_pattern_expression: ($) =>
-      prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
+      prec.left(
+        PREC.REL,
+        seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern), optional(sym('_is_pattern_end')))
+      ),
 
     cast_expression: ($) =>
       prec(

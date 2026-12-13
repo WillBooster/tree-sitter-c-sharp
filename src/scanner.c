@@ -39,6 +39,7 @@ enum TokenType {
     NULLABLE_QUESTION,
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
+    IS_PATTERN_END,
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
@@ -1097,6 +1098,9 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
         : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
                                                        : type_arguments_follow(lexer);
+    // IS_PATTERN_END is a context marker, never emitted. In `o is A<T,U> x` the competing comparison
+    // would close every enclosing conditional at the comma before failing at `>`.
+    if (reading == TYPE_ARGUMENTS_OR_COMPARISON && valid_symbols[IS_PATTERN_END]) reading = TYPE_ARGUMENTS;
     lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
         : reading == COMPARISON                      ? LESS_THAN
                                                      : TYPE_LIST_OR_LESS_THAN;

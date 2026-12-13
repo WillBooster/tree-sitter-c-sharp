@@ -299,6 +299,12 @@ function typedGuardSegments(count: number): string {
   return `class C { void M(){switch(x){case y when a is T?[]? ?1: ${'c is U ? 1 : c ? [1] : '.repeat(count)}d is T?[]? ? b:d:break;}}}`;
 }
 
+test('bounds generic declaration patterns across disabled text in an initializer', { timeout: 60_000 }, () => {
+  const link = 'o is A<T,U>\n#if false\n];\n#endif\n_ ? a ? [0] ?? true : ';
+  const source = (n: number): string => `class C { void M() { var r = ${link.repeat(n)}false; } }`;
+  expectBoundedGrowth(source(70), source(700), false);
+});
+
 test('bounds generic calls after tuple type tests in an initializer', { timeout: 60_000 }, () => {
   const link = 'o is (int, int) ? Ready<T, U>() : ';
   expectBoundedGrowth(`var result = ${link.repeat(100)}false;`, `var result = ${link.repeat(1000)}false;`, false);
