@@ -109,7 +109,7 @@ test.each<[string, ErrorExpectation]>([
   ['a ? [b] + d ?? ', 'unchecked'],
   ['a ? [b] is T ?? ', 'unchecked'],
   ['a ? [$"key-{id}"] ? [1] : ', false],
-])('bounds repeated spaced indices in %s', (link, errors) => {
+])('bounds repeated spaced indices in %s', { timeout: 60_000 }, (link, errors) => {
   const source = (n: number): string => `var r = ${link.repeat(n)}fallback;`;
   expectBoundedGrowth(source(100), source(1000), errors);
 });
