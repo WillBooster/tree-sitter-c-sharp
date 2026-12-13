@@ -1111,8 +1111,7 @@ module.exports = grammar({
 
     parenthesized_pattern: ($) => seq('(', $._nonconstant_pattern, ')'),
 
-    // `var x` parses as a declaration_pattern with an implicit_type. `var (x, y)` also reads as a positional pattern
-    // of type `var`, which carries the implicit type's dynamic precedence of 1.
+    // `var (x, y)` must outrank the positional recursive_pattern (1) that reads `var` as a name.
     var_pattern: ($) => prec.dynamic(2, seq('var', $.parenthesized_variable_designation)),
 
     // No associativity: tree-sitter 0.27 resolves a precedence tie with a right-associative reduce as a shift, which
