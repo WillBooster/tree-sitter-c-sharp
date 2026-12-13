@@ -457,6 +457,16 @@ test.each(['item is Box[]', '(item as Box[])'])(
   }
 );
 
+test.each(['a ? [2] + b ?? c : other', 'a ? [2] ?? b', 'a as V? ?? b'])(
+  'bounds recovery at enclosing separators after a collection plus %s',
+  { timeout: 60_000 },
+  (operand) => {
+    const source = (count: number): string =>
+      `var result = ${`item is Box[] ? [1] + ${operand} : `.repeat(count)}false; class Following {}`;
+    expectBoundedGrowth(source(100), source(1000), 'unchecked');
+  }
+);
+
 test('bounds repeated collection arithmetic consequences after nullable types', { timeout: 60_000 }, () => {
   expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), false);
 });
