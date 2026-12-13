@@ -11,5 +11,10 @@ export function initSync({ module }) {
 }
 
 export default async function initializeAsync(options) {
-  return init({ module_or_path: options?.module_or_path });
+  let input = await options?.module_or_path;
+  const kind = Object.prototype.toString.call(input);
+  if (kind === '[object URL]') input = input.href;
+  else if (kind === '[object Request]' && !(input instanceof Request)) input = new Request(input);
+  else if (kind === '[object Response]' && !(input instanceof Response)) input = new Response(input.body, input);
+  return init({ module_or_path: input });
 }
