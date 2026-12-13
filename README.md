@@ -196,8 +196,16 @@ original source to round-trip all arms, including those left opaque in the writt
 
 The selector evaluates `!`, `==`, `!=`, `&&`, `||`, parentheses and active `#define` and
 `#undef` directives in source order. It masks these directives and inactive text with spaces,
-preserving line breaks. Restore the original ranges in `definitions` when compiling the selected
-program. `tested_symbols` (`testedSymbols` on the Web) collects the names consulted for that
+preserving line breaks. Before compiling a selected build, copy each active `#define` and `#undef`
+line from the original source back into a copy of the masked code.
+
+In Rust, use each byte range in `definitions` directly. In JavaScript, masking a non-ASCII
+character can change its UTF-8 byte length. For each `{ start, end }` in `definitions`, use
+`const i = byteOffsets.indexOf(start)` and `const j = byteOffsets.indexOf(end)` to find the
+UTF-16 indices shared by `source` and `code`. Replace the span from `i` up to but excluding
+`j` in the copy with `source.slice(i, j)`.
+
+`tested_symbols` (`testedSymbols` on the Web) collects the names consulted for that
 build, including locally defined names. `external_symbols` (`externalSymbols` on the Web)
 contains only names read from the build configuration before a local override.
 Evaluate each candidate build with its own symbols
