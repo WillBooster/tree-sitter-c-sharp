@@ -3829,7 +3829,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "expression"
+          "name": "_ref_value"
         }
       ]
     },
@@ -3997,7 +3997,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "expression"
+                  "name": "_ref_value"
                 }
               ]
             },
@@ -4031,7 +4031,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "expression"
+                  "name": "_ref_value"
                 }
               ]
             },
@@ -5381,7 +5381,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "expression"
+              "name": "_ref_value"
             },
             {
               "type": "BLANK"
@@ -7877,10 +7877,6 @@
           "name": "makeref_expression"
         },
         {
-          "type": "SYMBOL",
-          "name": "ref_expression"
-        },
-        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -8140,7 +8136,7 @@
           "name": "right",
           "content": {
             "type": "SYMBOL",
-            "name": "expression"
+            "name": "_ref_value"
           }
         }
       ]
@@ -10033,7 +10029,7 @@
             "name": "consequence",
             "content": {
               "type": "SYMBOL",
-              "name": "expression"
+              "name": "_ref_value"
             }
           },
           {
@@ -10045,7 +10041,7 @@
             "name": "alternative",
             "content": {
               "type": "SYMBOL",
-              "name": "expression"
+              "name": "_ref_value"
             }
           }
         ]
@@ -11505,8 +11501,17 @@
           "value": "("
         },
         {
-          "type": "SYMBOL",
-          "name": "non_lvalue_expression"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "non_lvalue_expression"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "ref_expression"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -11557,7 +11562,7 @@
                 },
                 {
                   "type": "SYMBOL",
-                  "name": "expression"
+                  "name": "_ref_value"
                 }
               ]
             }
@@ -11655,6 +11660,15 @@
                             },
                             "named": true,
                             "value": "nullable_type"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_lambda_ref_type"
+                            },
+                            "named": true,
+                            "value": "ref_type"
                           }
                         ]
                       }
@@ -11674,6 +11688,40 @@
           }
         ]
       }
+    },
+    "_lambda_ref_type": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "ref"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "readonly"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_lambda_nullable_type"
+            },
+            "named": true,
+            "value": "nullable_type"
+          }
+        }
+      ]
     },
     "_lambda_nullable_type": {
       "type": "SEQ",
@@ -12647,18 +12695,35 @@
         }
       ]
     },
-    "ref_expression": {
-      "type": "SEQ",
+    "_ref_value": {
+      "type": "CHOICE",
       "members": [
-        {
-          "type": "STRING",
-          "value": "ref"
-        },
         {
           "type": "SYMBOL",
           "name": "expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "ref_expression"
         }
       ]
+    },
+    "ref_expression": {
+      "type": "PREC_RIGHT",
+      "value": 17,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "ref"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "expression"
+          }
+        ]
+      }
     },
     "reftype_expression": {
       "type": "SEQ",

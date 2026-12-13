@@ -770,7 +770,7 @@ module.exports = grammar({
 
     block: ($) => seq('{', repeat($.statement), '}'),
 
-    arrow_expression_clause: ($) => seq('=>', $.expression),
+    arrow_expression_clause: ($) => seq('=>', $._ref_value),
 
     _function_body: ($) => choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), ';'), ';'),
 
@@ -783,10 +783,10 @@ module.exports = grammar({
       seq(
         choice(field('name', $.identifier), $.tuple_pattern),
         optional($.bracketed_argument_list),
-        optional(seq('=', $.expression))
+        optional(seq('=', $._ref_value))
       ),
 
-    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $.expression))),
+    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $._ref_value))),
 
     bracketed_argument_list: ($) => seq('[', commaSep1($.argument), optional(','), ']'),
 
@@ -949,7 +949,7 @@ module.exports = grammar({
         ')'
       ),
 
-    return_statement: ($) => seq('return', optional($.expression), ';'),
+    return_statement: ($) => seq('return', optional($._ref_value), ';'),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
@@ -1249,7 +1249,6 @@ module.exports = grammar({
         $.sizeof_expression,
         $.typeof_expression,
         $.makeref_expression,
-        $.ref_expression,
         alias($._address_of_expression, $.prefix_unary_expression),
         alias($._value_indirection_expression, $.prefix_unary_expression),
         $.reftype_expression,
@@ -1310,7 +1309,7 @@ module.exports = grammar({
           )
         ),
         field('operator', choice('=', '+=', '-=', '*=', '/=', '%=', '&=', '^=', '|=', '<<=', '>>=', '>>>=', '??=')),
-        field('right', $.expression)
+        field('right', $._ref_value)
       ),
 
     // Keep this alternative confined to assignment targets: sharing it with ordinary dereferences changes hidden
@@ -1537,9 +1536,9 @@ module.exports = grammar({
         seq(
           field('condition', $.expression),
           choice(alias(sym('_ternary_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?')),
-          field('consequence', $.expression),
+          field('consequence', $._ref_value),
           ':',
-          field('alternative', $.expression)
+          field('alternative', $._ref_value)
         )
       ),
 
@@ -1725,12 +1724,12 @@ module.exports = grammar({
         )
       ),
 
-    parenthesized_expression: ($) => seq('(', $.non_lvalue_expression, ')'),
+    parenthesized_expression: ($) => seq('(', choice($.non_lvalue_expression, $.ref_expression), ')'),
 
     _parenthesized_lvalue_expression: ($) => seq('(', $.lvalue_expression, ')'),
 
     lambda_expression: ($) =>
-      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $.expression)))),
+      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $._ref_value)))),
 
     _lambda_expression_init: ($) =>
       prec(
@@ -1745,13 +1744,19 @@ module.exports = grammar({
             prec.dynamic(
               -1,
               seq(
-                field('type', choice($.type, alias($._lambda_nullable_type, $.nullable_type))),
+                field(
+                  'type',
+                  choice($.type, alias($._lambda_nullable_type, $.nullable_type), alias($._lambda_ref_type, $.ref_type))
+                ),
                 field('parameters', $._lambda_parameters)
               )
             )
           )
         )
       ),
+
+    _lambda_ref_type: ($) =>
+      seq('ref', optional('readonly'), field('type', alias($._lambda_nullable_type, $.nullable_type))),
 
     _lambda_nullable_type: ($) => seq(field('type', $._name), alias(sym('_ternary_question'), '?')),
 
@@ -1864,7 +1869,9 @@ module.exports = grammar({
 
     makeref_expression: ($) => seq('__makeref', '(', $.expression, ')'),
 
-    ref_expression: ($) => seq('ref', $.expression),
+    _ref_value: ($) => choice($.expression, $.ref_expression),
+
+    ref_expression: ($) => prec.right(PREC.UNARY, seq('ref', $.expression)),
 
     reftype_expression: ($) => seq('__reftype', '(', $.expression, ')'),
 

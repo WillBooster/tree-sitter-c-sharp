@@ -253,3 +253,17 @@ test('retains nullable operands before relational and unary is-patterns', () => 
     parser.delete();
   }
 });
+
+test('keeps a nullable reference return type on the lambda across disabled text', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('var read = ref Item?\n#if false\n)\n#endif\n() => ref field;')!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const [lambda] = tree.rootNode.descendantsOfType('lambda_expression');
+    expect(lambda?.childForFieldName('type')?.text).toBe('ref Item?');
+    expect(lambda?.childForFieldName('body')?.text).toBe('ref field');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
