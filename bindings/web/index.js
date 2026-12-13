@@ -14,18 +14,25 @@ export function initSync(options) {
 }
 
 export default async function initializeAsync(options) {
-  const input = options?.module_or_path;
-  const pending = typeof input?.then === 'function' ? Promise.resolve(input) : undefined;
-  // A caller's fetch can reject even when cached exports make the loader skip the getter.
-  void pending?.catch(() => {});
-  return init({
+  let consumed = false;
+  const result = init({
     get module_or_path() {
-      return pending ? pending.then(normalize) : normalize(input);
+      consumed = true;
+      return normalize(options?.module_or_path);
     },
   });
+  // A cache hit can leave an existing fetch unobserved. Reading an accessor could start a new one.
+  for (let owner = options; !consumed && owner; owner = Object.getPrototypeOf(owner)) {
+    const field = Object.getOwnPropertyDescriptor(owner, 'module_or_path');
+    if (!field) continue;
+    void Promise.resolve(field.value).catch(() => {});
+    break;
+  }
+  return result;
 }
 
 function normalize(input) {
+  if (typeof input?.then === 'function') return Promise.resolve(input).then(normalize);
   if (isForeign(input, globalThis.URL, 'href')) return input.href;
   if (isForeign(input, globalThis.Request, 'method')) return new Request(input);
   if (isForeign(input, globalThis.Response, 'status')) {
