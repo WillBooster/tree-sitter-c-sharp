@@ -999,7 +999,6 @@ static unsigned consume_run(TSLexer *lexer, int32_t c) {
 
 static QuestionReading read_question_operand(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
-    if (c == '(') return NULLABLE_OR_TERNARY;
     if (c == '&' || c == '!') {
         advance(lexer);
         return lexer->lookahead == (c == '&' ? '&' : '=') ? NULLABLE : TERNARY;

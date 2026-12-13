@@ -118,6 +118,7 @@ test.each([
   'a ? b : ',
   'a ? [b] /*x*/ : ',
   'a is T z ? b : ',
+  'a is int ? (b) : ',
   'a is T[] z ? [1] : ',
   'a is T?[] z ? [1] : ',
   'a is (T,U)[] z ? [1] : ',

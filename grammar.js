@@ -63,7 +63,6 @@ module.exports = grammar({
     [$._simple_name, $.type_parameter],
     [$._simple_name, $.subpattern],
 
-    [$.tuple_element, $.type_pattern],
     [$.type, $.declaration_pattern],
     [$.tuple_element, $.using_variable_declarator],
 
@@ -78,11 +77,9 @@ module.exports = grammar({
     [$.lvalue_expression, $.non_lvalue_expression],
 
     [$.type, $.attribute],
-    [$.type, $._array_base_type],
     [$._as_type, $._as_nullable],
     [$.as_expression, $._as_array_base],
     [$.type, $.array_creation_expression],
-    [$.type, $._pointer_base_type],
 
     [$.qualified_name, $.explicit_interface_specifier],
 
@@ -145,7 +142,15 @@ module.exports = grammar({
     [$._is_constant_pattern, $.non_lvalue_expression],
     [$._is_constant_pattern, $._expression_statement_expression],
     [$._name, $._is_constant_pattern, $.lvalue_expression],
-    [$.type, $.nullable_type],
+    [$._array_base_type, $.type_pattern],
+    [$.type, $.type_pattern, $.recursive_pattern],
+    [$._pointer_base_type, $.type_pattern],
+    [$.type_pattern, $.declaration_pattern],
+    [$.nullable_type, $.type_pattern],
+    [$.type, $._name_invocation_pattern, $.type_pattern, $.recursive_pattern],
+    [$.type_pattern, $._lambda_nullable_type],
+    [$.type, $.type_pattern],
+    [$.attribute, $.type_pattern],
     [$.nullable_type, $.array_creation_expression],
     [$.binary_expression, $._bitwise_constant_expression],
     [$._nameof_pattern, $._reserved_identifier],
@@ -1115,7 +1120,7 @@ module.exports = grammar({
     // A name such as `A.B` in `R(A.B or C)` also parses as a constant pattern. The negative dynamic precedence makes
     // that reading win whenever both survive; without it, the choice depends on the other GLR stack versions alive at
     // that point, so unrelated surrounding text could switch it.
-    type_pattern: ($) => prec.dynamic(-1, field('type', $.type)),
+    type_pattern: ($) => prec.dynamic(-1, field('type', $._unmodified_type)),
 
     // Left-associative so that a contextual keyword after `]` (`when` in a switch arm or section, `select` in a query)
     // ends the pattern instead of becoming its designation.
@@ -1150,7 +1155,7 @@ module.exports = grammar({
           ),
           prec.dynamic(1, seq($.positional_pattern_clause, $._simple_designation)),
           alias($._untyped_positional_pattern_clause, $.positional_pattern_clause),
-          seq(field('type', $.type), $.property_pattern_clause, optional($._simple_designation)),
+          seq(field('type', $._unmodified_type), $.property_pattern_clause, optional($._simple_designation)),
           // A positional clause follows only a name (above), a predefined type, or an array type. Letting any type take
           // one reads `Name(A.B)` once more, through `type`; after a syntax error, the extra GLR versions then exceed
           // the runtime's limit, and which reading survives depends on the versions alive, not on dynamic precedence.
@@ -1728,10 +1733,18 @@ module.exports = grammar({
             field('parameters', prec(-1, alias($.identifier, sym('implicit_parameter')))),
             field('parameters', $._lambda_parameters),
             // An explicit return type is rare; `when F() => (x) => x` reads `F()` as a call rather than a lambda header.
-            prec.dynamic(-1, seq(field('type', $.type), field('parameters', $._lambda_parameters)))
+            prec.dynamic(
+              -1,
+              seq(
+                field('type', choice($.type, alias($._lambda_nullable_type, $.nullable_type))),
+                field('parameters', $._lambda_parameters)
+              )
+            )
           )
         )
       ),
+
+    _lambda_nullable_type: ($) => seq(field('type', $._name), alias(sym('_ternary_question'), '?')),
 
     _lambda_parameters: ($) =>
       prec(

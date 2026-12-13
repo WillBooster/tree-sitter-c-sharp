@@ -6879,7 +6879,7 @@
         "name": "type",
         "content": {
           "type": "SYMBOL",
-          "name": "type"
+          "name": "_unmodified_type"
         }
       }
     },
@@ -7119,7 +7119,7 @@
                 "name": "type",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "type"
+                  "name": "_unmodified_type"
                 }
               },
               {
@@ -11612,8 +11612,22 @@
                       "type": "FIELD",
                       "name": "type",
                       "content": {
-                        "type": "SYMBOL",
-                        "name": "type"
+                        "type": "CHOICE",
+                        "members": [
+                          {
+                            "type": "SYMBOL",
+                            "name": "type"
+                          },
+                          {
+                            "type": "ALIAS",
+                            "content": {
+                              "type": "SYMBOL",
+                              "name": "_lambda_nullable_type"
+                            },
+                            "named": true,
+                            "value": "nullable_type"
+                          }
+                        ]
                       }
                     },
                     {
@@ -11631,6 +11645,28 @@
           }
         ]
       }
+    },
+    "_lambda_nullable_type": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_name"
+          }
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_ternary_question"
+          },
+          "named": false,
+          "value": "?"
+        }
+      ]
     },
     "_lambda_parameters": {
       "type": "PREC",
@@ -15173,10 +15209,6 @@
       "subpattern"
     ],
     [
-      "tuple_element",
-      "type_pattern"
-    ],
-    [
       "type",
       "declaration_pattern"
     ],
@@ -15209,10 +15241,6 @@
       "attribute"
     ],
     [
-      "type",
-      "_array_base_type"
-    ],
-    [
       "_as_type",
       "_as_nullable"
     ],
@@ -15223,10 +15251,6 @@
     [
       "type",
       "array_creation_expression"
-    ],
-    [
-      "type",
-      "_pointer_base_type"
     ],
     [
       "qualified_name",
@@ -15429,8 +15453,43 @@
       "lvalue_expression"
     ],
     [
+      "_array_base_type",
+      "type_pattern"
+    ],
+    [
       "type",
-      "nullable_type"
+      "type_pattern",
+      "recursive_pattern"
+    ],
+    [
+      "_pointer_base_type",
+      "type_pattern"
+    ],
+    [
+      "type_pattern",
+      "declaration_pattern"
+    ],
+    [
+      "nullable_type",
+      "type_pattern"
+    ],
+    [
+      "type",
+      "_name_invocation_pattern",
+      "type_pattern",
+      "recursive_pattern"
+    ],
+    [
+      "type_pattern",
+      "_lambda_nullable_type"
+    ],
+    [
+      "type",
+      "type_pattern"
+    ],
+    [
+      "attribute",
+      "type_pattern"
     ],
     [
       "nullable_type",
