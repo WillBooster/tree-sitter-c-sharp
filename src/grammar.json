@@ -11697,18 +11697,6 @@
           "value": "ref"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": "readonly"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
-        },
-        {
           "type": "FIELD",
           "name": "type",
           "content": {
@@ -12620,7 +12608,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "expression"
+          "name": "_ref_value"
         }
       ]
     },
@@ -12709,21 +12697,17 @@
       ]
     },
     "ref_expression": {
-      "type": "PREC_RIGHT",
-      "value": 17,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "ref"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "expression"
-          }
-        ]
-      }
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "ref"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "expression"
+        }
+      ]
     },
     "reftype_expression": {
       "type": "SEQ",

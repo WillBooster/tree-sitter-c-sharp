@@ -6756,6 +6756,10 @@
         {
           "type": "identifier",
           "named": true
+        },
+        {
+          "type": "ref_expression",
+          "named": true
         }
       ]
     }

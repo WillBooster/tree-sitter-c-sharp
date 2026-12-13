@@ -1755,8 +1755,7 @@ module.exports = grammar({
         )
       ),
 
-    _lambda_ref_type: ($) =>
-      seq('ref', optional('readonly'), field('type', alias($._lambda_nullable_type, $.nullable_type))),
+    _lambda_ref_type: ($) => seq('ref', field('type', alias($._lambda_nullable_type, $.nullable_type))),
 
     _lambda_nullable_type: ($) => seq(field('type', $._name), alias(sym('_ternary_question'), '?')),
 
@@ -1861,7 +1860,7 @@ module.exports = grammar({
     with_expression: ($) => prec.left(PREC.WITH, seq($.expression, 'with', $._with_body)),
     _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), '}'),
 
-    with_initializer: ($) => seq($.identifier, '=', $.expression),
+    with_initializer: ($) => seq($.identifier, '=', $._ref_value),
 
     sizeof_expression: ($) => seq('sizeof', '(', field('type', $.type), ')'),
 
@@ -1871,7 +1870,7 @@ module.exports = grammar({
 
     _ref_value: ($) => choice($.expression, $.ref_expression),
 
-    ref_expression: ($) => prec.right(PREC.UNARY, seq('ref', $.expression)),
+    ref_expression: ($) => seq('ref', $.expression),
 
     reftype_expression: ($) => seq('__reftype', '(', $.expression, ')'),
 
