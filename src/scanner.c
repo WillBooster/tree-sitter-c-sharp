@@ -897,7 +897,7 @@ static bool starts_rank(TSLexer *lexer) {
     return !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],");
 }
 
-static bool probe_bracket(Scanner *scanner, TSLexer *lexer, bool rank);
+static bool probe_bracket(Scanner *scanner, TSLexer *lexer, enum TokenType candidate);
 
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
@@ -906,18 +906,20 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
         // In an is-pattern even adjacent empty brackets can start a collection arm.
         if (lexer->lookahead == ']' && valid_symbols[PATTERN_TYPE_END] && valid_symbols[NULLABLE_QUESTION] &&
             valid_symbols[TERNARY_QUESTION] && !valid_symbols[INTERPOLATION_CLOSE_BRACE]) {
-            return probe_bracket(scanner, lexer, true);
+            return probe_bracket(scanner, lexer, NULLABLE_QUESTION);
         }
         return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
     }
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
-    lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
-    if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] || !valid_symbols[TERNARY_QUESTION]) return true;
-    return probe_bracket(scanner, lexer, false);
+    if (adjacent || valid_symbols[INTERPOLATION_CLOSE_BRACE] || !valid_symbols[TERNARY_QUESTION]) {
+        lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        return true;
+    }
+    return probe_bracket(scanner, lexer, CONDITIONAL_ACCESS_QUESTION);
 }
 
-static bool probe_bracket(Scanner *scanner, TSLexer *lexer, bool rank) {
-    if (rank) lexer->result_symbol = NULLABLE_QUESTION;
+static bool probe_bracket(Scanner *scanner, TSLexer *lexer, enum TokenType candidate) {
+    lexer->result_symbol = candidate;
     // Per slot, the sum of probe lengths is at most the input size plus this overlap per read.
     const uint64_t overlap = 48 * 1024;
     TSLexerPosition pos;
@@ -927,13 +929,17 @@ static bool probe_bracket(Scanner *scanner, TSLexer *lexer, bool rank) {
         bool accepted = probe_expression(lexer, 0, 0);
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
-        return rank || accepted;
+        if (accepted) return true;
+        if (candidate != NULLABLE_QUESTION) return false;
+        lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
+        return true;
     }
     return false;
 }
 
 enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
 
+static bool nested_arm_token(TSLexer *lexer, int32_t c, bool *nested);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static bool ends_bracket_probe(TSLexer *lexer, int32_t c, int32_t suffix);
 static bool can_end_operand(int32_t c, bool attribute_prefix);
@@ -950,10 +956,12 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     bool attribute_prefix = true;
     bool after_operand = false;
     bool next_clause = false;
+    bool rank = !dollars && lexer->result_symbol == NULLABLE_QUESTION;
+    bool nested = false;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, !depth && !dollars)) >= 0) {
-        if (!depth && is_ascii_in(c, stops)) break;
+        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, c, &nested))) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
@@ -972,6 +980,18 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     if (dollars) return finish_hole(lexer, dollars, c);
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
     return c != '?' || attribute_prefix || next_clause;
+}
+
+// Only pair one inner conditional at a time. Another unresolved question belongs to the parser.
+static bool nested_arm_token(TSLexer *lexer, int32_t c, bool *nested) {
+    if (c == ':' && *nested) {
+        *nested = false;
+        return true;
+    }
+    if (c != '?' || *nested || lexer->lookahead == '[') return false;
+    if (lexer->lookahead == '?') advance(lexer);
+    else *nested = lexer->lookahead != '.';
+    return true;
 }
 
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
