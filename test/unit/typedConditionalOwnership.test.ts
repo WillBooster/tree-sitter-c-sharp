@@ -130,6 +130,7 @@ test('separates typed switch guards from the following label', () => {
       ['o is Box?[\n#if false\n/*\n#endif\n] + settings ?? true : fallback', 'collection_expression'],
       ['o is Box ? [] + value ? data as int?[,] != null : ok : fallback', 'collection_expression'],
       ['o is Box ? [] + new int?[] { 1 } : fallback', 'collection_expression'],
+      ['o is Box ? [] + new Pair<int, int>?[size] : fallback', 'collection_expression'],
       ['o is Box ? [] + value + new int?[size].Length > 0 : fallback', 'collection_expression'],
       ['o is Box ? [] + value is int?[] and not null : fallback', 'collection_expression'],
       ['o is (X, Y) ?[] : otherwise', 'collection_expression'],

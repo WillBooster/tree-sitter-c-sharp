@@ -230,6 +230,24 @@ scanner.c:finish_hole
 0
 0
 
+scanner.c:finish_question
+# Func Hash:
+7983491625886218114
+# Num Counters:
+11
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
 scanner.c:follows_complete_type
 # Func Hash:
 406644703
@@ -244,10 +262,13 @@ scanner.c:follows_complete_type
 
 scanner.c:group_suffix
 # Func Hash:
-12615880363872841734
+14644249638447021542
 # Num Counters:
-10
+13
 # Counter Values:
+0
+0
+0
 0
 0
 0
@@ -555,9 +576,9 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-18293595267722945710
+3568519637770168471
 # Num Counters:
-16
+13
 # Counter Values:
 0
 0
@@ -567,6 +588,18 @@ scanner.c:nested_arm_token
 0
 0
 0
+0
+0
+0
+0
+0
+
+scanner.c:nested_rank
+# Func Hash:
+1022356502737529743
+# Num Counters:
+8
+# Counter Values:
 0
 0
 0
@@ -596,13 +629,10 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-14052581815719561611
+12162942095613360380
 # Num Counters:
-43
+40
 # Counter Values:
-0
-0
-0
 0
 0
 0
@@ -646,13 +676,10 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-13453684052492314596
+7501673695760546839
 # Num Counters:
-30
+27
 # Counter Values:
-0
-0
-0
 0
 0
 0
