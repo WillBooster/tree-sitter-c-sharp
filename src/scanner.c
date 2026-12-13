@@ -40,6 +40,7 @@ enum TokenType {
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
     PATTERN_TYPE_END,
+    AS_TYPE_END,
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
@@ -1056,12 +1057,10 @@ static bool follows_complete_type(int32_t c, bool identifier, unsigned parenthes
     return (identifier && parentheses == 0) || c == '(';
 }
 
-// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by one of the tokens that the
-// C# compiler prefers as following type arguments in an expression (§6.2.5), approximating its rule with a lookahead
-// that stops after a bounded number of tokens to keep parsing linear.
+// A complete type list after `as` can precede an operator. Only expression contexts need the follower check (§6.2.5).
 // code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
-static LessThanReading type_arguments_follow(TSLexer *lexer) {
+static LessThanReading type_arguments_follow(TSLexer *lexer, bool as_type) {
     unsigned angles = 1;
     unsigned parentheses = 0;
     bool after_identifier = false;
@@ -1075,7 +1074,10 @@ static LessThanReading type_arguments_follow(TSLexer *lexer) {
         if (identifier) {
             advance_identifier(lexer);
         } else if (c == '>') {
-            if (--angles == 0) return parentheses == 0 ? type_arguments_end(lexer) : COMPARISON;
+            if (--angles == 0) {
+                if (parentheses != 0) return COMPARISON;
+                return as_type ? TYPE_ARGUMENTS : type_arguments_end(lexer);
+            }
         } else if (c == '<') {
             angles++;
         } else if (c == '(') {
@@ -1099,8 +1101,8 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
     LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
         : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
-                                                       : type_arguments_follow(lexer);
-    // PATTERN_TYPE_END is a context marker, never emitted. In `o is A<T,U> x` the competing comparison
+                                                       : type_arguments_follow(lexer, valid_symbols[AS_TYPE_END]);
+    // AS_TYPE_END and PATTERN_TYPE_END mark contexts without emitting tokens. In `o is A<T,U> x` the comparison
     // would close every enclosing conditional at the comma before failing at `>`.
     if (reading == TYPE_ARGUMENTS_OR_COMPARISON && valid_symbols[PATTERN_TYPE_END]) reading = TYPE_ARGUMENTS;
     lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN

@@ -22,6 +22,7 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
     'struct G<T>{} unsafe class C { int M()=>sizeof(G<int>); }',
     'class C { static T? F<T>() where T:class=>default; string? M()=>F<string>(); }',
     'class G<T>{} class C { G<int> M(){G<int> value=new();return value;} }',
+    'class C { int M(object x) => x as Box<int, string>\n#if false\n]\n#endif\n+ 1; }',
     'class G<T>{} class C { bool M(object value)=>value is G<int> item; }',
     'class G<T>{} unsafe class C { delegate*<G<int>,G<int>> F; bool M(int value)=>value is >0; }',
   ]) {

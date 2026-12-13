@@ -197,6 +197,7 @@ module.exports = grammar({
     sym('_ternary_question'),
     sym('_type_list_open'),
     sym('_pattern_type_end'),
+    sym('_as_type_end'),
     sym('_less_than'),
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
@@ -1554,7 +1555,15 @@ module.exports = grammar({
       ),
 
     as_expression: ($) =>
-      prec(PREC.REL, seq(field('left', $.expression), field('operator', 'as'), field('right', $._as_type))),
+      prec(
+        PREC.REL,
+        seq(
+          field('left', $.expression),
+          field('operator', 'as'),
+          field('right', $._as_type),
+          optional(sym('_as_type_end'))
+        )
+      ),
 
     _as_base: ($) => choice(alias($._as_array, $.array_type), $._named_or_tuple_type),
 

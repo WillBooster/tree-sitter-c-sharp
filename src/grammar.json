@@ -10145,6 +10145,18 @@
               "type": "SYMBOL",
               "name": "_as_type"
             }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_as_type_end"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
@@ -15667,6 +15679,10 @@
     {
       "type": "SYMBOL",
       "name": "_pattern_type_end"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_as_type_end"
     },
     {
       "type": "SYMBOL",
