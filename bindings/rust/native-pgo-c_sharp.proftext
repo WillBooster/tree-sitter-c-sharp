@@ -100,11 +100,11 @@ scanner.c:buf_equals
 # Num Counters:
 5
 # Counter Values:
-7940
-8601
-7868
-8573
-733
+8013
+8671
+7943
+8642
+728
 
 scanner.c:condition_is_false
 # Func Hash:
@@ -407,15 +407,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37308
-34129
-34129
-34129
-34129
-34129
-34129
-37308
-34129
+37306
+34127
+34127
+34127
+34127
+34127
+34127
+37306
+34127
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -445,7 +445,7 @@ scanner.c:is_predefined_type
 # Num Counters:
 1
 # Counter Values:
-31
+29
 
 scanner.c:is_raw
 # Func Hash:
@@ -469,21 +469,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16985
-16024
-16024
-16024
-16024
-16024
-16024
-16985
-16024
-16985
-16985
-16985
-16985
-16985
-16985
+16983
+16022
+16022
+16022
+16022
+16022
+16022
+16983
+16022
+16983
+16983
+16983
+16983
+16983
+16983
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -563,10 +563,10 @@ scanner.c:is_word
 # Num Counters:
 4
 # Counter Values:
-40
-7
-409
-7
+66
+14
+454
+5
 
 scanner.c:name_ends_type
 # Func Hash:
@@ -1303,22 +1303,23 @@ scanner.c:scan_recovery
 0
 0
 
-scanner.c:scan_type_name
+scanner.c:scan_type_word
 # Func Hash:
-3496424403704197548
+2017960767638908896
 # Num Counters:
-10
+11
 # Counter Values:
 28
 0
 28
-7
 28
-28
-7
-7
-7
-7
+0
+0
+5
+26
+5
+5
+5
 
 scanner.c:select_question
 # Func Hash:
@@ -1470,9 +1471,9 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-283
-283
-283
+281
+281
+281
 0
 
 scanner.c:skip_verbatim_string
@@ -1494,12 +1495,12 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 8
 # Counter Values:
-5165
-6128
+5163
+6126
 963
-5168
-5165
-5165
+5166
+5163
+5163
 0
 0
 
@@ -1565,7 +1566,7 @@ scanner.c:type_arguments_end
 
 scanner.c:type_arguments_follow
 # Func Hash:
-15544144540406226343
+14203582790466717077
 # Num Counters:
 31
 # Counter Values:
@@ -1581,11 +1582,7 @@ scanner.c:type_arguments_follow
 0
 30
 0
-31
-23
 28
-7
-5
 15
 7
 6
@@ -1598,6 +1595,10 @@ scanner.c:type_arguments_follow
 1
 0
 0
+1
+0
+1
+1
 22
 10
 

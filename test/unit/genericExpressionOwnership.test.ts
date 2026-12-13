@@ -27,6 +27,8 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
     'var result = (x is A<int,C> + d);',
     'class G<T>{} class C { bool M(object value)=>value is G<int> item; }',
     'class G<T>{} unsafe class C { delegate*<G<int>,G<int>> F; bool M(int value)=>value is >0; }',
+    'unsafe class C { bool M(object x) => x is Box<delegate* unmanaged[Cdecl]<void>[]>; }',
+    'unsafe class C { object M(object x) => x as Box<delegate* unmanaged[Stdcall]<ref int, void>[]>; }',
   ]) {
     const tree = parser.parse(source)!;
     try {
