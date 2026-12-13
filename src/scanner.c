@@ -818,15 +818,20 @@ static QuestionReading name_ends_type(TSLexer *lexer) {
     return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
 }
 
+static bool is_predefined_type(const char *word, size_t length) {
+    static const QuestionKeyword types[] = {
+        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
+        "uint", "ulong", "ushort", "void",
+    };
+    return is_word(word, length, types, sizeof types / sizeof *types);
+}
+
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
 // keyword that continues a pattern or an expression after a type.
 static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const QuestionKeyword expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
         "throw", "stackalloc", "delegate", "ref", "static",
-        // A predefined type after `?` starts a typed lambda or a member access, never a declaration name.
-        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
-        "uint", "ulong", "ushort", "void",
     };
     static const QuestionKeyword type_followers[] = {"in", "is", "as", "switch"};
     // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`).
@@ -836,7 +841,8 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     // A verbatim identifier (`@await`) is never a keyword.
     bool keyword = !verbatim && length < sizeof word;
     if (keyword && is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return NULLABLE_OR_TERNARY;
-    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
+    if (keyword && (is_predefined_type(word, length) ||
+                    is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts))) {
         return TERNARY;
     }
     if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
@@ -888,12 +894,12 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
 }
 
 static bool starts_rank(TSLexer *lexer) {
-    advance(lexer);
     return !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],");
 }
 
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
+    advance(lexer);
     if (starts_rank(lexer)) return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
     if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
     lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
@@ -1068,10 +1074,11 @@ typedef enum {
 
 // Reads the token after the closing `>` of type arguments: one of the followers that the C# compiler prefers as
 // closing them (§6.2.5), such as `(`, `)`, `.` or `;`, does, even where a comparison could also continue with it.
-static LessThanReading type_arguments_end(TSLexer *lexer) {
+static LessThanReading type_arguments_end(TSLexer *lexer, bool pattern) {
     if (skip_trivia_and_directives(lexer)) return COMPARISON;
     int32_t c = lexer->lookahead;
-    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
+    if (pattern && is_ascii_in(c, "<>")) return TYPE_ARGUMENTS;
+    if (is_id_start(c) || c == '@' || c == '\\') return pattern ? TYPE_ARGUMENTS : TYPE_ARGUMENTS_OR_COMPARISON;
     if (c == '!' || c == '=') {
         advance(lexer);
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
@@ -1086,41 +1093,63 @@ static bool follows_complete_type(int32_t c, bool identifier, unsigned parenthes
     return (identifier && parentheses == 0) || c == '(';
 }
 
-// A complete type list after `as` can precede an operator. Only expression contexts need the follower check (§6.2.5).
+static bool scan_type_name(TSLexer *lexer);
+
 // code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
 // code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
-static LessThanReading type_arguments_follow(TSLexer *lexer, bool as_type) {
+static bool type_arguments_follow(TSLexer *lexer, bool *definite) {
     unsigned angles = 1;
     unsigned parentheses = 0;
     bool after_identifier = false;
     for (unsigned budget = 128; budget > 0; budget--) {
-        if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return COMPARISON;
+        if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return false;
         int32_t c = lexer->lookahead;
         bool identifier = is_id_start(c) || c == '@' || c == '\\';
-        if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
-        after_identifier = identifier || c == '?' || c == ']' || c == '>';
-        advance(lexer);
+        if (after_identifier && follows_complete_type(c, identifier, parentheses)) return false;
+        after_identifier = identifier || is_ascii_in(c, "?]>");
         if (identifier) {
-            advance_identifier(lexer);
-        } else if (c == '>') {
-            if (--angles == 0) {
-                if (parentheses != 0) return COMPARISON;
-                return as_type ? TYPE_ARGUMENTS : type_arguments_end(lexer);
-            }
-        } else if (c == '<') {
-            angles++;
-        } else if (c == '(') {
-            parentheses++;
-        } else if (c == ')') {
-            if (parentheses-- == 0) return COMPARISON;
-        } else if (c == ':') {
-            if (lexer->lookahead != ':') return COMPARISON;
-            advance(lexer);
-        } else if (!is_ascii_in(c, ".,?*[]")) {
-            return COMPARISON;
+            *definite |= scan_type_name(lexer);
+            continue;
+        }
+        advance(lexer);
+        switch (c) {
+            case '>':
+                if (--angles == 0) return parentheses == 0;
+                break;
+            case '<':
+                angles++;
+                break;
+            case '(':
+                parentheses++;
+                break;
+            case ')':
+                if (parentheses-- == 0) return false;
+                break;
+            case ':':
+                if (lexer->lookahead != ':') return false;
+                advance(lexer);
+                break;
+            case '[':
+                if (!starts_rank(lexer)) return false;
+                *definite = true;
+                break;
+            case '?':
+                *definite = true;
+                break;
+            default:
+                if (!is_ascii_in(c, ".,*]")) return false;
         }
     }
-    return COMPARISON;
+    return false;
+}
+
+static bool scan_type_name(TSLexer *lexer) {
+    QuestionKeyword word;
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    if (!length) advance(lexer);
+    bool predefined = length && lexer->lookahead != '\\' && is_predefined_type(word, length);
+    advance_identifier(lexer);
+    return predefined;
 }
 
 // The lexer is at `<` where type arguments or a comparison may follow. `<<`, `<=`, and `<<=` are left to the grammar.
@@ -1128,12 +1157,17 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
     if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
-    LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
-        : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
-                                                       : type_arguments_follow(lexer, valid_symbols[AS_TYPE_END]);
-    // AS_TYPE_END and PATTERN_TYPE_END mark contexts without emitting tokens. In `o is A<T,U> x` the comparison
-    // would close every enclosing conditional at the comma before failing at `>`.
-    if (reading == TYPE_ARGUMENTS_OR_COMPARISON && valid_symbols[PATTERN_TYPE_END]) reading = TYPE_ARGUMENTS;
+    // In a type context the closing angle can precede an operator. Speculating on a comparison
+    // at the comma in `o is A<T,U> x` would also reduce every enclosing conditional.
+    LessThanReading reading = TYPE_ARGUMENTS;
+    if (valid_symbols[LESS_THAN]) {
+        bool definite = false;
+        if (!valid_symbols[TYPE_LIST_OPEN] || !type_arguments_follow(lexer, &definite)) {
+            reading = COMPARISON;
+        } else if (!valid_symbols[AS_TYPE_END] && !(definite && valid_symbols[PATTERN_TYPE_END])) {
+            reading = type_arguments_end(lexer, valid_symbols[PATTERN_TYPE_END]);
+        }
+    }
     lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
         : reading == COMPARISON                      ? LESS_THAN
                                                      : TYPE_LIST_OR_LESS_THAN;
