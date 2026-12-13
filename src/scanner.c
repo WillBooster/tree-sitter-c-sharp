@@ -879,7 +879,9 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
             return true;
         }
     } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
-        reading = read_question_operand(lexer);
+        reading = lexer->lookahead == '(' && valid_symbols[LAMBDA_PAREN_OPEN] && !valid_symbols[PATTERN_TYPE_END]
+                      ? NULLABLE_OR_TERNARY
+                      : read_question_operand(lexer);
     }
     return select_question(lexer, valid_symbols, reading);
 }

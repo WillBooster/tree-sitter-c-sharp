@@ -148,7 +148,6 @@ module.exports = grammar({
     [$.type_pattern, $.declaration_pattern],
     [$.nullable_type, $.type_pattern],
     [$.type, $._name_invocation_pattern, $.type_pattern, $.recursive_pattern],
-    [$.type_pattern, $._lambda_nullable_type],
     [$.type, $.type_pattern],
     [$.attribute, $.type_pattern],
     [$.nullable_type, $.array_creation_expression],
@@ -770,7 +769,7 @@ module.exports = grammar({
 
     block: ($) => seq('{', repeat($.statement), '}'),
 
-    arrow_expression_clause: ($) => seq('=>', $._ref_value),
+    arrow_expression_clause: ($) => seq('=>', $.expression),
 
     _function_body: ($) => choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), ';'), ';'),
 
@@ -783,10 +782,10 @@ module.exports = grammar({
       seq(
         choice(field('name', $.identifier), $.tuple_pattern),
         optional($.bracketed_argument_list),
-        optional(seq('=', $._ref_value))
+        optional(seq('=', $.expression))
       ),
 
-    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $._ref_value))),
+    using_variable_declarator: ($) => seq(field('name', $.identifier), optional(seq('=', $.expression))),
 
     bracketed_argument_list: ($) => seq('[', commaSep1($.argument), optional(','), ']'),
 
@@ -949,7 +948,7 @@ module.exports = grammar({
         ')'
       ),
 
-    return_statement: ($) => seq('return', optional($._ref_value), ';'),
+    return_statement: ($) => seq('return', optional($.expression), ';'),
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
@@ -1249,6 +1248,7 @@ module.exports = grammar({
         $.sizeof_expression,
         $.typeof_expression,
         $.makeref_expression,
+        $.ref_expression,
         alias($._address_of_expression, $.prefix_unary_expression),
         alias($._value_indirection_expression, $.prefix_unary_expression),
         $.reftype_expression,
@@ -1309,7 +1309,7 @@ module.exports = grammar({
           )
         ),
         field('operator', choice('=', '+=', '-=', '*=', '/=', '%=', '&=', '^=', '|=', '<<=', '>>=', '>>>=', '??=')),
-        field('right', $._ref_value)
+        field('right', $.expression)
       ),
 
     // Keep this alternative confined to assignment targets: sharing it with ordinary dereferences changes hidden
@@ -1536,9 +1536,9 @@ module.exports = grammar({
         seq(
           field('condition', $.expression),
           choice(alias(sym('_ternary_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?')),
-          field('consequence', $._ref_value),
+          field('consequence', $.expression),
           ':',
-          field('alternative', $._ref_value)
+          field('alternative', $.expression)
         )
       ),
 
@@ -1724,12 +1724,12 @@ module.exports = grammar({
         )
       ),
 
-    parenthesized_expression: ($) => seq('(', choice($.non_lvalue_expression, $.ref_expression), ')'),
+    parenthesized_expression: ($) => seq('(', $.non_lvalue_expression, ')'),
 
     _parenthesized_lvalue_expression: ($) => seq('(', $.lvalue_expression, ')'),
 
     lambda_expression: ($) =>
-      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $._ref_value)))),
+      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $.expression)))),
 
     _lambda_expression_init: ($) =>
       prec(
@@ -1741,23 +1741,10 @@ module.exports = grammar({
             field('parameters', prec(-1, alias($.identifier, sym('implicit_parameter')))),
             field('parameters', $._lambda_parameters),
             // An explicit return type is rare; `when F() => (x) => x` reads `F()` as a call rather than a lambda header.
-            prec.dynamic(
-              -1,
-              seq(
-                field(
-                  'type',
-                  choice($.type, alias($._lambda_nullable_type, $.nullable_type), alias($._lambda_ref_type, $.ref_type))
-                ),
-                field('parameters', $._lambda_parameters)
-              )
-            )
+            prec.dynamic(-1, seq(field('type', $.type), field('parameters', $._lambda_parameters)))
           )
         )
       ),
-
-    _lambda_ref_type: ($) => seq('ref', field('type', alias($._lambda_nullable_type, $.nullable_type))),
-
-    _lambda_nullable_type: ($) => seq(field('type', $._name), alias(sym('_ternary_question'), '?')),
 
     _lambda_parameters: ($) =>
       prec(
@@ -1860,15 +1847,13 @@ module.exports = grammar({
     with_expression: ($) => prec.left(PREC.WITH, seq($.expression, 'with', $._with_body)),
     _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), '}'),
 
-    with_initializer: ($) => seq($.identifier, '=', $._ref_value),
+    with_initializer: ($) => seq($.identifier, '=', $.expression),
 
     sizeof_expression: ($) => seq('sizeof', '(', field('type', $.type), ')'),
 
     typeof_expression: ($) => seq('typeof', '(', field('type', $.type), ')'),
 
     makeref_expression: ($) => seq('__makeref', '(', $.expression, ')'),
-
-    _ref_value: ($) => choice($.expression, $.ref_expression),
 
     ref_expression: ($) => seq('ref', $.expression),
 

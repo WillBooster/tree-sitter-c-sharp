@@ -312,6 +312,10 @@
         "named": true
       },
       {
+        "type": "ref_expression",
+        "named": true
+      },
+      {
         "type": "reftype_expression",
         "named": true
       },
@@ -946,10 +950,6 @@
         {
           "type": "expression",
           "named": true
-        },
-        {
-          "type": "ref_expression",
-          "named": true
         }
       ]
     }
@@ -1108,10 +1108,6 @@
         "types": [
           {
             "type": "expression",
-            "named": true
-          },
-          {
-            "type": "ref_expression",
             "named": true
           }
         ]
@@ -1890,10 +1886,6 @@
           {
             "type": "expression",
             "named": true
-          },
-          {
-            "type": "ref_expression",
-            "named": true
           }
         ]
       },
@@ -1913,10 +1905,6 @@
         "types": [
           {
             "type": "expression",
-            "named": true
-          },
-          {
-            "type": "ref_expression",
             "named": true
           }
         ]
@@ -3783,10 +3771,6 @@
           {
             "type": "expression",
             "named": true
-          },
-          {
-            "type": "ref_expression",
-            "named": true
           }
         ]
       },
@@ -4729,10 +4713,6 @@
         },
         {
           "type": "non_lvalue_expression",
-          "named": true
-        },
-        {
-          "type": "ref_expression",
           "named": true
         },
         {
@@ -5694,10 +5674,6 @@
         {
           "type": "expression",
           "named": true
-        },
-        {
-          "type": "ref_expression",
-          "named": true
         }
       ]
     }
@@ -6640,10 +6616,6 @@
           "named": true
         },
         {
-          "type": "ref_expression",
-          "named": true
-        },
-        {
           "type": "tuple_pattern",
           "named": true
         }
@@ -6755,10 +6727,6 @@
         },
         {
           "type": "identifier",
-          "named": true
-        },
-        {
-          "type": "ref_expression",
           "named": true
         }
       ]
