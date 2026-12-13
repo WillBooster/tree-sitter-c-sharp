@@ -23,11 +23,8 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
     'class C { static T? F<T>() where T:class=>default; string? M()=>F<string>(); }',
     'class G<T>{} class C { G<int> M(){G<int> value=new();return value;} }',
     'class C { int M(object x) => x as Box<int, string>\n#if false\n]\n#endif\n+ 1; }',
-    'class C { bool M(object x, T y) => x is Box<int, long>\n#if false\n]\n#endif\n> y; }',
-    'var result = (x is A<int,C> + d);',
     'class G<T>{} class C { bool M(object value)=>value is G<int> item; }',
     'class G<T>{} unsafe class C { delegate*<G<int>,G<int>> F; bool M(int value)=>value is >0; }',
-    'unsafe class C { bool M(object x) => x is Box<delegate* unmanaged[Cdecl]<void>[]>; }',
     'unsafe class C { object M(object x) => x as Box<delegate* unmanaged[Stdcall]<ref int, void>[]>; }',
   ]) {
     const tree = parser.parse(source)!;
@@ -37,6 +34,26 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
     } finally {
       tree.delete();
     }
+  }
+});
+
+test.each([
+  ['List<Row>', 'Check(rows is List<Row>);'],
+  ['Box<int, long>', 'class C { bool M(object x, T y) => x is Box<int, long>\n#if false\n]\n#endif\n> y; }'],
+  ['A<int,C>', 'var result = (x is A<int,C> + d);'],
+  [
+    'Box<delegate* unmanaged[Cdecl]<void>[]>',
+    'unsafe class C { bool M(object x) => x is Box<delegate* unmanaged[Cdecl]<void>[]>; }',
+  ],
+])('keeps %s as the complete type pattern of an is test', (type, source) => {
+  const tree = parser.parse(source)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const pattern = tree.rootNode.descendantsOfType('is_pattern_expression')[0]?.childForFieldName('pattern');
+    expect(pattern?.type).toBe('type_pattern');
+    expect(pattern?.childForFieldName('type')?.text).toBe(type);
+  } finally {
+    tree.delete();
   }
 });
 
