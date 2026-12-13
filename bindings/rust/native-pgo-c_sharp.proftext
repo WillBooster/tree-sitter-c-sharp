@@ -106,6 +106,19 @@ scanner.c:buf_equals
 8267
 691
 
+scanner.c:can_end_operand
+# Func Hash:
+26025453535
+# Num Counters:
+6
+# Counter Values:
+0
+0
+0
+0
+0
+0
+
 scanner.c:condition_is_false
 # Func Hash:
 9369039345661490972
@@ -173,6 +186,18 @@ scanner.c:consume_run
 # Counter Values:
 8559
 33
+
+scanner.c:continues_attribute_prefix
+# Func Hash:
+2882526905729887
+# Num Counters:
+5
+# Counter Values:
+0
+0
+0
+0
+0
 
 scanner.c:continues_expression
 # Func Hash:
@@ -546,10 +571,15 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-1774532903744571861
+7458177510205387488
 # Num Counters:
-32
+37
 # Counter Values:
+0
+0
+0
+0
+0
 0
 0
 0
@@ -585,10 +615,13 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-16059968043498549227
+11415424636709245602
 # Num Counters:
-16
+19
 # Counter Values:
+0
+0
+0
 0
 0
 0
@@ -636,6 +669,16 @@ scanner.c:probe_text
 0
 0
 0
+0
+0
+0
+
+scanner.c:probe_word
+# Func Hash:
+11045770765
+# Num Counters:
+3
+# Counter Values:
 0
 0
 0

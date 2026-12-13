@@ -913,8 +913,13 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     return false;
 }
 
+enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
+
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
-static int32_t probe_next(TSLexer *lexer, unsigned nesting);
+static bool can_end_operand(int32_t c, bool attribute_prefix);
+static bool continues_attribute_prefix(TSLexer *lexer, int32_t c);
+static int32_t probe_word(TSLexer *lexer);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, bool top_level);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
@@ -922,25 +927,28 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
     bool attribute_prefix = true;
+    bool after_operand = false;
+    bool next_clause = false;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
-    while ((c = probe_next(lexer, nesting)) >= 0) {
+    while ((c = probe_next(lexer, nesting, !depth && !dollars)) >= 0) {
         if (!depth && is_ascii_in(c, stops)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
-        if (depth || dollars || !attribute_prefix) continue;
-        if (c == '=' && lexer->lookahead == '>') break;
-        if (c == ']' && !skip_trivia_and_directives(lexer)) {
-            if (lexer->lookahead == '.') return true;
-            attribute_prefix = is_ascii_in(lexer->lookahead, "[(?");
-        } else {
-            attribute_prefix = c == ')' && !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "=?");
-        }
+        if (depth || dollars || next_clause) continue;
+        bool arrow = c == '=' && lexer->lookahead == '>';
+        if (attribute_prefix && arrow) break;
+        // Keep looking for a lambda's colon even if its return type resembles a query clause.
+        next_clause = arrow || (after_operand && c == QUERY_DELIMITER);
+        after_operand = can_end_operand(c, attribute_prefix);
+        if (!attribute_prefix) continue;
+        attribute_prefix = continues_attribute_prefix(lexer, c);
+        if (c == ']' && lexer->lookahead == '.') return true;
     }
     if (dollars) return finish_hole(lexer, dollars, c);
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
-    return c != '?' || attribute_prefix;
+    return c != '?' || attribute_prefix || next_clause;
 }
 
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
@@ -949,9 +957,10 @@ static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
     return consume_run(lexer, '}') + (c == '}') >= dollars;
 }
 
-static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, bool top_level) {
     if (skip_trivia_and_directives(lexer)) return '/';
     if (at_eof(lexer)) return -1;
+    if (top_level && is_id_start(lexer->lookahead)) return probe_word(lexer);
     int32_t c = advance_skipping_literal(lexer);
     if (c == '$' || (c == '@' && lexer->lookahead == '$')) {
         return nesting < UINT8_MAX && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
@@ -962,6 +971,26 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting) {
     }
     if (is_id_continue(c)) advance_identifier(lexer);
     return c;
+}
+
+static bool can_end_operand(int32_t c, bool attribute_prefix) {
+    // A closing parenthesis elsewhere may be a cast on an identifier named select.
+    return is_ascii_in(c, "]}\"'0123456789") || (attribute_prefix && c == ')') || c == PROBE_LITERAL;
+}
+
+static bool continues_attribute_prefix(TSLexer *lexer, int32_t c) {
+    if (!is_ascii_in(c, "])") || skip_trivia_and_directives(lexer)) return false;
+    return is_ascii_in(lexer->lookahead, c == ']' ? "[(?" : "=?");
+}
+
+static int32_t probe_word(TSLexer *lexer) {
+    static const QuestionKeyword clauses[] = {"from", "join", "on", "equals", "into", "let", "orderby",
+                                              "ascending", "descending", "where", "group", "by", "select"};
+    static const QuestionKeyword literals[] = {"true", "false", "null", "this", "base"};
+    QuestionKeyword word;
+    size_t length = consume_identifier_into(lexer, word, sizeof word);
+    if (is_word(word, length, clauses, sizeof clauses / sizeof *clauses)) return QUERY_DELIMITER;
+    return is_word(word, length, literals, sizeof literals / sizeof *literals) ? PROBE_LITERAL : 0;
 }
 
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim) {
