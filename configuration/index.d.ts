@@ -33,10 +33,13 @@ export function project(source: string, symbols?: string[]): Projection;
 type WasmExports = typeof globalThis extends { WebAssembly: { Instance: { prototype: { exports: infer E } } } }
   ? E
   : Record<string, unknown>;
-type Bytes = ArrayBuffer | Uint8Array;
-type Payload = Response | Bytes;
-type Input = string | Request | URL | Payload | Promise<Payload>;
+type WasmModule = typeof globalThis extends { WebAssembly: { Module: { prototype: infer M } } } ? M & object : never;
+// DOM Module has no members. A plain union would also admit URLs, DataViews and promises of paths.
+type Compiled<T> = T extends WasmModule ? (keyof T extends keyof WasmModule ? T : never) : never;
+type Binary<T> = ArrayBuffer | Uint8Array | Compiled<NoInfer<T>>;
+type Payload<T> = Response | Binary<T>;
+type Input<T> = string | Request | URL | Payload<T> | Promise<Payload<T>>;
 
-export function initSync(options: { module: Bytes }): WasmExports;
-/** Await a URL before passing it in. Only responses and bytes may be promised. */
-export default function init(options?: { module_or_path: Input }): Promise<WasmExports>;
+export function initSync<T>(options: { module: T & Binary<T> }): WasmExports;
+/** Await a URL before passing it in. Only responses, bytes and compiled modules may be promised. */
+export default function init<T>(options?: { module_or_path: T & Input<Awaited<T>> }): Promise<WasmExports>;
