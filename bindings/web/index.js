@@ -13,16 +13,19 @@ export function initSync(options) {
   });
 }
 
-export default function initializeAsync(options) {
+export default async function initializeAsync(options) {
+  const input = options?.module_or_path;
+  const pending = typeof input?.then === 'function' ? Promise.resolve(input) : undefined;
+  // A caller's fetch can reject even when cached exports make the loader skip the getter.
+  void pending?.catch(() => {});
   return init({
     get module_or_path() {
-      return normalize(options?.module_or_path);
+      return pending ? pending.then(normalize) : normalize(input);
     },
   });
 }
 
 function normalize(input) {
-  if (typeof input?.then === 'function') return Promise.resolve(input).then(normalize);
   if (isForeign(input, globalThis.URL, 'href')) return input.href;
   if (isForeign(input, globalThis.Request, 'method')) return new Request(input);
   if (isForeign(input, globalThis.Response, 'status')) {
