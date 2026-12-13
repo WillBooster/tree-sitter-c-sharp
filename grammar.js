@@ -156,7 +156,6 @@ module.exports = grammar({
     [$._named_subpattern, $.subpattern],
     [$.positional_pattern_clause, $._untyped_positional_pattern_clause],
     [$._array_base_type, $.array_creation_expression],
-    [$.binary_expression, $._constant_binary_expression],
   ],
 
   externals: () => [
@@ -1234,6 +1233,7 @@ module.exports = grammar({
       choice(
         'base',
         $.binary_expression,
+        alias($._constant_binary_expression, $.binary_expression),
         $.interpolated_string_expression,
         $.conditional_expression,
         $.conditional_access_expression,
@@ -1375,17 +1375,9 @@ module.exports = grammar({
         .../** @type {[import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral, number][]} */ ([
           ['&&', PREC.LOGICAL_AND],
           ['||', PREC.LOGICAL_OR],
-          ['>>', PREC.SHIFT],
-          ['>>>', PREC.SHIFT],
-          ['<<', PREC.SHIFT],
           ['&', PREC.AND],
           ['^', PREC.XOR],
           ['|', PREC.OR],
-          ['+', PREC.ADD],
-          ['-', PREC.ADD],
-          ['*', PREC.MULT],
-          ['/', PREC.MULT],
-          ['%', PREC.MULT],
           [lessThan(), PREC.REL],
           ['<=', PREC.REL],
           ['==', PREC.EQUAL],
@@ -1418,12 +1410,9 @@ module.exports = grammar({
           ['/', PREC.MULT],
           ['%', PREC.MULT],
         ]).map(([operator, precedence]) =>
-          prec.dynamic(
-            1,
-            prec.left(
-              precedence,
-              seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
-            )
+          prec.left(
+            precedence,
+            seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
           )
         )
       ),
@@ -2414,7 +2403,7 @@ function memberAccessReceiver($) {
  */
 function constantPatternExpressions($) {
   return [
-    alias($._constant_binary_expression, $.binary_expression),
+    prec.dynamic(1, alias($._constant_binary_expression, $.binary_expression)),
     $.default_expression,
     $.interpolated_string_expression,
     $.parenthesized_expression,
