@@ -1142,27 +1142,19 @@ static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionR
     return true;
 }
 
-typedef enum {
-    COMPARISON,
-    TYPE_ARGUMENTS,
-    // An identifier follows `>`: a declaration (`out List<int> x`) or a second comparison (`F(a < b, c > d)`), which only
-    // the parse context tells apart.
-    TYPE_ARGUMENTS_OR_COMPARISON,
-} LessThanReading;
-
 // Reads the token after the closing `>` of type arguments: one of the followers that the C# compiler prefers as
 // closing them (§6.2.5), such as `(`, `)`, `.` or `;`, does, even where a comparison could also continue with it.
-static LessThanReading type_arguments_end(TSLexer *lexer, bool pattern) {
-    if (skip_trivia_and_directives(lexer)) return COMPARISON;
+static enum TokenType type_arguments_end(TSLexer *lexer, bool pattern) {
+    if (skip_trivia_and_directives(lexer)) return LESS_THAN;
     int32_t c = lexer->lookahead;
-    if (pattern && is_ascii_in(c, "<>")) return TYPE_ARGUMENTS;
-    if (is_id_start(c) || c == '@' || c == '\\') return pattern ? TYPE_ARGUMENTS : TYPE_ARGUMENTS_OR_COMPARISON;
+    if (pattern && is_ascii_in(c, "<>")) return TYPE_LIST_OPEN;
+    if (is_id_start(c) || c == '@' || c == '\\') return pattern ? TYPE_LIST_OPEN : TYPE_LIST_OR_LESS_THAN;
     if (c == '!' || c == '=') {
         advance(lexer);
         bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
-        return closes ? TYPE_ARGUMENTS : COMPARISON;
+        return closes ? TYPE_LIST_OPEN : LESS_THAN;
     }
-    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_ARGUMENTS : COMPARISON;
+    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_LIST_OPEN : LESS_THAN;
 }
 
 // Whether a token cannot follow a complete type (a name, `?`, `]`, or `>`) in type arguments: only a tuple element name
@@ -1237,17 +1229,17 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
     // In a type context the closing angle can precede an operator. Speculating on a comparison
     // at the comma in `o is A<T,U> x` would also reduce every enclosing conditional.
-    LessThanReading reading = TYPE_ARGUMENTS;
-    if (valid_symbols[LESS_THAN]) {
-        bool definite = false;
-        if (!valid_symbols[TYPE_LIST_OPEN] || !type_arguments_follow(lexer, &definite)) {
-            reading = COMPARISON;
-        } else if (!valid_symbols[AS_TYPE_END] && !(definite && valid_symbols[PATTERN_TYPE_END])) {
-            reading = type_arguments_end(lexer, valid_symbols[PATTERN_TYPE_END]);
-        }
+    lexer->result_symbol = TYPE_LIST_OPEN;
+    if (!valid_symbols[LESS_THAN]) return true;
+    bool definite = false;
+    bool pattern = valid_symbols[PATTERN_TYPE_END];
+    if (!valid_symbols[TYPE_LIST_OPEN] || !type_arguments_follow(lexer, &definite)) {
+        lexer->result_symbol = LESS_THAN;
+    } else if (pattern && lexer->lookahead == '>') {
+        // After a pattern, `A < B >>> n` shifts B, but `A<B>> n` compares the type test with n.
+        if (consume_run(lexer, '>') == 2 && lexer->lookahead != '=') lexer->result_symbol = LESS_THAN;
+    } else if (!valid_symbols[AS_TYPE_END] && !(definite && pattern)) {
+        lexer->result_symbol = type_arguments_end(lexer, pattern);
     }
-    lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
-        : reading == COMPARISON                      ? LESS_THAN
-                                                     : TYPE_LIST_OR_LESS_THAN;
     return true;
 }

@@ -82,12 +82,17 @@ test('retains arithmetic and parenthesized operands in every pattern context', (
 test.each([
   ['x is > Zero < b', 'c > d'],
   ['x is A < b', 'c > +d'],
-])('keeps tuple comparisons separate in (%s, %s)', (left, right) => {
+  ['x is not Limit < count >>> 3', 'c > d', 'count >>> 3'],
+])('keeps comparisons and shifts separate in (%s, %s)', (left, right, ...nested) => {
   const parser = new Parser().setLanguage(language);
   const tree = parser.parse(`var pair = (${left}, ${right});`)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
-    expect(tree.rootNode.descendantsOfType('binary_expression').map((node) => node.text)).toEqual([left, right]);
+    expect(tree.rootNode.descendantsOfType('binary_expression').map((node) => node.text)).toEqual([
+      left,
+      ...nested,
+      right,
+    ]);
   } finally {
     tree.delete();
     parser.delete();

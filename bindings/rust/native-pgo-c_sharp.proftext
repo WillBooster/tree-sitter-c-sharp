@@ -1046,24 +1046,28 @@ scanner.c:scan_lambda_paren_open
 
 scanner.c:scan_less_than
 # Func Hash:
-7878833385160278796
+9521393743191621437
 # Num Counters:
-14
+18
 # Counter Values:
 28
 3
 28
 25
-19
+6
 13
 16
 6
+0
+1
+0
+0
+0
+0
 5
 6
 6
 1
-10
-13
 
 scanner.c:scan_member_record_modifier
 # Func Hash:
