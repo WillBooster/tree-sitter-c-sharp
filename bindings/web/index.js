@@ -15,6 +15,9 @@ export default async function initializeAsync(options) {
   const kind = Object.prototype.toString.call(input);
   if (kind === '[object URL]') input = input.href;
   else if (kind === '[object Request]' && !(input instanceof Request)) input = new Request(input);
-  else if (kind === '[object Response]' && !(input instanceof Response)) input = new Response(input.body, input);
+  else if (kind === '[object Response]' && !(input instanceof Response)) {
+    if (!input.ok) throw new Error(`failed to fetch Wasm: ${input.status} ${input.statusText} fetching '${input.url}'`);
+    input = new Response(input.body, input);
+  }
   return init({ module_or_path: input });
 }
