@@ -937,12 +937,14 @@ typedef struct {
     bool pattern;
     bool overlapping;
     bool nested_bracket;
+    bool attribute_prefix;
+    bool after_operand;
 } ArmProbe;
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix);
-static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm);
+static bool probe_suffix(TSLexer *lexer, int32_t c, ArmProbe *arm, bool attribute_name, bool arrow);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm);
 static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent);
-static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix, bool as_type);
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool as_type);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t group_suffix(TSLexer *lexer, int32_t c, bool initial);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, ArmProbe *arm);
@@ -950,48 +952,57 @@ static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
 // code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
-// code-gauge-allow functionNcss -- The consumed suffix decides both lambda eligibility and clause boundaries.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting, bool as_type) {
     unsigned depth = dollars ? 0 : 1;
-    bool attribute_prefix = true;
-    bool after_operand = false;
-    ArmProbe arm = {0};
+    bool attribute_name = is_id_start(lexer->lookahead) || is_ascii_in(lexer->lookahead, "@\\");
+    ArmProbe arm = {.attribute_prefix = true};
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, depth, &arm)) >= 0) {
-        if (!depth && is_ascii_in(c, stops) && !nested_arm_token(lexer, &c, &arm, attribute_prefix)) break;
+        if (!depth && is_ascii_in(c, stops) && !nested_arm_token(lexer, &c, &arm)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
         if (depth || dollars || arm.clause == '=') continue;
         bool arrow = c == '=' && lexer->lookahead == '>';
-        if (attribute_prefix && arrow) break;
-        if (arm.clause == QUERY_DELIMITER) {
-            // A contextual name can be the return type in `[A] select (x) => x`.
-            attribute_prefix = c == ')';
-            continue;
-        }
-        if (arrow || (after_operand && c == QUERY_DELIMITER)) arm.clause = c;
-        after_operand = is_ascii_in(c, "]}\"'0123456789") || c == PROBE_LITERAL;
-        if (!attribute_prefix) continue;
-        // A closing parenthesis elsewhere may be a cast on an identifier named select.
-        after_operand |= c == ')';
-        int32_t suffix = group_suffix(lexer, c, true);
-        if (suffix < 0) return true;
-        attribute_prefix = is_ascii_in(suffix, c == ']' ? "[(?" : "=?");
-        after_operand &= suffix != '/';
+        if (arrow && arm.attribute_prefix && !arm.clause) break;
+        if (probe_suffix(lexer, c, &arm, attribute_name, arrow)) return true;
     }
     if (dollars) return finish_hole(lexer, dollars, c);
-    return finish_question(lexer, c, &arm, attribute_prefix, as_type);
+    return finish_question(lexer, c, &arm, as_type);
 }
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix) {
+static bool probe_suffix(TSLexer *lexer, int32_t c, ArmProbe *arm, bool attribute_name, bool arrow) {
+    if (arm->clause == QUERY_DELIMITER) {
+        if (arm->attribute_prefix && arrow) arm->clause = '=';
+        arm->attribute_prefix = c == ')';
+        return !attribute_name || c == QUERY_DELIMITER;
+    }
+    if (arrow || (arm->after_operand && c == QUERY_DELIMITER)) arm->clause = c;
+    arm->after_operand = is_ascii_in(c, "]}\"'0123456789") || c == PROBE_LITERAL;
+    if (!arm->attribute_prefix) return false;
+    // A closing parenthesis elsewhere may be a cast on an identifier named select.
+    arm->after_operand |= c == ')';
+    int32_t suffix = group_suffix(lexer, c, true);
+    if (suffix < 0) return true;
+    arm->attribute_prefix = is_ascii_in(suffix, c == ']' ? "[(?" : "=?");
+    arm->after_operand &= suffix != '/';
+    return false;
+}
+
+// code-gauge-allow functionCognitiveComplexity -- Nested questions and colons share the pending count and one overlap limit.
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
     if (arm->clause || lexer->result_symbol == TERNARY_QUESTION) return false;
-    if (*c == ':') return consume_arm_colon(lexer, arm);
     bool index = lexer->result_symbol == CONDITIONAL_ACCESS_QUESTION;
-    if (*c != '?' || (index && prefix)) return false;
+    if (*c == ':') {
+        if (arm->pending) arm->pending--;
+        else if (index && arm->overlapping) lexer->result_symbol = TERNARY_QUESTION;
+        else return false;
+        return true;
+    }
+    if (*c != '?' || (index && arm->attribute_prefix)) return false;
     bool adjacent = lexer->lookahead == '[';
-    if (index) arm->overlapping = true;
+    arm->overlapping |= index;
     if (consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
     if (lexer->lookahead == '[') {
         if (!index) return nested_rank(lexer, c, arm, adjacent);
@@ -999,17 +1010,6 @@ static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool pre
         arm->nested_bracket = true;
     }
     arm->pending++;
-    return true;
-}
-
-static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm) {
-    if (arm->pending) {
-        arm->pending--;
-        return true;
-    }
-    if (!arm->overlapping || lexer->result_symbol != CONDITIONAL_ACCESS_QUESTION) return false;
-    // A second separator can be a switch label. Keep probing to the next question or expression boundary.
-    lexer->result_symbol = TERNARY_QUESTION;
     return true;
 }
 
@@ -1046,21 +1046,18 @@ static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent
     return true;
 }
 
-static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix, bool as_type) {
-    if (arm->nested_bracket && as_type) {
-        lexer->result_symbol = NULLABLE_QUESTION;
-        return true;
-    }
-    if (lexer->result_symbol == TERNARY_QUESTION) return c != ':';
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool as_type) {
     // A nested bracket can claim the only colon. Never turn the outer arm into an index on that evidence.
+    bool extra_colon = lexer->result_symbol == TERNARY_QUESTION && c == ':';
     if (arm->nested_bracket) {
-        lexer->result_symbol = TERNARY_QUESTION;
-        return true;
+        lexer->result_symbol = as_type ? NULLABLE_QUESTION : TERNARY_QUESTION;
+        return as_type || !extra_colon;
     }
+    if (lexer->result_symbol == TERNARY_QUESTION) return !extra_colon;
     if (arm->clause == QUERY_DELIMITER && c != '=') return true;
     if (lexer->result_symbol == NULLABLE_QUESTION && ((c == ',' && !arm->clause) || (c == ':' && arm->overlapping))) return false;
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
-    return c != '?' || attribute_prefix || arm->clause;
+    return c != '?' || arm->attribute_prefix || arm->clause;
 }
 
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
