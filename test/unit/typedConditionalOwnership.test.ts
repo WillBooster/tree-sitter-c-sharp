@@ -105,6 +105,21 @@ test('keeps invocation ownership with different arguments and enclosing conditio
   }
 });
 
+test('keeps nullable array tests separate from nested empty collection arms', () => {
+  const parser = new Parser().setLanguage(language);
+  const source = 'var r = o is Box?[] && new C().Flag ? ready ? [] : first : fallback;';
+  const tree = parser.parse(source)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(
+      tree.rootNode.descendantsOfType('conditional_expression').map((node) => node.childForFieldName('condition')?.text)
+    ).toEqual(['o is Box?[] && new C().Flag', 'ready']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('separates typed switch guards from the following label', () => {
   const parser = new Parser().setLanguage(language);
   try {
