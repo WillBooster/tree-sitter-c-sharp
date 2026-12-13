@@ -52,13 +52,10 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$.enum_header],
-    [$._simple_designation, $.declaration_expression],
-    [$.parameter, $._simple_designation],
-    [$.parameter, $.tuple_element, $._simple_designation, $.declaration_expression],
     [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
-    [$._simple_name, $._generic_cast_type],
+    [$._simple_name, $._generic_type_name],
     [$._assignment_pointer_cast, $._lvalue_cast_expression],
     [$._assignment_pointer_expression, $._pointer_indirection_expression],
     [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
@@ -66,8 +63,7 @@ module.exports = grammar({
     [$._simple_name, $.type_parameter],
     [$._simple_name, $.subpattern],
 
-    [$.tuple_element, $.type_pattern],
-    [$.type_pattern, $.declaration_pattern],
+    [$.type, $.declaration_pattern],
     [$.tuple_element, $.using_variable_declarator],
 
     [$.tuple_pattern, $.parameter],
@@ -81,9 +77,9 @@ module.exports = grammar({
     [$.lvalue_expression, $.non_lvalue_expression],
 
     [$.type, $.attribute],
-    [$.type, $._array_base_type],
+    [$._as_type, $._as_nullable],
+    [$.as_expression, $._as_array_base],
     [$.type, $.array_creation_expression],
-    [$.type, $._pointer_base_type],
 
     [$.qualified_name, $.explicit_interface_specifier],
 
@@ -146,14 +142,20 @@ module.exports = grammar({
     [$._is_constant_pattern, $.non_lvalue_expression],
     [$._is_constant_pattern, $._expression_statement_expression],
     [$._name, $._is_constant_pattern, $.lvalue_expression],
-    [$.type, $.nullable_type],
+    [$._array_base_type, $.type_pattern],
+    [$.type, $.type_pattern, $.recursive_pattern],
+    [$._pointer_base_type, $.type_pattern],
+    [$.type_pattern, $.declaration_pattern],
+    [$.nullable_type, $.type_pattern],
+    [$.type, $._name_invocation_pattern, $.type_pattern, $.recursive_pattern],
+    [$.type, $.type_pattern],
+    [$.attribute, $.type_pattern],
     [$.nullable_type, $.array_creation_expression],
     [$.binary_expression, $._bitwise_constant_expression],
     [$._nameof_pattern, $._reserved_identifier],
     [$._named_subpattern, $.subpattern],
     [$.positional_pattern_clause, $._untyped_positional_pattern_clause],
     [$._array_base_type, $.array_creation_expression],
-    [$.binary_expression, $._constant_binary_expression],
   ],
 
   externals: () => [
@@ -193,6 +195,8 @@ module.exports = grammar({
     sym('_nullable_question'),
     sym('_ternary_question'),
     sym('_type_list_open'),
+    sym('_pattern_type_end'),
+    sym('_as_type_end'),
     sym('_less_than'),
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
@@ -225,6 +229,9 @@ module.exports = grammar({
 
   inline: ($) => [
     $._namespace_member_declaration,
+    $._unmodified_type,
+    $._non_array_type,
+    $._named_or_tuple_type,
     $._nullable_base_type,
     $._parameter_type_with_modifiers,
     $._top_level_item_no_statement,
@@ -487,7 +494,7 @@ module.exports = grammar({
 
     type_parameter_constraint: ($) =>
       choice(
-        seq('class', optional(nullableQuestion())),
+        seq('class', optional(alias(sym('_nullable_question'), '?'))),
         'struct',
         'default',
         'notnull',
@@ -801,45 +808,29 @@ module.exports = grammar({
         '>'
       ),
 
-    type: ($) =>
-      choice(
-        $.implicit_type,
-        $.array_type,
-        $._name,
-        $.nullable_type,
-        $.pointer_type,
-        $.function_pointer_type,
-        $.predefined_type,
-        $.tuple_type,
-        $.ref_type,
-        $.scoped_type
-      ),
+    type: ($) => choice($._unmodified_type, $.implicit_type, $.ref_type, $.scoped_type),
+
+    _unmodified_type: ($) => choice($.array_type, $._non_array_type),
+
+    _non_array_type: ($) => choice($._named_or_tuple_type, $.nullable_type, $.pointer_type, $.function_pointer_type),
+
+    _named_or_tuple_type: ($) => choice($._name, $.predefined_type, $.tuple_type),
 
     implicit_type: () => prec.dynamic(1, 'var'),
 
-    array_type: ($) => seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier)),
+    array_type: ($) => prec.dynamic(3, seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier))),
 
-    _array_base_type: ($) =>
-      choice(
-        $.array_type,
-        $._name,
-        $.nullable_type,
-        $.pointer_type,
-        $.function_pointer_type,
-        $.predefined_type,
-        $.tuple_type
-      ),
+    _array_base_type: ($) => $._unmodified_type,
 
-    array_rank_specifier: ($) => seq('[', commaSep(optional($.expression)), ']'),
+    array_rank_specifier: ($) => seq('[', commaSep(optional(prec.dynamic(-3, $.expression))), ']'),
 
     nullable_type: ($) => seq(field('type', $._nullable_base_type), nullableQuestion()),
 
-    _nullable_base_type: ($) => choice($.array_type, $._name, $.predefined_type, $.tuple_type),
+    _nullable_base_type: ($) => choice($.array_type, $._named_or_tuple_type),
 
     pointer_type: ($) => seq(field('type', $._pointer_base_type), '*'),
 
-    _pointer_base_type: ($) =>
-      choice($._name, $.nullable_type, $.pointer_type, $.function_pointer_type, $.predefined_type, $.tuple_type),
+    _pointer_base_type: ($) => $._non_array_type,
 
     function_pointer_type: ($) =>
       seq(
@@ -888,17 +879,7 @@ module.exports = grammar({
     // Right-associative so that a parameter's `ref int x` keeps `ref` as a modifier instead of reducing a ref_type.
     ref_type: ($) => prec.right(seq('ref', optional('readonly'), field('type', $.type))),
 
-    _ref_base_type: ($) =>
-      choice(
-        $.implicit_type,
-        $._name,
-        $.nullable_type,
-        $.array_type,
-        $.pointer_type,
-        $.function_pointer_type,
-        $.predefined_type,
-        $.tuple_type
-      ),
+    _ref_base_type: ($) => choice($._unmodified_type, $.implicit_type),
 
     scoped_type: ($) => seq('scoped', field('type', $._scoped_base_type)),
 
@@ -1075,13 +1056,18 @@ module.exports = grammar({
     _parenthesized_pattern_with_designation: ($) => seq('(', $._nonconstant_pattern, ')', $._simple_designation),
 
     constant_pattern: ($) =>
-      choice(alias($._bitwise_constant_expression, $.binary_expression), ...constantPatternExpressions($)),
+      choice(
+        alias($._bitwise_constant_expression, $.binary_expression),
+        $.member_access_expression,
+        ...constantPatternExpressions($)
+      ),
 
     // The pattern of `is` ends before a bitwise operator, which applies to the whole test (`x is A | B`) as in the C#
     // compiler, while delimited patterns (case labels, switch arms, subpatterns, list elements) may combine constants
     // with it (`A | B or C => ...`). Keeping `|` out of the `is` operand also keeps long `is ... |` chains linear.
     _is_pattern: ($) =>
       choice(
+        alias($._is_generic_type_pattern, $.type_pattern),
         alias($._is_constant_pattern, $.constant_pattern),
         alias($._is_negated_pattern, $.negated_pattern),
         alias($._is_and_pattern, $.and_pattern),
@@ -1089,7 +1075,11 @@ module.exports = grammar({
         ...nonconstantPatterns($, false)
       ),
 
-    _is_constant_pattern: ($) => choice(...constantPatternExpressions($)),
+    // A generic type must beat the constant binary expression so `x is A<int> >> n` shifts the entire test.
+    _is_generic_type_pattern: ($) => prec.dynamic(2, field('type', $._generic_type_name)),
+
+    _is_constant_pattern: ($) =>
+      choice(seq($.member_access_expression, optional(sym('_pattern_type_end'))), ...constantPatternExpressions($)),
 
     _is_negated_pattern: ($) => seq('not', $._is_pattern),
 
@@ -1130,9 +1120,7 @@ module.exports = grammar({
 
     parenthesized_pattern: ($) => seq('(', $._nonconstant_pattern, ')'),
 
-    // `var x` parses as a declaration_pattern with an implicit_type. `var (x, y)` also reads as a positional pattern
-    // of type `var` or, after `is`, as an invocation of `o is var`; each of those carries the implicit_type's dynamic
-    // precedence of 1, so this needs more.
+    // `var (x, y)` must outrank the positional recursive_pattern (1) that reads `var` as a name.
     var_pattern: ($) => prec.dynamic(2, seq('var', $.parenthesized_variable_designation)),
 
     // No associativity: tree-sitter 0.27 resolves a precedence tie with a right-associative reduce as a shift, which
@@ -1140,7 +1128,7 @@ module.exports = grammar({
     // A name such as `A.B` in `R(A.B or C)` also parses as a constant pattern. The negative dynamic precedence makes
     // that reading win whenever both survive; without it, the choice depends on the other GLR stack versions alive at
     // that point, so unrelated surrounding text could switch it.
-    type_pattern: ($) => prec.dynamic(-1, field('type', $.type)),
+    type_pattern: ($) => prec.dynamic(-1, field('type', $._unmodified_type)),
 
     // Left-associative so that a contextual keyword after `]` (`when` in a switch arm or section, `select` in a query)
     // ends the pattern instead of becoming its designation.
@@ -1175,7 +1163,7 @@ module.exports = grammar({
           ),
           prec.dynamic(1, seq($.positional_pattern_clause, $._simple_designation)),
           alias($._untyped_positional_pattern_clause, $.positional_pattern_clause),
-          seq(field('type', $.type), $.property_pattern_clause, optional($._simple_designation)),
+          seq(field('type', $._unmodified_type), $.property_pattern_clause, optional($._simple_designation)),
           // A positional clause follows only a name (above), a predefined type, or an array type. Letting any type take
           // one reads `Name(A.B)` once more, through `type`; after a syntax error, the extra GLR versions then exceed
           // the runtime's limit, and which reading survives depends on the versions alive, not on dynamic precedence.
@@ -1215,7 +1203,12 @@ module.exports = grammar({
     or_pattern: ($) =>
       prec.left(PREC.OR, seq(field('left', $.pattern), field('operator', 'or'), field('right', $.pattern))),
 
-    declaration_pattern: ($) => seq(field('type', $.type), $._simple_designation),
+    declaration_pattern: ($) =>
+      seq(
+        field('type', choice($._nullable_base_type, $.implicit_type)),
+        optional(sym('_pattern_type_end')),
+        $._simple_designation
+      ),
 
     _variable_designation: ($) => choice($._simple_designation, $.parenthesized_variable_designation),
 
@@ -1240,6 +1233,7 @@ module.exports = grammar({
       choice(
         'base',
         $.binary_expression,
+        alias($._constant_binary_expression, $.binary_expression),
         $.interpolated_string_expression,
         $.conditional_expression,
         $.conditional_access_expression,
@@ -1285,7 +1279,6 @@ module.exports = grammar({
         $.element_access_expression,
         // `__refvalue` denotes a storage location (`__refvalue(r, int) = 4`).
         $.refvalue_expression,
-        alias($.bracketed_argument_list, sym('element_binding_expression')),
         alias($._pointer_indirection_expression, $.prefix_unary_expression),
         alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
         // C# 14 null-conditional assignment: `obj?.x = v`, `obj?[i] = v`.
@@ -1313,6 +1306,7 @@ module.exports = grammar({
           'left',
           choice(
             $.lvalue_expression,
+            alias($.bracketed_argument_list, sym('element_binding_expression')),
             $.invocation_expression,
             // A parenthesized conditional of refs is assignable (`(c ? ref a : ref b) = v`).
             $.parenthesized_expression,
@@ -1381,17 +1375,9 @@ module.exports = grammar({
         .../** @type {[import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral, number][]} */ ([
           ['&&', PREC.LOGICAL_AND],
           ['||', PREC.LOGICAL_OR],
-          ['>>', PREC.SHIFT],
-          ['>>>', PREC.SHIFT],
-          ['<<', PREC.SHIFT],
           ['&', PREC.AND],
           ['^', PREC.XOR],
           ['|', PREC.OR],
-          ['+', PREC.ADD],
-          ['-', PREC.ADD],
-          ['*', PREC.MULT],
-          ['/', PREC.MULT],
-          ['%', PREC.MULT],
           [lessThan(), PREC.REL],
           ['<=', PREC.REL],
           ['==', PREC.EQUAL],
@@ -1424,12 +1410,9 @@ module.exports = grammar({
           ['/', PREC.MULT],
           ['%', PREC.MULT],
         ]).map(([operator, precedence]) =>
-          prec.dynamic(
-            1,
-            prec.left(
-              precedence,
-              seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
-            )
+          prec.left(
+            precedence,
+            seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
           )
         )
       ),
@@ -1565,7 +1548,27 @@ module.exports = grammar({
       ),
 
     as_expression: ($) =>
-      prec(PREC.REL, seq(field('left', $.expression), field('operator', 'as'), field('right', $.type))),
+      prec(
+        PREC.REL,
+        seq(
+          field('left', $.expression),
+          field('operator', 'as'),
+          field('right', $._as_type),
+          optional(sym('_as_type_end'))
+        )
+      ),
+
+    _as_base: ($) => choice(alias($._as_array, $.array_type), $._named_or_tuple_type),
+
+    _as_type: ($) => choice($._as_base, alias($._as_nullable, $.nullable_type), $.function_pointer_type),
+
+    _as_nullable: ($) => seq(field('type', $._as_base), nullableQuestion()),
+
+    _as_array_base: ($) => prec(PREC.REL, choice($._as_type, alias($._as_pointer, $.pointer_type))),
+
+    _as_pointer: ($) => seq(field('type', $._as_array_base), '*'),
+
+    _as_array: ($) => prec.dynamic(7, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
 
     is_pattern_expression: ($) =>
       prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
@@ -1576,12 +1579,12 @@ module.exports = grammar({
         choice(
           prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $.expression))),
           // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
-          // which outweighs the element access preference (+2) for `(items)[i]`.
-          prec.dynamic(3, seq('(', field('type', $._generic_cast_type), ')', field('value', $.collection_expression)))
+          // which outweighs the element access preference (+5) for `(items)[i]`.
+          prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
         )
       ),
 
-    _generic_cast_type: ($) =>
+    _generic_type_name: ($) =>
       choice(
         $.generic_name,
         alias($._qualified_generic_name, $.qualified_name),
@@ -1628,7 +1631,7 @@ module.exports = grammar({
     element_access_expression: ($) =>
       prec(
         PREC.POSTFIX,
-        prec.dynamic(2, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
+        prec.dynamic(5, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
       ),
 
     interpolated_string_expression: ($) =>
@@ -1676,7 +1679,11 @@ module.exports = grammar({
     interpolation_alignment_clause: ($) => seq(',', $.expression),
 
     interpolation_format_clause: () =>
-      seq(':', optional(sym('_file_directive_literal_context')), token.immediate(/[^}"\n\r\u0085\u2028\u2029]+/)),
+      seq(
+        alias(token(prec(1, ':')), ':'),
+        optional(sym('_file_directive_literal_context')),
+        token.immediate(prec(1, /[^}"\n\r\u0085\u2028\u2029]+/))
+      ),
 
     _multiline_interpolation: ($) =>
       seq(
@@ -1687,7 +1694,12 @@ module.exports = grammar({
         alias(sym('interpolation_close_brace'), sym('interpolation_brace'))
       ),
 
-    _multiline_interpolation_format_clause: () => seq(':', optional(sym('_file_directive_literal_context')), /[^}"]+/),
+    _multiline_interpolation_format_clause: () =>
+      seq(
+        alias(token(prec(1, ':')), ':'),
+        optional(sym('_file_directive_literal_context')),
+        token.immediate(prec(1, /[^}"]+/))
+      ),
 
     member_access_expression: ($) =>
       prec(
@@ -2039,8 +2051,6 @@ module.exports = grammar({
       );
     },
 
-    // The scanner keeps the first branch of each conditional section (unless its condition is the literal `false`) and
-    // reads the source that is not kept as `preproc_inactive` tokens (see `scan_preproc_inactive`).
     preproc_if: ($) => seq(preprocessor('if'), field('condition', $._preproc_expression), directiveEnd()),
 
     preproc_endif: () => seq(preprocessor('endif'), directiveEnd()),
@@ -2244,7 +2254,7 @@ function preprocessor(command) {
 }
 
 /**
- * The operand of a postfix operator, an invocation, an element access, or a member access. Besides `expression`, it
+ * The operand of a postfix unary operator, invocation, element access or conditional access. Besides `expression`, it
  * lists the forms that are operands of `&`, of the assignable `*`, or of the assignable cast: reaching them only
  * through `expression` would reduce the unary operator or the cast (precedence UNARY or CAST) before `expression`
  * (precedence 0) lets the postfix operator apply, reading `&a[0]` as `(&a)[0]` and `*(T*)f()[0]` as `(*(T*)f())[0]`.
@@ -2312,12 +2322,11 @@ function sep(rule, separator) {
   return optional(sep1(rule, separator));
 }
 
-/**
- * A nullable type `?`. Where an initializer or a contextual keyword follows, the scanner leaves the choice between it and
- * a ternary `?` to the parser with `_nullable_or_ternary_question`, which both accept.
- */
 function nullableQuestion() {
-  return choice(alias(sym('_nullable_question'), '?'), alias(sym('_nullable_or_ternary_question'), '?'));
+  return choice(
+    prec.dynamic(-3, alias(sym('_nullable_question'), '?')),
+    prec.dynamic(-5, alias(sym('_nullable_or_ternary_question'), '?'))
+  );
 }
 
 /**
@@ -2390,11 +2399,11 @@ function memberAccessReceiver($) {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'member_access_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
  */
 function constantPatternExpressions($) {
   return [
-    alias($._constant_binary_expression, $.binary_expression),
+    prec.dynamic(1, alias($._constant_binary_expression, $.binary_expression)),
     $.default_expression,
     $.interpolated_string_expression,
     $.parenthesized_expression,
@@ -2403,7 +2412,6 @@ function constantPatternExpressions($) {
     $.prefix_unary_expression,
     $.sizeof_expression,
     $.typeof_expression,
-    $.member_access_expression,
     alias($._name_invocation_pattern, $.invocation_expression),
     alias($._nameof_pattern, $.invocation_expression),
     alias($._complex_invocation_expression, $.invocation_expression),

@@ -1,7 +1,9 @@
-//! A C# build configuration projected onto the original UTF-8 byte coordinates.
+//! C# source as written or selected with a set of external symbols.
 
 mod condition;
 mod lexical;
+#[cfg(all(feature = "web", target_arch = "wasm32", target_os = "unknown"))]
+mod web;
 
 use condition::{evaluate, symbol};
 use lexical::LexicalState;
@@ -10,25 +12,32 @@ use std::{
     ops::Range,
 };
 
+use tree_sitter::SourceView;
+
 #[derive(Debug)]
 pub struct Projection<'a> {
-    pub source: &'a str,
-    pub code: String,
-    /// Ordered, non-overlapping ranges replaced with whitespace, excluding line endings.
-    pub excluded: Vec<Range<usize>>,
-    /// Active #define and #undef lines to restore when compiling a projected program.
+    pub view: SourceView<'a>,
+    /// Active #define and #undef lines to restore when compiling a selected program.
     pub definitions: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
-    /// Symbols read while selecting this view, including names defined in the file.
+    /// Names read while selecting a build, including file-local names.
     pub tested_symbols: HashSet<String>,
     /// Names read before an active local definition or undefinition overrides them.
     pub external_symbols: HashSet<String>,
 }
 
 #[derive(Debug)]
+#[cfg_attr(
+    all(feature = "web", target_arch = "wasm32", target_os = "unknown"),
+    derive(serde::Serialize)
+)]
 pub struct Branch {
-    /// The original #if, #elif or #else line, excluding its line ending.
+    /// Index of the #if branch in the same group.
+    pub group: usize,
+    /// The original directive line, excluding its line ending.
     pub directive: Range<usize>,
+    /// Original condition without the directive keyword or trailing line comment.
+    pub condition: Option<Range<usize>>,
     /// Up to the start of the next alternative or closing directive.
     pub body: Range<usize>,
     pub active: bool,
@@ -42,65 +51,83 @@ struct Symbols {
 struct Group {
     parent_active: bool,
     taken: bool,
-    has_else: bool,
     branch: usize,
+    first: usize,
 }
 
-/// Select a configuration. An empty symbol set explicitly leaves all external symbols undefined.
-/// Local definitions take effect in source order. The input is never modified.
-// code-gauge-allow functionCognitiveComplexity -- A single source pass keeps active definitions, lexical context and masked offsets in sync.
+/// Select a configuration, including a build with no external symbols.
 pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, String> {
-    let external = symbols
-        .iter()
-        .map(|name| symbol(name))
-        .collect::<Result<HashSet<_>, _>>()?;
-    let mut defined = Symbols {
-        external,
-        local: HashMap::new(),
-    };
+    select(source, Some(symbols))
+}
+
+/// Pass `None` for the written file or `Some(&[])` for a build with no external definitions.
+/// Parsing `&projection.view` retains the original UTF-8 byte positions in either case.
+/// Use the written view for round trips. It has no build metadata.
+/// For exact branch ranges, pass `Some(symbols)`. A directive inside a comment
+/// in one build can delimit a disabled region in another.
+pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
+    let (mut projection, excluded) = scan(source, symbols)?;
+    if let Some(excluded) = excluded {
+        projection.view = SourceView::selected(source, excluded)
+            .map_err(|index| format!("Invalid exclusion at index {index}"))?;
+    }
+    Ok(projection)
+}
+
+type Selection<'a> = (Projection<'a>, Option<Vec<Range<usize>>>);
+
+fn scan<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Selection<'a>, String> {
     let mut projection = Projection {
-        source,
-        code: String::with_capacity(source.len()),
-        excluded: Vec::new(),
+        view: SourceView::written(source),
         definitions: Vec::new(),
         branches: Vec::new(),
         tested_symbols: HashSet::new(),
         external_symbols: HashSet::new(),
     };
-    let mut lexical = LexicalState::default();
+    let Some(symbols) = symbols else {
+        return Ok((projection, None));
+    };
+    let external = symbols
+        .iter()
+        .map(|s| symbol(s))
+        .collect::<Result<_, _>>()?;
+    let mut defined = Symbols {
+        external,
+        local: HashMap::new(),
+    };
     let mut groups = Vec::new();
+    let mut lexical = LexicalState::default();
+    let mut excluded = Vec::new();
     let mut active = true;
     let mut offset = 0;
     while offset < source.len() {
         let (line, end) = line_at(source, offset);
-        let directive = (!active || lexical.in_code())
-            .then(|| conditional(line))
-            .flatten();
-        if let Some(command) = directive {
+        let command =
+            if !active || (lexical.in_code() && line.trim_start_matches(space).starts_with('#')) {
+                directive(line)
+            } else {
+                lexical.consume(line);
+                None
+            };
+        if let Some(command) = command {
             active = projection
                 .process(&mut groups, &mut defined, active, offset..end, command)
                 .map_err(|error| format!("{error} at byte {offset}"))?;
-        } else if active && !(lexical.in_code() && line.trim_start_matches(space).starts_with('#'))
-        {
-            lexical.consume(line);
         }
-        let body_end = offset + line.len();
-        if active && matches!(directive, Some(("define" | "undef", _))) {
-            projection.definitions.push(offset..body_end);
+        if !line.is_empty() {
+            projection.record_line(
+                &mut excluded,
+                offset..offset + line.len(),
+                active,
+                command.map(|v| v.0),
+            );
         }
-        if (!active || directive.is_some()) && !line.is_empty() {
-            projection.excluded.push(offset..body_end);
-            projection.code.extend(std::iter::repeat_n(' ', line.len()));
-        } else {
-            projection.code.push_str(line);
-        }
-        projection.code.push_str(&source[body_end..end]);
         offset = end;
     }
     if !groups.is_empty() {
         return Err("Missing #endif".into());
     }
-    Ok(projection)
+    Ok((projection, Some(excluded)))
 }
 
 impl Projection<'_> {
@@ -112,53 +139,40 @@ impl Projection<'_> {
         range: Range<usize>,
         (kind, argument): (&str, &str),
     ) -> Result<bool, String> {
+        if matches!(kind, "define" | "undef") {
+            if active {
+                update(defined, kind, argument)?;
+            }
+            return Ok(active);
+        }
         let index = self.branches.len();
-        let selected = match kind {
-            "define" | "undef" => {
-                if active {
-                    defined
-                        .local
-                        .insert(definition_name(argument)?, kind == "define");
-                }
-                return Ok(active);
+        if kind == "if" {
+            groups.push(Group {
+                parent_active: active,
+                taken: false,
+                branch: index,
+                first: index,
+            });
+        } else {
+            let group = groups.last().ok_or_else(|| format!("Unexpected #{kind}"))?;
+            self.branches[group.branch].body.end = range.start;
+            if kind == "endif" {
+                return Ok(groups.pop().unwrap().parent_active);
             }
-            "if" => {
-                let selected = active && self.condition(argument, defined)?;
-                groups.push(Group {
-                    parent_active: active,
-                    taken: selected,
-                    has_else: false,
-                    branch: index,
-                });
-                selected
+            if self.branches[group.branch].condition.is_none() {
+                return Err(format!("Unexpected #{kind} after #else"));
             }
-            _ => {
-                let group = groups
-                    .last_mut()
-                    .ok_or_else(|| format!("Unexpected #{kind}"))?;
-                self.branches[group.branch].body.end = range.start;
-                if kind == "endif" {
-                    return Ok(groups.pop().unwrap().parent_active);
-                }
-                if group.has_else {
-                    return Err(format!("Unexpected #{kind} after #else"));
-                }
-                group.has_else = kind == "else";
-                let selected = group.parent_active
-                    && !group.taken
-                    && (group.has_else || self.condition(argument, defined)?);
-                group.taken |= selected;
-                group.branch = index;
-                selected
-            }
-        };
-        self.branches.push(Branch {
-            directive: range.start..range.start + line_at(self.source, range.start).0.len(),
-            body: range.end..range.end,
-            active: selected,
-        });
+        }
+        let group = groups.last_mut().unwrap();
+        group.branch = index;
+        let selected = group.parent_active
+            && !group.taken
+            && (kind == "else" || self.condition(argument, defined)?);
+        group.taken |= selected;
+        self.record_branch(group.first, range, (kind, argument), selected);
         Ok(selected)
     }
+
     fn condition(&mut self, argument: &str, defined: &Symbols) -> Result<bool, String> {
         evaluate(argument, |name| {
             let value = defined.local.get(&name).copied().unwrap_or_else(|| {
@@ -168,6 +182,41 @@ impl Projection<'_> {
             self.tested_symbols.insert(name);
             value
         })
+    }
+
+    fn record_line(
+        &mut self,
+        excluded: &mut Vec<Range<usize>>,
+        extent: Range<usize>,
+        active: bool,
+        directive: Option<&str>,
+    ) {
+        if active && matches!(directive, Some("define" | "undef")) {
+            self.definitions.push(extent.clone());
+        }
+        if !active || directive.is_some() {
+            excluded.push(extent);
+        }
+    }
+
+    fn record_branch(
+        &mut self,
+        group: usize,
+        range: Range<usize>,
+        (kind, argument): (&str, &str),
+        active: bool,
+    ) {
+        let source = self.view.source();
+        let start = argument.as_ptr() as usize - source.as_ptr() as usize;
+        let condition =
+            (kind != "else").then_some(start..start + argument.trim_end_matches(space).len());
+        self.branches.push(Branch {
+            group,
+            directive: range.start..range.start + line_at(source, range.start).0.len(),
+            condition,
+            body: range.end..source.len(),
+            active,
+        });
     }
 }
 
@@ -179,20 +228,17 @@ fn line_at(source: &str, start: usize) -> (&str, usize) {
     else {
         return (text, source.len());
     };
-    let width = if text[i..].starts_with("\r\n") {
-        2
-    } else {
-        newline.len_utf8()
-    };
+    let width = newline.len_utf8() + usize::from(text[i..].starts_with("\r\n"));
     (&text[..i], start + i + width)
 }
 
-fn definition_name(argument: &str) -> Result<String, String> {
+fn update(defined: &mut Symbols, kind: &str, argument: &str) -> Result<(), String> {
     let (token, trivia) = argument.split_once(separator).unwrap_or((argument, ""));
     if !trivia.trim_matches(space).is_empty() {
         return Err("Unexpected text after conditional symbol".into());
     }
-    symbol(token)
+    defined.local.insert(symbol(token)?, kind == "define");
+    Ok(())
 }
 
 fn space(c: char) -> bool {
@@ -203,7 +249,7 @@ fn separator(c: char) -> bool {
     c.is_whitespace() || c == '\u{1a}'
 }
 
-fn conditional(line: &str) -> Option<(&str, &str)> {
+fn directive(line: &str) -> Option<(&str, &str)> {
     let tail = line
         .trim_start_matches(space)
         .strip_prefix('#')?
@@ -213,20 +259,66 @@ fn conditional(line: &str) -> Option<(&str, &str)> {
     if rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
         return None;
     }
-    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef").then(|| {
-        (
-            kind,
-            rest.split_once("//")
-                .map_or(rest, |v| v.0)
-                .trim_start_matches(space),
-        )
-    })
+    let arg = rest
+        .split_once("//")
+        .map_or(rest, |v| v.0)
+        .trim_start_matches(space);
+    matches!(kind, "if" | "elif" | "else" | "endif" | "define" | "undef").then_some((kind, arg))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::project;
+    use super::{project, select};
     use tree_sitter::Parser;
+
+    #[test]
+    fn written_arms_round_trip_without_choosing_a_build() {
+        let source =
+            "#if DEBUG // note\r\n#if TRACE\r\n💡\r\n#endif\r\n#else\r\nclass A {}\r\n#endif";
+        let written = select(source, None).unwrap();
+        assert_eq!(written.view.code(), source);
+        assert!(written.view.excluded().is_none());
+        assert!(written.branches.is_empty());
+        let debug = project(source, &["DEBUG"]).unwrap();
+        assert!(debug.tested_symbols.contains("TRACE"));
+        let [first, nested, last] = debug.branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(&source[first.condition.clone().unwrap()], "DEBUG");
+        assert_eq!(&source[nested.body.clone()], "💡\r\n");
+        assert_eq!(first.group, last.group);
+        assert_ne!(first.group, nested.group);
+        assert!(last.condition.is_none());
+
+        let empty = select(source, Some(&[])).unwrap();
+        assert_eq!(empty.view.source(), source);
+        assert_eq!(empty.view.code().trim(), "class A {}");
+        assert!(empty.branches[2].active);
+        let offset = empty.view.code().find("class").unwrap();
+        assert_eq!(offset, source.find("class").unwrap());
+        assert_eq!(empty.view.line_index().point(offset).unwrap().row, 5);
+    }
+
+    #[test]
+    fn branch_boundaries_depend_on_the_selected_lexical_context() {
+        let source = "#if A\n/*\n#endif\n#if false\n*/\n#endif\nclass Following {}";
+        let on = project(source, &["A"]).unwrap();
+        let off = project(source, &[]).unwrap();
+        assert_eq!(on.branches.len(), 1);
+        assert_eq!(
+            &source[on.branches[0].body.clone()],
+            "/*\n#endif\n#if false\n*/\n"
+        );
+        assert_eq!(off.branches.len(), 2);
+        assert_eq!(&source[off.branches[0].body.clone()], "/*\n");
+        assert_eq!(&source[off.branches[1].body.clone()], "*/\n");
+        for build in [on, off] {
+            let mut parser = Parser::new();
+            parser.set_language(&crate::LANGUAGE.into()).unwrap();
+            let tree = parser.parse(&build.view).unwrap();
+            assert!(!tree.root_node().has_error());
+        }
+    }
 
     #[test]
     fn selected_statements_retain_original_positions() {
@@ -239,8 +331,8 @@ mod tests {
         let mut parser = Parser::new();
         parser.set_language(&crate::LANGUAGE.into()).unwrap();
         for (symbols, expected) in [(&["OLD"][..], "1"), (&["TRACE", "DEBUG"][..], "2")] {
-            let view = project(source, symbols).unwrap();
-            let tree = parser.parse(&view.code).unwrap();
+            let projection = project(source, symbols).unwrap();
+            let tree = parser.parse(&projection.view).unwrap();
             let root = tree.root_node();
             assert!(!root.has_error(), "{}", root.to_sexp());
             let start = source.find(expected).unwrap();
@@ -249,13 +341,13 @@ mod tests {
                 .unwrap();
             assert_eq!(value.kind(), "integer_literal");
             assert_eq!(&source[value.byte_range()], expected);
-            let branch = view
+            let branch = projection
                 .branches
                 .iter()
                 .find(|b| b.active && b.body.contains(&start))
                 .unwrap();
             assert!(source[branch.directive.clone()].starts_with("#"));
-            assert_eq!(view.code.len(), source.len());
+            assert_eq!(projection.view.code().len(), source.len());
         }
     }
 
@@ -284,12 +376,16 @@ mod tests {
 #else
 var active = true;
 #endif"####;
-        let view = project(source, &[]).unwrap();
-        assert_eq!(view.branches.len(), 2);
-        assert!(view.code.contains("#if DEBUG"));
-        assert!(view.code.contains("var active"));
-        assert!(!view.code.contains("unfinished"));
-        assert!(project("#if DEBUG\n", &[]).is_err());
+        let projection = project(source, &[]).unwrap();
+        assert_eq!(projection.branches.len(), 2);
+        assert!(projection.view.code().contains("#if DEBUG"));
+        assert!(projection.view.code().contains("var active"));
+        assert!(!projection.view.code().contains("unfinished"));
+        let open = "#if DEBUG\n/*";
+        let written = select(open, None).unwrap();
+        assert_eq!(written.view.code(), open);
+        assert!(written.branches.is_empty());
+        assert!(project(open, &[]).is_err());
     }
 
     #[test]
@@ -302,23 +398,29 @@ var active = true;
             let source = format!(
                 "System.Console.WriteLine({value});\n#if DEBUG\nSystem.Console.WriteLine(\"debug\");\n#else\nSystem.Console.WriteLine(\"release\");\n#endif\n"
             );
-            let view = project(&source, &["DEBUG"]).unwrap();
-            assert!(view.code.contains(value));
-            assert!(!view.code.contains("release"));
-            assert_eq!(view.branches.len(), 2);
+            let projection = project(&source, &["DEBUG"]).unwrap();
+            assert!(projection.view.code().contains(value));
+            assert!(!projection.view.code().contains("release"));
+            assert_eq!(projection.branches.len(), 2);
         }
     }
 
     #[test]
     fn parser_sees_only_selected_code_after_unicode_directives() {
         let source = "#define false\u{feff} \u{feff}\t// keep\n#undef true\u{feff}\n#define \\u0066alse\n#undef \\u0074rue\n#define f\u{200c}alse\n# \u{feff}if !DE\u{feff}BUG\n#define OTHER\n#else\n#\u{2003}define\u{2003}LO\u{feff}CAL \u{feff}\n#endif\n#if \u{feff}LOCAL && \\u0074rue && !\\u0066alse\nclass A {}\n#endif\n";
-        let view = project(source, &["DEBUG"]).unwrap();
+        let projection = project(source, &["DEBUG"]).unwrap();
         let mut parser = Parser::new();
         parser.set_language(&crate::LANGUAGE.into()).unwrap();
-        assert!(!parser.parse(&view.code).unwrap().root_node().has_error());
-        assert_eq!(view.code.trim(), "class A {}");
+        assert!(
+            !parser
+                .parse(&projection.view)
+                .unwrap()
+                .root_node()
+                .has_error()
+        );
+        assert_eq!(projection.view.code().trim(), "class A {}");
         assert_eq!(
-            &source[view.definitions.last().unwrap().clone()],
+            &source[projection.definitions.last().unwrap().clone()],
             "#\u{2003}define\u{2003}LO\u{feff}CAL \u{feff}"
         );
     }

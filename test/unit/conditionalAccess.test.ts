@@ -8,12 +8,39 @@ beforeAll(async () => {
   language = await Language.load('tree-sitter-c_sharp.wasm');
 });
 
+test('keeps the source index and case label around a typed query projection', () => {
+  const parser = new Parser().setLanguage(language);
+  const query = 'from row in rows ? [key] select static global::Types.@where (int n) => new()';
+  const tree = parser.parse(`switch (value) { case var _ when ${query}: Done: break; }`)!;
+  try {
+    const root = tree.rootNode;
+    expect(root.hasError).toBe(false);
+    expect(root.descendantsOfType('query_expression')[0]?.text).toBe(query);
+    expect(root.descendantsOfType('conditional_access_expression')[0]?.text).toBe('rows ? [key]');
+    expect(root.descendantsOfType('labeled_statement')[0]?.text).toBe('Done: break;');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('binds conditional member and element access before surrounding operators', () => {
   const parser = new Parser();
   parser.setLanguage(language);
   try {
-    for (const access of ['x?.Member', 'x?[0]']) {
+    for (const access of ['x?.Member', 'x?[0]', 'x ? [0]']) {
       for (const expression of [
+        `${access} /* trailing */ + y`,
+        `${access}\n#if false\n];\n#endif\n+ y`,
+        `y switch { 0 when ${access} == 42 => value ?? 1, _ => 2 }`,
+        `y switch { 0 when ${access}(y)(z) => 1, _ => 2 }`,
+        `y switch { 0 when ${access} is > 0 && checks[0]() => 1, _ => 2 }`,
+        `flag ? from y in ${access} where y > 0 select y : fallback`,
+        `from y in ${access} where y > 0 select (int i) => i + y`,
+        `flag ? from y in ${access} select (int i) => i + y : fallback`,
+        `from y in ys orderby ${access} descending select y ?? 0`,
+        `from y in ys let z = ${access} select flag ? 1 : z`,
+        `from y in ys select ${access} into z select z ?? 0`,
         `y || ${access}`,
         `y && ${access}`,
         `y + ${access}`,
@@ -24,7 +51,7 @@ test('binds conditional member and element access before surrounding operators',
         `-${access}`,
         `await ${access}`,
         `(T)${access}`,
-        `y ? ${access} : z`,
+        ...(access === 'x ? [0]' ? [] : [`y ? ${access} : z`]),
         `y ? z : ${access}`,
       ]) {
         const tree = parser.parse(`var result = ${expression};`)!;
@@ -621,6 +648,19 @@ c
 d
 #endif
 :e]`,
+    'flag ?\n#if (false)\n/*\n#elif A && !A\n/*\n#else\n[1]\n#endif\n: [2] /* trailing */',
+    `flag ? [${'('.repeat(128)}other ?? x${')'.repeat(128)}] : []`,
+    `flag ? [${'$"{'.repeat(65)}x${'}"'.repeat(65)}] : []`,
+    'flag ? [$"{x::]}", $"{(global::N.F())::]}"] : []',
+    'flag ? [$"{1::]}"] : []',
+    'value is int ? String\n#if false\n]; :\n#endif\n(int n) => n.ToString() : n => ""',
+    'flag ? [1] /.5.AsDivisor() : fallback',
+    'flag ? [A] select (int x) => x : fallback',
+    'flag ? [A] select.where<group> (int x) => throw new Exception() : fallback',
+    'flag ? [A] ()\n#if false\nunused;\n#endif\n=> 1 : () => 2',
+    'flag ? [A]\n#line 100\n(int, int) (int x) => (x, x) : fallback',
+    'flag ? items ?[i] : fallback',
+    'flag ? items ?[0\n#if false\n];\n#endif\n]\n#if false\n#else\n:\n#endif\nfallback',
     'list?[0] != null ? (int?)list[0] : null',
     '(x?[1] ? 1 : typeof(T?))',
     'M(a?[0] ? default(int?) : null)',

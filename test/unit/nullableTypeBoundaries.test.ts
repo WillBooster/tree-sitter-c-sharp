@@ -47,12 +47,31 @@ test('completes nullable as-types before binary operators and type tests', () =>
     'a as T? is not null',
     '(a as T?) == b',
     'a as T?[] == b',
+    'o is int?\n#if false\n/*\n#endif\n[\n#if true\n#endif\n]',
+    'o is int?[\n#line 6\n,]',
     'a as T? ?? b',
     'a?[0] as T? != b',
     'a?[0] as T? && b',
     'a?[0] as T? is U',
     'a?[0] as T? as U',
   ]);
+});
+
+test('keeps nullable local functions across directives in the header', () => {
+  const parser = new Parser().setLanguage(language);
+  const gap = '\n#if false\n>)\n#endif\n';
+  const literal = '$"{@"\n#if false\n"}"';
+  const tree = parser.parse(
+    `class C { void M() { C? Build${gap}<${gap}T>${gap}(${gap}T arg, string s = ${literal})\n#line 100\n=> null; } }`
+  )!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const [local] = tree.rootNode.descendantsOfType('local_function_statement');
+    expect(local?.descendantsOfType('nullable_type').map((type) => type.text)).toEqual(['C?']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
 });
 
 test('preserves nullable ownership before function-pointer calling conventions', () => {
@@ -66,9 +85,14 @@ test('preserves nullable ownership before function-pointer calling conventions',
   ]);
 });
 
-test('keeps a nullable declaration across a disabled branch and a line mapping', () => {
+test.each([
+  'T?\n#if false\nunused;\n#endif\nvalue\n#line hidden\n= null;',
+  'T? value\n#if true\n#endif\n;',
+  'T?\n#if false\nunused\n#else\nvalue\n#endif\n= null;',
+  'T?\n#if false\nunused\n#else\nvalue\n#endif\n#line hidden\n= null;',
+])('keeps a nullable declaration across directives in %j', (source) => {
   const parser = new Parser().setLanguage(language);
-  const tree = parser.parse('T?\n#if false\nunused;\n#endif\nvalue\n#line hidden\n= null;')!;
+  const tree = parser.parse(source)!;
   try {
     expect(tree.rootNode.hasError).toBe(false);
     const declaration = tree.rootNode.descendantsOfType('variable_declaration')[0]!;
@@ -226,6 +250,21 @@ test('retains nullable operands before relational and unary is-patterns', () => 
       }
     }
   } finally {
+    parser.delete();
+  }
+});
+
+test('keeps a nullable reference return type on the lambda across disabled text', () => {
+  const parser = new Parser().setLanguage(language);
+  const body = 'ref flag ? ref first : ref second';
+  const tree = parser.parse(`var read = ref Item?\n#if false\n)\n#endif\n() => ${body};`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const [lambda] = tree.rootNode.descendantsOfType('lambda_expression');
+    expect(lambda?.childForFieldName('type')?.text).toBe('ref Item?');
+    expect(lambda?.childForFieldName('body')?.text).toBe(body);
+  } finally {
+    tree.delete();
     parser.delete();
   }
 });

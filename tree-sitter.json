@@ -14,6 +14,7 @@
         "src/pragmaDirectives.h",
         "src/preprocInactive.h",
         "src/recordKeyword.h",
+        "src/typeArguments.h",
         "src/tree_sitter/alloc.h",
         "src/tree_sitter/array.h",
         "src/tree_sitter/parser.h"

@@ -39,6 +39,8 @@ enum TokenType {
     NULLABLE_QUESTION,
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
+    PATTERN_TYPE_END,
+    AS_TYPE_END,
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
@@ -74,6 +76,7 @@ typedef struct {
     uint8_t quote_count;
     bool next_file_directive;
     Array(Interpolation) interpolation_stack;
+    uint32_t probe_ends[128];
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -90,10 +93,10 @@ static inline bool is_space_but_line_feed(int32_t c) {
     return c == '\t' || c == '\v' || c == '\f' || c == '\r' || c == ' ' || c == 0xA0 || c == 0x3000 || c == 0xFEFF;
 }
 
+static unsigned consume_run(TSLexer *lexer, int32_t c);
 static bool skip_block_comment(TSLexer *lexer);
 static void advance_to_line_end(TSLexer *lexer);
 
-// The parameter-list caller requires a consumed non-comment slash to remain invalid.
 // Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
 static bool skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
@@ -290,7 +293,8 @@ static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
-static bool scan_question(TSLexer *lexer, const bool *valid_symbols);
+static bool skip_inactive_section(TSLexer *lexer);
+static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
 typedef enum {
     QUESTION_NOT_STARTED,
@@ -353,7 +357,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
          valid_symbols[CREATION_NULLABLE_QUESTION]) &&
         !valid_symbols[OPT_SEMI]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
-        if (lexer->lookahead == '?') return scan_question(lexer, valid_symbols);
+        if (lexer->lookahead == '?') return scan_question(scanner, lexer, valid_symbols);
     }
 
     if ((valid_symbols[TYPE_LIST_OPEN] || valid_symbols[LESS_THAN]) && !valid_symbols[OPT_SEMI]) {
@@ -406,26 +410,16 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if (valid_symbols[RAW_STRING_START]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
 
-        if (lexer->lookahead == '"') {
-            while (lexer->lookahead == '"') {
-                advance(lexer);
-                quote_count++;
-            }
-
-            if (quote_count >= 3) {
-                lexer->result_symbol = RAW_STRING_START;
-                scanner->quote_count = quote_count;
-                return true;
-            }
+        quote_count = consume_run(lexer, '"');
+        if (quote_count >= 3) {
+            lexer->result_symbol = RAW_STRING_START;
+            scanner->quote_count = quote_count;
+            return true;
         }
     }
 
     if (valid_symbols[RAW_STRING_END] && lexer->lookahead == '"') {
-        while (lexer->lookahead == '"') {
-            advance(lexer);
-            quote_count++;
-        }
-
+        quote_count = consume_run(lexer, '"');
         if (quote_count == scanner->quote_count) {
             lexer->result_symbol = RAW_STRING_END;
             scanner->quote_count = 0;
@@ -439,13 +433,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (!at_eof(lexer)) {
             if (lexer->lookahead == '"') {
                 lexer->mark_end(lexer);
-                quote_count = 0;
-
-                while (lexer->lookahead == '"') {
-                    advance(lexer);
-                    quote_count++;
-                }
-
+                quote_count = consume_run(lexer, '"');
                 if (quote_count == scanner->quote_count) {
                     lexer->result_symbol = RAW_STRING_CONTENT;
                     return true;
@@ -463,19 +451,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         valid_symbols[INTERPOLATION_RAW_START]) {
         while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
 
-        uint8_t dollar_advanced = 0;
-
-        bool is_verbatim = false;
-
-        if (lexer->lookahead == '@') {
-            is_verbatim = true;
-            advance(lexer);
-        }
-
-        while (lexer->lookahead == '$' && quote_count == 0) {
-            advance(lexer);
-            dollar_advanced++;
-        }
+        bool is_verbatim = lexer->lookahead == '@';
+        if (is_verbatim) advance(lexer);
+        uint8_t dollar_advanced = quote_count ? 0 : consume_run(lexer, '$');
 
         if (dollar_advanced > 0 && (lexer->lookahead == '"' || lexer->lookahead == '@')) {
             lexer->result_symbol = INTERPOLATION_REGULAR_START;
@@ -621,12 +599,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                     lexer->mark_end(lexer);
                     advance(lexer);
                     if (lexer->lookahead == '"') {
-                        advance(lexer);
-                        uint8_t quote_advanced = 2;
-                        while (lexer->lookahead == '"') {
-                            quote_advanced++;
-                            advance(lexer);
-                        }
+                        uint8_t quote_advanced = 1 + consume_run(lexer, '"');
                         if (quote_advanced == current_interpolation->quote_count) return did_advance;
                     }
                 }
@@ -766,34 +739,6 @@ static bool is_word(const char *word, size_t length, const QuestionKeyword *word
     return false;
 }
 
-// Skips a type parameter list, which the lexer is at, spending the shared lookahead budget. Attribute groups on the
-// parameters may hold any argument tokens.
-static bool skip_type_parameters(TSLexer *lexer, unsigned *budget) {
-    for (unsigned angles = 0, brackets = 0; *budget > 0; (*budget)--) {
-        if (skip_ws_and_comments(lexer) && brackets == 0) return false;
-        int32_t c = lexer->lookahead;
-        if (at_eof(lexer) || (brackets == 0 && !is_id_continue(c) && !is_ascii_in(c, "<>,[]@"))) return false;
-        c = advance_skipping_literal(lexer);
-        brackets += (c == '[') - (c == ']');
-        if (brackets == 0) angles += (c == '<') - (c == '>');
-        if (brackets == 0 && c == '>' && angles == 0) return true;
-    }
-    return false;
-}
-
-// Whether a local function body or constraint, `{`, `=>`, or `where`, follows the parameter list the lexer is after.
-static bool local_function_body_follows(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return false;
-    if (lexer->lookahead == '{') return true;
-    if (lexer->lookahead == '=') {
-        advance(lexer);
-        return lexer->lookahead == '>';
-    }
-    char word[6];
-    size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return buf_equals(word, length, "where");
-}
-
 // Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
 static void skip_verbatim_string(TSLexer *lexer) {
     while (!at_eof(lexer)) {
@@ -806,10 +751,7 @@ static void skip_verbatim_string(TSLexer *lexer) {
 
 // Skips the rest of a raw string after its opening run of `quotes` quotes, through a run of as many.
 static void skip_raw_string(TSLexer *lexer, unsigned quotes) {
-    while (lexer->lookahead == '"') {
-        quotes++;
-        advance(lexer);
-    }
+    quotes += consume_run(lexer, '"');
     for (unsigned run = 0; !at_eof(lexer) && run < quotes;) {
         run = lexer->lookahead == '"' ? run + 1 : 0;
         advance(lexer);
@@ -850,22 +792,6 @@ static int32_t advance_skipping_literal(TSLexer *lexer) {
     return c;
 }
 
-// Whether a local function's type parameters and parameter list, which the lexer is at, follow, with its body or a
-// constraint after them. A shared step budget bounds the look to keep parsing linear.
-static bool parameter_list_follows(TSLexer *lexer) {
-    unsigned budget = 1024;
-    if (lexer->lookahead == '<') {
-        if (!skip_type_parameters(lexer, &budget) || skip_ws_and_comments(lexer)) return false;
-        if (lexer->lookahead != '(') return false;
-    }
-    for (unsigned depth = 0; budget > 0 && !at_eof(lexer); budget--) {
-        int32_t c = advance_skipping_literal(lexer);
-        if (c == '(') depth++;
-        if (c == ')' && --depth == 0) return local_function_body_follows(lexer);
-    }
-    return false;
-}
-
 typedef enum {
     TERNARY,
     NULLABLE,
@@ -874,25 +800,27 @@ typedef enum {
     NULLABLE_OR_TERNARY,
 } QuestionReading;
 
-// Reads the tokens after a name, which the lexer is after: a declaration end (`;`, `,`, `)`) ends a nullable type.
-static QuestionReading declaration_end_follows(TSLexer *lexer) {
+static QuestionReading name_ends_type(TSLexer *lexer) {
+    static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
+    if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
+    if (is_ascii_in(lexer->lookahead, "(<#")) return NULLABLE_OR_TERNARY;
+    if (is_id_start(lexer->lookahead)) {
+        QuestionKeyword word;
+        size_t length = consume_identifier_into(lexer, word, sizeof word);
+        return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
+    }
     if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
     if (lexer->lookahead != '=') return TERNARY;
     advance(lexer);
     return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
 }
 
-// Reads the tokens after a name, which the lexer is after: a declaration end or a local function's or property's body
-// ends a nullable type before the name.
-static QuestionReading name_ends_type(TSLexer *lexer) {
-    static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
-    if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
-    if (lexer->lookahead == '(' || lexer->lookahead == '<') return parameter_list_follows(lexer) ? NULLABLE : TERNARY;
-    if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
-    char word[7];
-    size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return length <= sizeof word && is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY
-                                                                                                         : NULLABLE;
+static bool is_predefined_type(const char *word, size_t length) {
+    static const QuestionKeyword types[] = {
+        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
+        "uint", "ulong", "ushort", "void",
+    };
+    return is_word(word, length, types, sizeof types / sizeof *types);
 }
 
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
@@ -901,9 +829,6 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     static const QuestionKeyword expression_starts[] = {
         "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
         "throw", "stackalloc", "delegate", "ref", "static",
-        // A predefined type after `?` starts a typed lambda or a member access, never a declaration name.
-        "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
-        "uint", "ulong", "ushort", "void",
     };
     static const QuestionKeyword type_followers[] = {"in", "is", "as", "switch"};
     // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`).
@@ -913,11 +838,11 @@ static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
     // A verbatim identifier (`@await`) is never a keyword.
     bool keyword = !verbatim && length < sizeof word;
     if (keyword && is_word(word, length, contextual, sizeof contextual / sizeof *contextual)) return NULLABLE_OR_TERNARY;
-    if (keyword && is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts)) {
+    if (keyword && (is_predefined_type(word, length) ||
+                    is_word(word, length, expression_starts, sizeof expression_starts / sizeof *expression_starts))) {
         return TERNARY;
     }
     if (keyword && is_word(word, length, type_followers, sizeof type_followers / sizeof *type_followers)) return NULLABLE;
-    // A division after the word makes it an operand.
     return skip_ws_and_comments(lexer) ? TERNARY : name_ends_type(lexer);
 }
 
@@ -926,186 +851,308 @@ static void advance_identifier(TSLexer *lexer) {
     while (is_id_continue(lexer->lookahead) || lexer->lookahead == '\\') advance(lexer);
 }
 
-// Whether `=>` follows after trivia.
-static bool arrow_follows(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer) || lexer->lookahead != '=') return false;
-    advance(lexer);
-    return lexer->lookahead == '>';
-}
-
-typedef enum {
-    HEADER_NAME_LAMBDA,
-    HEADER_NAME_NOT_LAMBDA,
-    HEADER_NAME_TYPE,
-} HeaderName;
-
-// Reads what follows a top-level name in a lambda header, which the lexer is after: `=>` after a lone parameter
-// (`x =>`), which only a name before any return type can be, or the rest of a return type.
-static HeaderName read_header_name(TSLexer *lexer, bool typed) {
-    if (skip_ws_and_comments(lexer)) return HEADER_NAME_NOT_LAMBDA;
-    if (typed || lexer->lookahead != '=') return HEADER_NAME_TYPE;
-    return arrow_follows(lexer) ? HEADER_NAME_LAMBDA : HEADER_NAME_NOT_LAMBDA;
-}
-
-// Whether the rest of a lambda follows attributes, which the lexer is after: further attribute lists, `static` or
-// `async`, then a parameter and `=>`, or an optional return type and a parameter list followed directly by `=>`. The
-// look stops after a bounded number of tokens.
-// code-gauge-allow functionCognitiveComplexity -- Attribute, modifier, type, and parameter groups share one bounded scan.
-static bool lambda_follows(TSLexer *lexer) {
-    unsigned depth = 0;
-    bool typed = false;
-    for (unsigned budget = 128; budget > 0 && !at_eof(lexer); budget--) {
-        // A division inside a parameter or attribute group belongs to a default or argument value.
-        if (skip_ws_and_comments(lexer) && depth == 0) return false;
-        bool identifier = is_id_start(lexer->lookahead) || lexer->lookahead == '@';
-        int32_t c = advance_skipping_literal(lexer);
-        if (identifier) {
-            advance_identifier(lexer);
-            if (depth > 0) continue;
-            HeaderName name = read_header_name(lexer, typed);
-            if (name != HEADER_NAME_TYPE) return name == HEADER_NAME_LAMBDA;
-            typed = true;
-        } else if (c == '(' || c == '[' || c == '<') {
-            depth++;
-        } else if (c == ')' || c == ']' || c == '>') {
-            if (depth-- == 0) return false;
-            // A parameter list ends the header; only `=>` may follow it.
-            if (depth == 0 && c == ')') return arrow_follows(lexer);
-        } else if (depth == 0 && !is_ascii_in(c, ".?*,")) {
-            return false;
-        }
-    }
-    return false;
-}
-
-typedef enum {
-    BRACKET_INDEX,
-    BRACKET_ARM,
-    BRACKET_UNDECIDED,
-} BracketFollower;
-
-// Reads what follows the closing `]` of the bracket after a spaced `?`, which the lexer is after.
-static BracketFollower read_bracket_follower(TSLexer *lexer) {
-    if (skip_ws_and_comments(lexer)) return BRACKET_UNDECIDED;
-    // A collection expression has no members, so a member access after the bracket indexes (`calls ? [i].Name`).
-    if (lexer->lookahead == '.') return BRACKET_INDEX;
-    // Attributes before a lambda start a ternary arm (`c ? [A] static () => x : y`); an index can be called.
-    if (lexer->lookahead == '(' || lexer->lookahead == '[' || is_id_start(lexer->lookahead)) {
-        return lambda_follows(lexer) ? BRACKET_ARM : BRACKET_INDEX;
-    }
-    return BRACKET_UNDECIDED;
-}
-
-// Whether a bracket after a spaced `?`, which the lexer is at, indexes the operand before `?` (`items ? [key]`) rather
-// than starting a collection arm of a ternary, which a `:` outside brackets follows before the expression or argument
-// ends, except at the top of an interpolation hole, where that `:` starts the format. The look stops after a bounded
-// number of tokens to keep parsing linear.
-// code-gauge-allow functionCognitiveComplexity -- Bracket depth and the expression end share one bounded forward scan.
-// code-gauge-allow functionNcss -- Bracket depth and the expression end share one bounded forward scan.
-static bool spaced_index_follows(TSLexer *lexer, bool in_interpolation, bool *empty_rank) {
-    advance(lexer);
-    if (skip_ws_and_comments(lexer)) return false;
-    *empty_rank = lexer->lookahead == ']' || lexer->lookahead == ',';
-    if (*empty_rank) return false;
-    unsigned depth = 1;
-    for (unsigned budget = 128; budget > 0; budget--) {
-        // A division is no bracket or separator, so the slash it consumed needs no further look.
-        skip_ws_and_comments(lexer);
-        if (at_eof(lexer)) return true;
-        bool identifier = is_id_continue(lexer->lookahead);
-        int32_t c = advance_skipping_literal(lexer);
-        if (identifier) {
-            advance_identifier(lexer);
-        } else if (c == '(' || c == '[' || c == '{') {
-            depth++;
-        } else if (c == ')' || c == ']' || c == '}') {
-            if (depth-- == 0) return true;
-            if (depth > 0 || c != ']') continue;
-            BracketFollower follower = read_bracket_follower(lexer);
-            if (follower != BRACKET_UNDECIDED) return follower == BRACKET_INDEX;
-        } else if (depth == 0 && (c == ';' || c == ',')) {
-            return true;
-        } else if (depth == 0 && c == ':') {
-            // A ternary cannot sit unparenthesized at the top of an interpolation hole, so a colon there starts the format.
-            if (lexer->lookahead != ':') return in_interpolation;
-            advance(lexer);
-        }
-    }
-    // An inconclusive look keeps the more common ternary reading.
-    return false;
-}
-
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
 
-// Reads the role of a `?` that trivia separates from a following `[`, which the lexer is at: part of the element type in
-// an array creation (`new byte[]? [n]`), a nullable array type or an empty collection arm before an empty rank
-// (`DateOnly? []`, `c ? [] : x`), which only the parse context tells apart, or an index or a collection arm.
-static QuestionReading read_spaced_bracket(TSLexer *lexer, const bool *valid_symbols, bool *access) {
-    if (valid_symbols[CREATION_NULLABLE_QUESTION]) return NULLABLE;
-    bool empty_rank = false;
-    *access = spaced_index_follows(lexer, valid_symbols[INTERPOLATION_CLOSE_BRACE], &empty_rank);
-    return empty_rank ? NULLABLE_OR_TERNARY : TERNARY;
-}
-
-// Whether an empty rank (`[]` or `[,`) starts at the `[` the lexer is at.
-static bool empty_rank_follows(TSLexer *lexer) {
-    advance(lexer);
-    return !skip_ws_and_comments(lexer) && (lexer->lookahead == ']' || lexer->lookahead == ',');
-}
-
-// Like `skip_ws_and_comments`, also skipping directive lines, which may sit between any two tokens (`#pragma` inside a
-// member chain, `#line` and `#nullable` around each type argument that Razor generates).
+// The written parser's branch selection can take this read past an entire inactive body.
 static bool skip_trivia_and_directives(TSLexer *lexer) {
     while (!skip_ws_and_comments(lexer)) {
         if (lexer->lookahead != '#') return false;
-        advance_to_line_end(lexer);
+        advance(lexer);
+        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
     }
     return true;
 }
 
 static QuestionReading read_question_operand(TSLexer *lexer);
+static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
+static bool consume_access_dot(TSLexer *lexer);
 
-// The lexer is at `?` in a position that admits a nullable type, a conditional expression, or a conditional access.
-// Reads it as conditional access when `.` follows other than as the start of a number or a range, or when `[` directly
-// follows other than as an array rank specifier (`T?[]`, `T?[,]`); a `[` after trivia, which usually starts the
-// collection arm of a ternary (`c ? [] : x`), is an index only when `spaced_index_follows` says so. In an array
-// creation, `[` after `?` continues the element type (`new byte[]?[n]`).
-// A chain may break the line between `?` and `.`. Otherwise, where both a
-// nullable type and a conditional expression fit, it ends the type unless the next token starts an expression, as the
-// C# compiler decides after `is` and `as`, except that an identifier that a declaration end or a local function body
-// follows also ends the type, and that the parser decides where an initializer or a contextual keyword follows.
-// code-gauge-allow functionCognitiveComplexity -- Bracket adjacency and parser-valid roles decide the token in one scan.
-static bool scan_question(TSLexer *lexer, const bool *valid_symbols) {
+static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
     if (lexer->lookahead == '?') return false;
-    bool access = false;
-    QuestionReading reading = TERNARY;
-    if (lexer->lookahead == '[') {
-        // In an array creation, a rank continues the element type: `new byte[]?[n]`.
-        if (valid_symbols[CREATION_NULLABLE_QUESTION] || empty_rank_follows(lexer)) reading = NULLABLE;
-        else access = true;
-    } else if (skip_trivia_and_directives(lexer)) {
-        // A division cannot start an operand.
-        reading = NULLABLE;
-    } else if (lexer->lookahead == '.') {
-        advance(lexer);
-        access = !(lexer->lookahead >= '0' && lexer->lookahead <= '9') && lexer->lookahead != '.';
-    } else if (lexer->lookahead == '[') {
-        reading = read_spaced_bracket(lexer, valid_symbols, &access);
-    } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
-        reading = read_question_operand(lexer);
-    }
-    if (access && valid_symbols[CONDITIONAL_ACCESS_QUESTION]) {
+    bool adjacent = lexer->lookahead == '[';
+    if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
+    if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
+    if (valid_symbols[CONDITIONAL_ACCESS_QUESTION] && consume_access_dot(lexer)) {
         lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
         return true;
+    }
+    QuestionReading reading = TERNARY;
+    if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
+        reading = lexer->lookahead == '(' && valid_symbols[LAMBDA_PAREN_OPEN] && !valid_symbols[PATTERN_TYPE_END]
+                      ? NULLABLE_OR_TERNARY
+                      : read_question_operand(lexer);
     }
     return select_question(lexer, valid_symbols, reading);
 }
 
+static bool consume_access_dot(TSLexer *lexer) {
+    if (lexer->lookahead != '.') return false;
+    advance(lexer);
+    return !is_ascii_in(lexer->lookahead, ".0123456789");
+}
+
+static bool starts_rank(TSLexer *lexer) {
+    return !skip_trivia_and_directives(lexer) && is_ascii_in(lexer->lookahead, "],");
+}
+
+// code-gauge-allow functionCognitiveComplexity -- Both bracket readings share the same lookahead budget.
+static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent) {
+    if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
+    advance(lexer);
+    bool rank = starts_rank(lexer);
+    bool ambiguous = valid_symbols[TERNARY_QUESTION] && !valid_symbols[INTERPOLATION_CLOSE_BRACE];
+    if (rank) {
+        // In an is-pattern even adjacent empty brackets can start a collection arm.
+        if (!ambiguous || lexer->lookahead != ']' || !valid_symbols[PATTERN_TYPE_END] || !valid_symbols[NULLABLE_QUESTION]) {
+            return select_question(lexer, valid_symbols, adjacent ? NULLABLE : NULLABLE_OR_TERNARY);
+        }
+        lexer->result_symbol = NULLABLE_QUESTION;
+    } else {
+        if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
+        lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        if (adjacent || !ambiguous) return true;
+    }
+    // Per slot, the sum of probe lengths is at most the input size plus this overlap per read.
+    const uint64_t overlap = 48 * 1024;
+    TSLexerPosition pos;
+    lexer->get_position(lexer, &pos);
+    for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
+        if (scanner->probe_ends[i] > pos.bytes + overlap) continue;
+        bool accepted = probe_expression(lexer, 0, 0);
+        lexer->get_position(lexer, &pos);
+        scanner->probe_ends[i] = pos.bytes;
+        return accepted;
+    }
+    return false;
+}
+
+enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
+
+typedef struct {
+    unsigned pending;
+    int32_t clause;
+    bool pattern;
+    bool overlapping;
+    bool nested_bracket;
+    bool attribute_prefix;
+    bool after_operand;
+} ArmProbe;
+
+static bool probe_suffix(TSLexer *lexer, int32_t c, ArmProbe *arm, bool attribute_name, bool arrow);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm);
+static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent);
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm);
+static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
+static int32_t group_suffix(TSLexer *lexer, int32_t c, bool initial);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, ArmProbe *arm);
+static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
+static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
+
+// code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
+    unsigned depth = dollars ? 0 : 1;
+    bool attribute_name = is_id_start(lexer->lookahead) || is_ascii_in(lexer->lookahead, "@\\");
+    ArmProbe arm = {.attribute_prefix = true};
+    const char *stops = dollars ? ":)]}" : ":;),]}?";
+    int32_t c;
+    while ((c = probe_next(lexer, nesting, depth, &arm)) >= 0) {
+        if (!depth && is_ascii_in(c, stops) && !nested_arm_token(lexer, &c, &arm)) break;
+        depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
+        // An unfinished hole can otherwise invert the quotes and hide every later question.
+        if (dollars && c == '}' && lexer->lookahead == '"') return false;
+        if (depth || dollars || arm.clause == '=') continue;
+        bool arrow = c == '=' && lexer->lookahead == '>';
+        if (arrow && arm.attribute_prefix && !arm.clause) break;
+        if (probe_suffix(lexer, c, &arm, attribute_name, arrow)) return true;
+    }
+    if (dollars) return finish_hole(lexer, dollars, c);
+    return finish_question(lexer, c, &arm);
+}
+
+static bool probe_suffix(TSLexer *lexer, int32_t c, ArmProbe *arm, bool attribute_name, bool arrow) {
+    if (arm->clause == QUERY_DELIMITER) {
+        if (!attribute_name || (arm->after_operand && !is_ascii_in(c, ".<>]*)="))) return true;
+        arm->after_operand = !is_ascii_in(c, ".<@");
+        if (arm->attribute_prefix && arrow) arm->clause = '=';
+        arm->attribute_prefix = c == ')';
+        return false;
+    }
+    if (arrow || (arm->after_operand && c == QUERY_DELIMITER)) arm->clause = c;
+    arm->after_operand = arm->clause || is_ascii_in(c, "]}\"'0123456789") || c == PROBE_LITERAL;
+    if (!arm->attribute_prefix) return false;
+    // A closing parenthesis elsewhere may be a cast on an identifier named select.
+    arm->after_operand |= c == ')';
+    int32_t suffix = group_suffix(lexer, c, true);
+    if (suffix < 0) return true;
+    arm->attribute_prefix = is_ascii_in(suffix, c == ']' ? "[(?" : "=?");
+    arm->after_operand &= suffix != '/';
+    return false;
+}
+
+// code-gauge-allow functionCognitiveComplexity -- Nested questions and colons share the pending count and one overlap limit.
+// code-gauge-allow functionNcss -- Splitting the transitions would separate consuming a separator from counting it.
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
+    if (arm->clause) return false;
+    bool index = lexer->result_symbol == CONDITIONAL_ACCESS_QUESTION;
+    if (*c == ':') {
+        if (arm->pending) arm->pending--;
+        else if (index && (arm->overlapping || arm->nested_bracket)) {
+            // Allow one enclosing separator before recovery so repeated arms do not reduce the entire prefix.
+            lexer->result_symbol = TERNARY_QUESTION;
+            arm->pending++;
+        } else return false;
+        return true;
+    }
+    if (*c != '?' || (index && arm->attribute_prefix)) return false;
+    if (lexer->result_symbol == TERNARY_QUESTION && (!arm->nested_bracket || !arm->pending || arm->pattern)) return false;
+    bool adjacent = lexer->lookahead == '[';
+
+    bool access = consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer);
+    arm->overlapping |= index && (access || lexer->lookahead != '[');
+    if (access) return true;
+    if (lexer->lookahead == '[') {
+        if (!index) return nested_rank(lexer, c, arm, adjacent);
+        if (arm->nested_bracket && arm->overlapping) return false;
+        arm->overlapping |= arm->nested_bracket;
+        arm->nested_bracket = true;
+        return true;
+    }
+    arm->pending++;
+    return true;
+}
+
+static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent) {
+    advance(lexer);
+    if (!starts_rank(lexer)) {
+        if (adjacent) return false;
+        *c = '[';
+        arm->pending++;
+        return true;
+    }
+    if (lexer->lookahead == ',') return false;
+    advance(lexer);
+    int32_t suffix = group_suffix(lexer, ']', false);
+    if (suffix < 0) return lexer->lookahead != '?';
+    if (suffix == ':') {
+        arm->pending++;
+        return true;
+    }
+    if (!arm->pattern) return false;
+    // In a chain of type operators, a nullable guess can turn each remaining arm into a label.
+    if (is_id_start(suffix)) {
+        lexer->result_symbol = TERNARY_QUESTION;
+        *c = 0;
+        return false;
+    }
+    if (!is_ascii_in(suffix, "&|")) return false;
+    // The next pattern checks the same overlap. Only the last pair needs to reach the separator.
+    if (arm->overlapping) {
+        *c = 0;
+        return false;
+    }
+    arm->overlapping = true;
+    return true;
+}
+
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm) {
+    if (arm->nested_bracket) {
+        lexer->result_symbol = TERNARY_QUESTION;
+        return c == '?' && arm->pattern;
+    }
+    if (lexer->result_symbol == TERNARY_QUESTION) return arm->pending || !c || c == '?';
+    if (arm->clause == QUERY_DELIMITER && c != '=') return true;
+    if (lexer->result_symbol == NULLABLE_QUESTION && ((c == ',' && !arm->clause) || (c == ':' && arm->overlapping))) return false;
+    if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
+    return c != '?' || arm->attribute_prefix || arm->clause;
+}
+
+static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
+    if (c != ':' && c != '}') return false;
+    while (c == ':' && !at_eof(lexer) && lexer->lookahead != '}') advance(lexer);
+    return consume_run(lexer, '}') + (c == '}') >= dollars;
+}
+
+// code-gauge-allow functionCognitiveComplexity -- Only top-level tokens need keyword classification.
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, ArmProbe *arm) {
+    if (skip_trivia_and_directives(lexer)) return '/';
+    if (at_eof(lexer)) return -1;
+    if (!nesting && !depth && is_id_start(lexer->lookahead)) {
+        static const QuestionKeyword clauses[] = {"from", "join", "on", "equals", "into", "let", "orderby",
+                                                  "ascending", "descending", "where", "group", "by", "select"};
+        static const QuestionKeyword literals[] = {"true", "false", "null", "this", "base"};
+        QuestionKeyword word;
+        size_t length = consume_identifier_into(lexer, word, sizeof word);
+        if (buf_equals(word, length, "is") || (arm->nested_bracket && buf_equals(word, length, "as"))) arm->pattern = true;
+        if (is_word(word, length, clauses, sizeof clauses / sizeof *clauses)) return QUERY_DELIMITER;
+        return is_word(word, length, literals, sizeof literals / sizeof *literals) ? PROBE_LITERAL : 0;
+    }
+    int32_t c = advance_skipping_literal(lexer);
+    if (!depth && is_ascii_in(c, "(:+-/%&|^!={}")) arm->pattern = false;
+    if (c == '$' || (c == '@' && lexer->lookahead == '$')) {
+        return nesting < UINT8_MAX && probe_string(lexer, nesting + 1, c == '@') ? '"' : -1;
+    }
+    if (!nesting && c == ':' && lexer->lookahead == ':') {
+        advance(lexer);
+        return '.';
+    }
+    if (is_id_continue(c)) advance_identifier(lexer);
+    return c;
+}
+
+static int32_t group_suffix(TSLexer *lexer, int32_t c, bool initial) {
+    if (!is_ascii_in(c, "])")) return 0;
+    int32_t suffix = skip_trivia_and_directives(lexer) ? '/' : lexer->lookahead;
+    if (lexer->result_symbol != NULLABLE_QUESTION) return c == ']' && suffix == '.' ? -1 : suffix;
+    if (initial && is_ascii_in(suffix, "+-*/%")) {
+        lexer->result_symbol = TERNARY_QUESTION;
+        return -1;
+    }
+    if (is_id_start(suffix)) return name_ends_type(lexer) == NULLABLE ? -1 : suffix;
+    return is_ascii_in(suffix, ":+-*/%&|^!=<>") ? suffix : -1;
+}
+
+static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim) {
+    unsigned dollars = !verbatim + consume_run(lexer, '$');
+    verbatim |= consume_run(lexer, '@') != 0;
+    unsigned quotes = consume_run(lexer, '"');
+    if (!quotes) return false;
+    if (verbatim) quotes = 2 - quotes % 2;
+    while (quotes != 2 && probe_text(lexer, quotes, dollars, quotes == 1 && !verbatim)) {
+        if (!probe_expression(lexer, dollars, nesting)) return false;
+    }
+    return !at_eof(lexer);
+}
+
+static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped) {
+    while (!at_eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c != '"' && c != '{') {
+            advance(lexer);
+            if (escaped && c == '\\') advance(lexer);
+            continue;
+        }
+        unsigned n = consume_run(lexer, c);
+        unsigned width = c == '"' ? quotes : dollars;
+        bool delimiter = quotes == 1 ? n % 2 : n >= width;
+        if (delimiter) return c == '{';
+    }
+    return false;
+}
+
+static unsigned consume_run(TSLexer *lexer, int32_t c) {
+    unsigned n = 0;
+    while (lexer->lookahead == c) {
+        advance(lexer);
+        n++;
+    }
+    return n;
+}
+
 static QuestionReading read_question_operand(TSLexer *lexer) {
     int32_t c = lexer->lookahead;
-    if (c == '(') return parameter_list_follows(lexer) ? NULLABLE_OR_TERNARY : TERNARY;
     if (c == '&' || c == '!') {
         advance(lexer);
         return lexer->lookahead == (c == '&' ? '&' : '=') ? NULLABLE : TERNARY;
@@ -1132,80 +1179,4 @@ static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionR
     return true;
 }
 
-typedef enum {
-    COMPARISON,
-    TYPE_ARGUMENTS,
-    // An identifier follows `>`: a declaration (`out List<int> x`) or a second comparison (`F(a < b, c > d)`), which only
-    // the parse context tells apart.
-    TYPE_ARGUMENTS_OR_COMPARISON,
-} LessThanReading;
-
-// Reads the token after the closing `>` of type arguments: one of the followers that the C# compiler prefers as
-// closing them (§6.2.5), such as `(`, `)`, `.` or `;`, does, even where a comparison could also continue with it.
-static LessThanReading type_arguments_end(TSLexer *lexer) {
-    if (skip_trivia_and_directives(lexer)) return COMPARISON;
-    int32_t c = lexer->lookahead;
-    if (is_id_start(c) || c == '@' || c == '\\') return TYPE_ARGUMENTS_OR_COMPARISON;
-    if (c == '!' || c == '=') {
-        advance(lexer);
-        bool closes = lexer->lookahead == '=' || (c == '=' && lexer->lookahead == '>');
-        return closes ? TYPE_ARGUMENTS : COMPARISON;
-    }
-    return at_eof(lexer) || is_ascii_in(c, "()]}:;,.?|^&[{*") ? TYPE_ARGUMENTS : COMPARISON;
-}
-
-// Whether a token cannot follow a complete type (a name, `?`, `]`, or `>`) in type arguments: only a tuple element name
-// follows one without a separator, and a tuple type never does, so `(` after one is a call.
-static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses) {
-    return (identifier && parentheses == 0) || c == '(';
-}
-
-// Reads `<`, which the lexer is after, by whether type arguments close with `>` followed by one of the tokens that the
-// C# compiler prefers as following type arguments in an expression (§6.2.5), approximating its rule with a lookahead
-// that stops after a bounded number of tokens to keep parsing linear.
-// code-gauge-allow functionCognitiveComplexity -- Bracket depths and identifier adjacency share one bounded forward scan.
-// code-gauge-allow functionNcss -- Bracket depths and identifier adjacency share one bounded forward scan.
-static LessThanReading type_arguments_follow(TSLexer *lexer) {
-    unsigned angles = 1;
-    unsigned parentheses = 0;
-    bool after_identifier = false;
-    for (unsigned budget = 128; budget > 0; budget--) {
-        if (skip_trivia_and_directives(lexer) || at_eof(lexer)) return COMPARISON;
-        int32_t c = lexer->lookahead;
-        bool identifier = is_id_start(c) || c == '@' || c == '\\';
-        if (after_identifier && follows_complete_type(c, identifier, parentheses)) return COMPARISON;
-        after_identifier = identifier || c == '?' || c == ']' || c == '>';
-        advance(lexer);
-        if (identifier) {
-            advance_identifier(lexer);
-        } else if (c == '>') {
-            if (--angles == 0) return parentheses == 0 ? type_arguments_end(lexer) : COMPARISON;
-        } else if (c == '<') {
-            angles++;
-        } else if (c == '(') {
-            parentheses++;
-        } else if (c == ')') {
-            if (parentheses-- == 0) return COMPARISON;
-        } else if (c == ':') {
-            if (lexer->lookahead != ':') return COMPARISON;
-            advance(lexer);
-        } else if (!is_ascii_in(c, ".,?*[]")) {
-            return COMPARISON;
-        }
-    }
-    return COMPARISON;
-}
-
-// The lexer is at `<` where type arguments or a comparison may follow. `<<`, `<=`, and `<<=` are left to the grammar.
-static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
-    advance(lexer);
-    lexer->mark_end(lexer);
-    if (lexer->lookahead == '<' || lexer->lookahead == '=') return false;
-    LessThanReading reading = !valid_symbols[LESS_THAN] ? TYPE_ARGUMENTS
-        : !valid_symbols[TYPE_LIST_OPEN]               ? COMPARISON
-                                                       : type_arguments_follow(lexer);
-    lexer->result_symbol = reading == TYPE_ARGUMENTS ? TYPE_LIST_OPEN
-        : reading == COMPARISON                      ? LESS_THAN
-                                                     : TYPE_LIST_OR_LESS_THAN;
-    return true;
-}
+#include "typeArguments.h"

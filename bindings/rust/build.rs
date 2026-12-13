@@ -35,6 +35,7 @@ fn main() {
         "pragmaDirectives.h",
         "preprocInactive.h",
         "recordKeyword.h",
+        "typeArguments.h",
     ] {
         println!("cargo:rerun-if-changed=src/{header}");
     }

@@ -40,14 +40,12 @@ fn unicode_escape(chars: &mut std::str::Chars<'_>) -> Result<char, String> {
         Some('U') => 8,
         _ => return Err("Invalid symbol escape".into()),
     };
-    let mut value = 0;
-    for _ in 0..len {
-        value = value * 16
-            + chars
-                .next()
-                .and_then(|c| c.to_digit(16))
-                .ok_or("Invalid symbol escape")?;
-    }
+    let value = (0..len)
+        .try_fold(0, |n, _| {
+            let digit = chars.next()?.to_digit(16)?;
+            Some(n * 16 + digit)
+        })
+        .ok_or("Invalid symbol escape")?;
     char::from_u32(value).ok_or_else(|| "Invalid symbol character".into())
 }
 

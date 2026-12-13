@@ -95,22 +95,45 @@ function repeatedGenericConditionalSource(count: number): string {
   return 'var r = ' + 'x ? a?[0] : G<B,C> ? a : d ? [b] : '.repeat(count) + 'c;';
 }
 
-test.each(['a ? b : ', 'a is T z ? b : ', 'a is T[] z ? [1] : ', 'a is T?[] z ? [1] : ', 'a is (T,U)[] z ? [1] : '])(
-  'bounds conditional chain proofs in case guards: %s',
-  { timeout: 60_000 },
-  (link) => {
-    const source = (count: number): string => `switch (x) { case y when ${link.repeat(count)}b: break; }`;
-    const large = source(1000);
-    expectBoundedGrowth(source(100), large, false);
-    const tree = parser.parse(large)!;
-    try {
-      expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
-      expect(tree.rootNode.descendantsOfType('when_clause')[0]!.text).toBe(`when ${link.repeat(1000)}b`);
-    } finally {
-      tree.delete();
-    }
+test.each(['// comment', '#line 1'])('bounds repeated %s before one conditional colon', (line) => {
+  const source = (n: number): string => `var r = c ? [a]\n${(line + '\n').repeat(n)}: b;`;
+  expectBoundedGrowth(source(1000), source(10_000), false);
+});
+
+test.each<[string, ErrorExpectation]>([
+  ['a ? [b] + global::N.d ?? ', 'unchecked'],
+  ['a ? [$@"""{k}"" x"] ?? ', false],
+  [`a ? [${'b ?? '.repeat(18)}b] ?? `, false],
+  ['a ? [b].C ?? ', false],
+  ['a ? [b][0] ?? ', false],
+  ['a ? [b] + d ?? ', 'unchecked'],
+  ['a ? [b] is T ?? ', 'unchecked'],
+  ['a ? [$"key-{id}"] ? [1] : ', false],
+])('bounds repeated spaced indices in %s', { timeout: 60_000 }, (link, errors) => {
+  const source = (n: number): string => `var r = ${link.repeat(n)}fallback;`;
+  expectBoundedGrowth(source(100), source(1000), errors);
+});
+
+test.each([
+  'a ? b : ',
+  'a ? [b] /*x*/ : ',
+  'a is T z ? b : ',
+  'a is int ? (b) : ',
+  'a is T[] z ? [1] : ',
+  'a is T?[] z ? [1] : ',
+  'a is (T,U)[] z ? [1] : ',
+])('bounds conditional chain proofs in case guards: %s', { timeout: 60_000 }, (link) => {
+  const source = (count: number): string => `switch (x) { case y when ${link.repeat(count)}b: break; }`;
+  const large = source(1000);
+  expectBoundedGrowth(source(100), large, false);
+  const tree = parser.parse(large)!;
+  try {
+    expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
+    expect(tree.rootNode.descendantsOfType('when_clause')[0]!.text).toBe(`when ${link.repeat(1000)}b`);
+  } finally {
+    tree.delete();
   }
-);
+});
 
 test.each(['&&', '||'])('bounds nullable array type tests in %s chains', { timeout: 60_000 }, (operator) => {
   const source = (count: number): string =>
@@ -132,6 +155,35 @@ test('bounds ordinary bracket decisions in case guards', { timeout: 60_000 }, ()
 
 function ordinaryGuardBrackets(count: number): string {
   return `class C{void M(){switch(x){case y when b is not T?[]? == b ? ${'b?[0] : '.repeat(count)}f(a): L: break;}}}`;
+}
+
+test('bounds nested conditional collection arms that can also be read as indexes', { timeout: 60_000 }, () => {
+  expectBoundedGrowth(nestedCollectionArms(100), nestedCollectionArms(1000), false);
+  const tree = parser.parse(`
+    string[] wrapped = ${'flag ? [$"{('.repeat(128)}items ? [0]${')}"] : fallback'.repeat(128)};
+    int[] nested = ${'flag ? [Sum('.repeat(256)}Leaf(arr ? [0])${')] : fallback'.repeat(256)};
+    int[] first = a ? items ?[0] : a ? b ? [0] : f : f;
+    int[] second = a ? b ? [1] : a ? named ?[index: 0] : f : f;
+    int[] third = a ? b ? [0] : x is int? [,] ? [1] : f : f;
+  `)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    const accesses = tree.rootNode.descendantsOfType('conditional_access_expression');
+    expect(accesses.map((node) => node.childForFieldName('condition')?.text)).toEqual([
+      'items',
+      'arr',
+      'items',
+      'named',
+    ]);
+    expect(tree.rootNode.descendantsOfType('interpolated_string_expression')).toHaveLength(128);
+    expect(tree.rootNode.descendantsOfType('collection_expression')).toHaveLength(128 + 256 + 4);
+  } finally {
+    tree.delete();
+  }
+});
+
+function nestedCollectionArms(count: number): string {
+  return `int[] result = ${'a ? (b) ? [0] : '.repeat(count)}box?.Items ?? fallback${' : fallback'.repeat(count)};`;
 }
 
 test('bounds nested collection guards with typed alternatives', { timeout: 60_000 }, () => {
@@ -247,6 +299,31 @@ function typedGuardSegments(count: number): string {
   return `class C { void M(){switch(x){case y when a is T?[]? ?1: ${'c is U ? 1 : c ? [1] : '.repeat(count)}d is T?[]? ? b:d:break;}}}`;
 }
 
+test('bounds generic declaration patterns across disabled text in an initializer', { timeout: 60_000 }, () => {
+  const link = 'o is A<T,U>\n#if false\n];\n#endif\n_ ? a ? [0] ?? true : ';
+  const source = (n: number): string => `class C { void M() { var r = ${link.repeat(n)}false; } }`;
+  expectBoundedGrowth(source(70), source(700), false);
+});
+
+test('bounds generic calls after tuple type tests in an initializer', { timeout: 60_000 }, () => {
+  const link = 'o is (int, int) ? Ready<T, U>() : ';
+  expectBoundedGrowth(`var result = ${link.repeat(100)}false;`, `var result = ${link.repeat(1000)}false;`, false);
+});
+
+test('bounds type-tested calls across a directive in a switch guard', { timeout: 60_000 }, () => {
+  const link = 'o is int ? Ready\n#if false\n];\n#endif\n(1) : ';
+  const guard = (count: number): string => `switch (o) { case var _ when ${link.repeat(count)}false: Done: break; }`;
+  const large = guard(1000);
+  expectBoundedGrowth(guard(100), large, false);
+  const tree = parser.parse(large)!;
+  try {
+    expect(tree.rootNode.descendantsOfType('conditional_expression')).toHaveLength(1000);
+    expect(tree.rootNode.descendantsOfType('labeled_statement')).toHaveLength(1);
+  } finally {
+    tree.delete();
+  }
+});
+
 test('bounds collection choices after collection guard consequences', { timeout: 60_000 }, () => {
   const large = collectionGuardAlternatives(1000);
   expectBoundedGrowth(collectionGuardAlternatives(100), large, false);
@@ -352,6 +429,16 @@ function repeatedRankSuccessors(count: number): string {
   return `switch(x){case y when ${'a is T?[] is U && a is T?[] ? [1] : b && '.repeat(count)}a ? [1] : b: break;}`;
 }
 
+test.each(['s?[0]', 's ? b ?? d : false'])(
+  'bounds repeated empty collection arms followed by %s',
+  { timeout: 60_000 },
+  (operand) => {
+    const guard = (count: number): string =>
+      `switch(o){ case var _ when ${`o is int?[] + ${operand} : `.repeat(count)}fallback: Done: break; }`;
+    expectBoundedGrowth(guard(100), guard(1000), 'unchecked');
+  }
+);
+
 test('bounds nullable relational suffix lookahead', { timeout: 60_000 }, () => {
   expectBoundedGrowth(nullableRelationalSource(100), nullableRelationalSource(1000), false);
 });
@@ -359,6 +446,26 @@ test('bounds nullable relational suffix lookahead', { timeout: 60_000 }, () => {
 function nullableRelationalSource(count: number): string {
   return `var result = x is T?[] ? [0] : ${'a as int? > '.repeat(count)}b ? [1] : [2];`;
 }
+
+test.each(['item is Box[]', '(item as Box[])'])(
+  'bounds collection arms with coalescing after %s',
+  { timeout: 60_000 },
+  (condition) => {
+    const source = (count: number): string =>
+      `var result = ${`${condition} ? [1] + value ?? ok : `.repeat(count)}false;`;
+    expectBoundedGrowth(source(100), source(1000), false);
+  }
+);
+
+test.each(['a ? [2] + b ?? c : other', 'a ? [2] + b ?? c : other ?? last', 'a ? [2] ?? b', 'a as V? ?? b'])(
+  'bounds recovery at enclosing separators after a collection plus %s',
+  { timeout: 60_000 },
+  (operand) => {
+    const source = (count: number): string =>
+      `var result = ${`item is Box[] ? [1] + ${operand} : `.repeat(count)}false; class Following {}`;
+    expectBoundedGrowth(source(100), source(1000), 'unchecked');
+  }
+);
 
 test('bounds repeated collection arithmetic consequences after nullable types', { timeout: 60_000 }, () => {
   expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), false);
@@ -813,13 +920,15 @@ test.each([254, 255])('retains %i nested interpolation states and parser reuse',
   );
 });
 
-test.each(['var r = $"{(a, f(b, (c +\n', 'var r = $"{(a?[0], f(b, $"{(c\n'])(
-  'recovers from repeated unterminated interpolation holes %j in linear time',
-  { timeout: 60_000 },
-  (line) => {
-    expectBoundedGrowth(
-      `class C { void M() {\n${line.repeat(500)}} }`,
-      `class C { void M() {\n${line.repeat(5000)}} }`
-    );
-  }
-);
+test.each([
+  'var r = $"{(a, f(b, (c +\n',
+  'var r = $"{(a?[0], f(b, $"{(c\n',
+  'x ? [$"{)}"] : y + ',
+  'x ? [$"{F(a}"] : y + ',
+])('recovers from repeated malformed interpolation holes %j in linear time', { timeout: 60_000 }, (line) => {
+  expectBoundedGrowth(
+    `class C { void M() {\n${line.repeat(500)}} }`,
+    `class C { void M() {\n${line.repeat(5000)}} }`,
+    'unchecked'
+  );
+});

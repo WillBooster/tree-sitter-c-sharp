@@ -4,9 +4,9 @@ scanner.c:_array__grow
 # Num Counters:
 4
 # Counter Values:
-0
-0
-0
+515
+80
+35
 0
 
 scanner.c:_array__reserve
@@ -15,9 +15,9 @@ scanner.c:_array__reserve
 # Num Counters:
 3
 # Counter Values:
-0
-0
-0
+80
+80
+45
 
 scanner.c:advance
 # Func Hash:
@@ -25,7 +25,7 @@ scanner.c:advance
 # Num Counters:
 1
 # Counter Values:
-18104
+18121
 
 scanner.c:advance_identifier
 # Func Hash:
@@ -34,7 +34,7 @@ scanner.c:advance_identifier
 4
 # Counter Values:
 28
-227
+0
 28
 28
 
@@ -44,7 +44,6 @@ scanner.c:advance_skipping_literal
 # Num Counters:
 16
 # Counter Values:
-15
 0
 0
 0
@@ -58,8 +57,9 @@ scanner.c:advance_skipping_literal
 0
 0
 0
-15
-15
+0
+0
+0
 
 scanner.c:advance_to_line_end
 # Func Hash:
@@ -72,24 +72,13 @@ scanner.c:advance_to_line_end
 43
 36
 
-scanner.c:arrow_follows
-# Func Hash:
-45045925352991
-# Num Counters:
-4
-# Counter Values:
-0
-0
-0
-0
-
 scanner.c:at_eof
 # Func Hash:
 99231
 # Num Counters:
 3
 # Counter Values:
-3102
+3091
 0
 0
 
@@ -111,27 +100,48 @@ scanner.c:buf_equals
 # Num Counters:
 5
 # Counter Values:
-7628
-8254
-7563
-8226
-691
+8013
+8671
+7943
+8642
+728
 
 scanner.c:condition_is_false
 # Func Hash:
-637872692393486
+9369039345661490972
+# Num Counters:
+5
+# Counter Values:
+32
+0
+3
+0
+32
+
+scanner.c:condition_precedence
+# Func Hash:
+8947444756414590309
 # Num Counters:
 9
 # Counter Values:
-32
-32
+39
 0
-3
-3
-32
-3
-29
+2
+2
 0
+0
+0
+2
+33
+
+scanner.c:consume_access_dot
+# Func Hash:
+721862858266
+# Num Counters:
+2
+# Counter Values:
+68
+53
 
 scanner.c:consume_identifier_into
 # Func Hash:
@@ -139,10 +149,10 @@ scanner.c:consume_identifier_into
 # Num Counters:
 4
 # Counter Values:
-1551
-12396
-10245
-10245
+1547
+12168
+10288
+10288
 
 scanner.c:consume_lambda_element
 # Func Hash:
@@ -150,19 +160,28 @@ scanner.c:consume_lambda_element
 # Num Counters:
 13
 # Counter Values:
-1409
-1420
+1410
+1421
 81
-1420
-1339
+1421
+1340
 11
-1328
-1328
-1328
-1328
-1339
-1328
-1328
+1329
+1329
+1329
+1329
+1340
+1329
+1329
+
+scanner.c:consume_run
+# Func Hash:
+652376
+# Num Counters:
+2
+# Counter Values:
+8559
+33
 
 scanner.c:continues_expression
 # Func Hash:
@@ -195,25 +214,48 @@ scanner.c:continues_expression
 0
 0
 
-scanner.c:declaration_end_follows
+scanner.c:finish_hole
 # Func Hash:
-9429438044642571192
+11761442711850091289
 # Num Counters:
-6
+9
 # Counter Values:
-14
-2
 0
 0
-12
-12
+0
+0
+0
+0
+0
+0
+0
 
-scanner.c:empty_rank_follows
+scanner.c:finish_question
 # Func Hash:
-26011563999
+13035267958560973171
 # Num Counters:
-4
+24
 # Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
@@ -231,11 +273,31 @@ scanner.c:follows_complete_type
 0
 0
 
-scanner.c:identifier_follows_type
+scanner.c:group_suffix
 # Func Hash:
-8095074657252016162
+14644249638447021542
 # Num Counters:
 13
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:identifier_follows_type
+# Func Hash:
+11620639671707720472
+# Num Counters:
+14
 # Counter Values:
 14
 14
@@ -245,7 +307,8 @@ scanner.c:identifier_follows_type
 0
 0
 3
-0
+3
+3
 0
 3
 0
@@ -257,9 +320,9 @@ scanner.c:is_ascii_id_continue
 # Num Counters:
 3
 # Counter Values:
-14314
-1662
-1613
+14399
+1691
+1642
 
 scanner.c:is_ascii_id_start
 # Func Hash:
@@ -267,9 +330,9 @@ scanner.c:is_ascii_id_start
 # Num Counters:
 3
 # Counter Values:
-15833
-1881
-1797
+15951
+1911
+1826
 
 scanner.c:is_ascii_in
 # Func Hash:
@@ -277,10 +340,10 @@ scanner.c:is_ascii_in
 # Num Counters:
 4
 # Counter Values:
-46
+106
 0
-142
-24
+415
+32
 
 scanner.c:is_directive_horizontal
 # Func Hash:
@@ -288,26 +351,26 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-62801
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
-21380
+62812
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
+21387
 0
 0
 
@@ -326,8 +389,8 @@ scanner.c:is_id_continue
 # Num Counters:
 2
 # Counter Values:
-14208
-14208
+14293
+14293
 
 scanner.c:is_id_start
 # Func Hash:
@@ -335,8 +398,8 @@ scanner.c:is_id_start
 # Num Counters:
 2
 # Counter Values:
-1519
-1519
+1552
+1552
 
 scanner.c:is_line_terminator
 # Func Hash:
@@ -344,15 +407,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37293
-34117
-34117
-34117
-34117
-34117
-34117
-37293
-34117
+37306
+34127
+34127
+34127
+34127
+34127
+34127
+37306
+34127
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -376,6 +439,14 @@ scanner.c:is_pragma_end
 0
 0
 
+scanner.c:is_predefined_type
+# Func Hash:
+24
+# Num Counters:
+1
+# Counter Values:
+29
+
 scanner.c:is_raw
 # Func Hash:
 24
@@ -398,21 +469,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16973
-16012
-16012
-16012
-16012
-16012
-16012
-16973
-16012
-16973
-16973
-16973
-16973
-16973
-16973
+16983
+16022
+16022
+16022
+16022
+16022
+16022
+16983
+16022
+16983
+16983
+16983
+16983
+16983
+16983
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -471,12 +542,12 @@ scanner.c:is_unicode_whitespace
 # Num Counters:
 6
 # Counter Values:
-32164
-32164
+32158
+32158
 2
-32164
-32162
-32162
+32158
+32156
+32156
 
 scanner.c:is_verbatim
 # Func Hash:
@@ -492,61 +563,14 @@ scanner.c:is_word
 # Num Counters:
 4
 # Counter Values:
-9
-0
-138
-0
-
-scanner.c:lambda_follows
-# Func Hash:
-3871934128838441301
-# Num Counters:
-29
-# Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-
-scanner.c:local_function_body_follows
-# Func Hash:
-16627396116905638636
-# Num Counters:
-4
-# Counter Values:
-1
-0
-0
-0
+66
+14
+454
+5
 
 scanner.c:name_ends_type
 # Func Hash:
-10666368791250461017
+8753169628406696687
 # Num Counters:
 12
 # Counter Values:
@@ -555,33 +579,68 @@ scanner.c:name_ends_type
 14
 14
 0
-14
-14
 0
-14
+0
+2
+0
+0
+12
+12
+
+scanner.c:nested_arm_token
+# Func Hash:
+12953236387343145119
+# Num Counters:
+31
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
 
-scanner.c:parameter_list_follows
+scanner.c:nested_rank
 # Func Hash:
-9993364288663085831
+14483055280021956680
 # Num Counters:
-13
+10
 # Counter Values:
-1
 0
 0
 0
 0
 0
-15
-15
-15
-1
-1
-1
-1
+0
+0
+0
+0
+0
 
 scanner.c:parenthesized_arrow_follows
 # Func Hash:
@@ -601,9 +660,83 @@ scanner.c:parenthesized_arrow_follows
 0
 0
 
-scanner.c:read_bracket_follower
+scanner.c:probe_expression
 # Func Hash:
-17015097044806566850
+16575348961939006530
+# Num Counters:
+30
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:probe_next
+# Func Hash:
+1156251633641626363
+# Num Counters:
+30
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:probe_string
+# Func Hash:
+2993546303186751860
 # Num Counters:
 9
 # Counter Values:
@@ -616,6 +749,111 @@ scanner.c:read_bracket_follower
 0
 0
 0
+
+scanner.c:probe_suffix
+# Func Hash:
+16851168510431956485
+# Num Counters:
+20
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:probe_text
+# Func Hash:
+15602123558871517122
+# Num Counters:
+11
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:read_condition_operand
+# Func Hash:
+1059310402041346148
+# Num Counters:
+8
+# Counter Values:
+33
+36
+33
+33
+34
+33
+0
+0
+
+scanner.c:read_condition_operator
+# Func Hash:
+2624577700563429072
+# Num Counters:
+18
+# Counter Values:
+34
+1
+32
+2
+2
+34
+2
+1
+0
+0
+0
+0
+0
+1
+0
+0
+0
+0
+
+scanner.c:read_condition_symbol
+# Func Hash:
+12641003211036738100
+# Num Counters:
+13
+# Counter Values:
+33
+511
+198
+198
+0
+0
+0
+1
+0
+0
+0
+0
+33
 
 scanner.c:read_directive_name
 # Func Hash:
@@ -630,28 +868,36 @@ scanner.c:read_directive_name
 313
 292
 
-scanner.c:read_header_name
+scanner.c:read_false_condition
 # Func Hash:
-17074537202603593826
+17728152885074456833
 # Num Counters:
-6
+16
 # Counter Values:
+32
+34
 0
+33
 0
+3
+5
+3
 0
+32
+32
+0
+1
 0
 0
 0
 
 scanner.c:read_question_operand
 # Func Hash:
-7361868997515333011
+18039162406053919219
 # Num Counters:
-15
+13
 # Counter Values:
-21
-1
-0
+20
 0
 20
 20
@@ -665,13 +911,17 @@ scanner.c:read_question_operand
 6
 0
 
-scanner.c:read_spaced_bracket
+scanner.c:reduce_condition
 # Func Hash:
-11045770765
+12568714338666619344
 # Num Counters:
-3
+7
 # Counter Values:
+3
 0
+2
+0
+1
 0
 0
 
@@ -691,18 +941,18 @@ scanner.c:scan_await_identifier
 # Num Counters:
 12
 # Counter Values:
-17437
+17438
 7076
-10361
-10361
-10361
-10361
-10367
-10361
-10367
-10367
-10367
-10367
+10362
+10362
+10362
+10362
+10368
+10362
+10368
+10368
+10368
+10368
 
 scanner.c:scan_await_word
 # Func Hash:
@@ -710,11 +960,11 @@ scanner.c:scan_await_word
 # Num Counters:
 6
 # Counter Values:
-10361
+10362
 0
-10361
-10361
-10347
+10362
+10362
+10348
 14
 
 scanner.c:scan_block_extra
@@ -726,14 +976,40 @@ scanner.c:scan_block_extra
 396
 388
 
+scanner.c:scan_bracket_question
+# Func Hash:
+14996058242125788516
+# Num Counters:
+19
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
 scanner.c:scan_contextual_word
 # Func Hash:
 99167
 # Num Counters:
 2
 # Counter Values:
-17588
-17437
+17589
+17438
 
 scanner.c:scan_file_directive_kind
 # Func Hash:
@@ -804,37 +1080,47 @@ scanner.c:scan_lambda_paren_open
 # Num Counters:
 16
 # Counter Values:
-8927
+8926
 0
-7943
-2920
+7941
+2922
 0
 0
 525
-525
-2
-0
 525
 2
 0
-986
-378
+525
+2
+0
+987
+379
 81
 
 scanner.c:scan_less_than
 # Func Hash:
-7208545173763719035
+16178905381297613627
 # Num Counters:
-8
+18
 # Counter Values:
-30
+28
 3
-30
-27
+28
+25
+6
+13
+16
+6
+1
 6
 5
-9
-15
+1
+0
+0
+0
+0
+0
+0
 
 scanner.c:scan_member_record_modifier
 # Func Hash:
@@ -911,43 +1197,37 @@ scanner.c:scan_preproc_arg
 
 scanner.c:scan_preproc_inactive
 # Func Hash:
-12524542603218942192
+11178443864
 # Num Counters:
-6
+2
 # Counter Values:
 76
-32
-32
-42
-44
-42
+74
 
 scanner.c:scan_question
 # Func Hash:
-5199823703986146561
+5737399332516978556
 # Num Counters:
-20
+18
 # Counter Values:
-252
+254
 43
 0
+211
 0
 0
-0
-0
-20
-20
-20
-20
-0
-0
-21
-189
-157
-21
 15
-20
+68
 15
+21
+196
+164
+21
+1
+1
+1
+1
+1
 
 scanner.c:scan_record_follower
 # Func Hash:
@@ -981,8 +1261,8 @@ scanner.c:scan_record_keyword
 # Num Counters:
 30
 # Counter Values:
-17588
-17114
+17589
+17115
 474
 474
 474
@@ -991,8 +1271,8 @@ scanner.c:scan_record_keyword
 474
 474
 474
-17114
-17114
+17115
+17115
 0
 474
 474
@@ -1031,26 +1311,44 @@ scanner.c:scan_recovery
 0
 0
 
+scanner.c:scan_type_word
+# Func Hash:
+2017960767638908896
+# Num Counters:
+11
+# Counter Values:
+28
+0
+28
+28
+0
+0
+5
+26
+5
+5
+5
+
 scanner.c:select_question
 # Func Hash:
 13140931399088045365
 # Num Counters:
 14
 # Counter Values:
-194
-162
+196
+164
 21
 0
 8
 0
-12
-12
-12
-149
-150
-142
-1
-33
+13
+13
+13
+151
+151
+143
+0
+32
 
 scanner.c:set_contains
 # Func Hash:
@@ -1073,7 +1371,7 @@ scanner.c:skip
 # Num Counters:
 1
 # Counter Values:
-43579
+43581
 
 scanner.c:skip_await_trivia
 # Func Hash:
@@ -1127,6 +1425,19 @@ scanner.c:skip_inactive_lines
 0
 0
 
+scanner.c:skip_inactive_section
+# Func Hash:
+12524542603218942192
+# Num Counters:
+6
+# Counter Values:
+76
+32
+32
+42
+44
+42
+
 scanner.c:skip_pragma_space
 # Func Hash:
 145
@@ -1152,11 +1463,10 @@ scanner.c:skip_quoted_literal
 
 scanner.c:skip_raw_string
 # Func Hash:
-44829578441316305
+290353633233
 # Num Counters:
-6
+5
 # Counter Values:
-0
 0
 0
 0
@@ -1165,36 +1475,13 @@ scanner.c:skip_raw_string
 
 scanner.c:skip_trivia_and_directives
 # Func Hash:
-678021025567832
+18262821071539374744
 # Num Counters:
-3
+4
 # Counter Values:
-274
-274
-274
-
-scanner.c:skip_type_parameters
-# Func Hash:
-12008827321512993242
-# Num Counters:
-17
-# Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
+281
+281
+281
 0
 
 scanner.c:skip_verbatim_string
@@ -1216,50 +1503,12 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 8
 # Counter Values:
-5154
-6117
+5163
+6126
 963
-5157
-5154
-5154
-0
-0
-
-scanner.c:spaced_index_follows
-# Func Hash:
-916088902254217883
-# Num Counters:
-31
-# Counter Values:
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
-0
+5166
+5163
+5163
 0
 0
 
@@ -1285,19 +1534,33 @@ scanner.c:starts_pattern
 0
 0
 
+scanner.c:starts_rank
+# Func Hash:
+99226
+# Num Counters:
+3
+# Counter Values:
+1
+1
+1
+
 scanner.c:type_arguments_end
 # Func Hash:
-944938686663108652
+6381848686302301521
 # Num Counters:
-17
+21
 # Counter Values:
-6
+5
 0
+0
+0
+0
+2
 3
 3
 3
 3
-3
+0
 0
 3
 3
@@ -1311,9 +1574,9 @@ scanner.c:type_arguments_end
 
 scanner.c:type_arguments_follow
 # Func Hash:
-5791088237143548844
+14203582790466717077
 # Num Counters:
-29
+31
 # Counter Values:
 16
 59
@@ -1327,15 +1590,9 @@ scanner.c:type_arguments_follow
 0
 30
 0
-30
-23
-31
-30
-31
-31
 28
+15
 7
-6
 6
 1
 0
@@ -1343,6 +1600,14 @@ scanner.c:type_arguments_follow
 0
 0
 0
+1
+0
+0
+1
+0
+1
+1
+22
 10
 
 tree_sitter_c_sharp
@@ -1367,8 +1632,8 @@ tree_sitter_c_sharp_external_scanner_deserialize
 # Num Counters:
 4
 # Counter Values:
-18078
-18078
+18079
+18079
 0
 0
 
@@ -1384,11 +1649,11 @@ tree_sitter_c_sharp_external_scanner_destroy
 
 tree_sitter_c_sharp_external_scanner_scan
 # Func Hash:
-10454545498391802605
+11499429692566427910
 # Num Counters:
-233
+226
 # Counter Values:
-18078
+18079
 6
 11
 6
@@ -1398,56 +1663,56 @@ tree_sitter_c_sharp_external_scanner_scan
 6
 6
 6
-17983
-17983
-17983
-17983
-17983
-17983
-17983
-17989
-17983
-18055
-17989
-18060
-18055
-17900
+17984
+17984
+17984
+17984
+17984
+17984
+17984
+17990
+17984
+18056
+17990
+18061
+18056
+17901
 0
-17983
-43562
-21028
-20945
+17984
+43564
+21029
+20946
 3045
 76
-17900
+17901
 76
 76
 0
 0
 396
-17907
+17908
 396
 165
-8088
-8088
-8088
-9335
-9335
-9335
-9335
-13051
-9335
+8087
+8087
+8087
+9337
+9337
+9337
+9337
+13054
+9337
 0
-252
-6553
-6553
-6553
-11738
-10618
+254
+6551
+6551
+6551
+11737
+10619
 0
-30
-8927
-984
+28
+8926
+985
 6
 3
 6
@@ -1482,10 +1747,7 @@ tree_sitter_c_sharp_external_scanner_scan
 0
 5
 0
-4297
-0
-33
-33
+4296
 0
 0
 0
@@ -1496,18 +1758,14 @@ tree_sitter_c_sharp_external_scanner_scan
 0
 0
 0
-0
-4297
-11768
-11768
-11768
-11768
+4296
+11769
+11769
+11769
+11769
 2
 2
-0
-0
-0
-0
+33
 0
 0
 0

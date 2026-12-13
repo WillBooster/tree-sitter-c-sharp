@@ -29,13 +29,31 @@ test('keeps conditional element receivers before collection arms containing type
   }
 });
 
+test('keeps both nested collection arms when a directive splits a query selector call', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse(`var q = from item in source select value is int ? Ready
+#if false
+]; :
+#endif
+    () ? [item] : [0] : new int[] { -1 };`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.descendantsOfType('collection_expression').map((arm) => arm.text)).toEqual(['[item]', '[0]']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('parses collection-arm type operators after a non-ASCII comment without changing the preceding receiver', () => {
   const parser = new Parser().setLanguage(language);
   const condition = 'a.b?[0]';
   try {
     for (const [consequence, alternative] of [
       ['[x]', 'e'],
+      ['[\n#if false\n];\n#endif\nvalue\n]', 'e'],
       ['[$@"{F("generated C#")}\n#if false\n"\n]', 'e'],
+      ['[$@"{F("generated C#")}\n#if false\n"]', 'e'],
       ['[$"{value:hh//mm}"]', 'e'],
       ['[x is T]', 'e'],
       ['[x as T]', 'e as T'],
@@ -93,10 +111,13 @@ test('does not carry type uncertainty across statement and block boundaries', ()
   }
 });
 
-test('ignores disabled statements on either side of a collection arm', () => {
+test.each([
+  ['0', '[a]'],
+  ['/*', '[a]'],
+  ['/*', '[\n#if false\n];\n#endif\na]'],
+])('keeps the collection after disabled text %j in %j', (disabled, arm) => {
   const parser = new Parser().setLanguage(language);
-  const arm = '[a]';
-  const tree = parser.parse(`var x = c ?\n#if false\n0\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
+  const tree = parser.parse(`var x = c ?\n#if false\n${disabled}\n#endif\n${arm}\n#if false\n;\n#endif\n: b;`)!;
   try {
     assertConditional(tree, 'c', arm, 'b');
   } finally {
@@ -124,6 +145,7 @@ function assertConditional(tree: Tree, condition: string, consequence: string, a
   expect(tree.rootNode.hasError, tree.rootNode.text).toBe(false);
   const conditional = tree.rootNode.descendantsOfType('conditional_expression')[0]!;
   expect(conditional.childForFieldName('condition')?.text, tree.rootNode.text).toBe(condition);
+  expect(conditional.childForFieldName('consequence')?.type, tree.rootNode.text).toBe('collection_expression');
   expect(conditional.childForFieldName('consequence')?.text, tree.rootNode.text).toBe(consequence);
   expect(conditional.childForFieldName('alternative')?.text, tree.rootNode.text).toBe(alternative);
 }

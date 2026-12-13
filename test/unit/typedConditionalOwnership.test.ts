@@ -104,3 +104,78 @@ test('keeps invocation ownership with different arguments and enclosing conditio
     parser.delete();
   }
 });
+
+test('keeps nullable array tests separate from nested empty collection arms', () => {
+  const parser = new Parser().setLanguage(language);
+  const source = 'var r = o is Box?[] && new C().Flag ? ready ? [] : first : fallback;';
+  const tree = parser.parse(source)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(
+      tree.rootNode.descendantsOfType('conditional_expression').map((node) => node.childForFieldName('condition')?.text)
+    ).toEqual(['o is Box?[] && new C().Flag', 'ready']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
+test('never exchanges a type-tested collection arm with an index in its sum', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const index of ['items ? [0]', 'items ? /* index */ [0]', 'items?[0]']) {
+      for (const operand of [index, `(${index})`]) {
+        const source = `var result = o is Box[] ? [1] + ${operand} : fallback;`;
+        const tree = parser.parse(source)!;
+        try {
+          const root = tree.rootNode;
+          if (operand === index && root.hasError) continue;
+          expect(root.hasError, source).toBe(false);
+          expect(
+            root.descendantsOfType('conditional_expression')[0]?.childForFieldName('condition')?.text,
+            source
+          ).toBe('o is Box[]');
+          expect(
+            root.descendantsOfType('conditional_access_expression').map((node) => node.text),
+            source
+          ).toEqual([index]);
+        } finally {
+          tree.delete();
+        }
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
+
+test('separates typed switch guards from the following label', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const [guard, kind] of [
+      ['o is int ? Ready() : otherwise', 'conditional_expression'],
+      ['o is not T*[] ? (Ready()) : otherwise', 'pointer_type'],
+      ['o is int ? [] : otherwise', 'collection_expression'],
+      ['o is Box?[\n#if false\n/*\n#endif\n] + settings ?? true : fallback', 'collection_expression'],
+      ['o is Box ? [] + value ? data as int?[,] != null : ok : fallback', 'collection_expression'],
+      ['o is Box ? [] + new int?[] { 1 } : fallback', 'collection_expression'],
+      ['o is Box ? [] + new Pair<int, int>?[size] : fallback', 'collection_expression'],
+      ['o is Box ? [] + value + new int?[size].Length > 0 : fallback', 'collection_expression'],
+      ['o is Box ? [] + value is int?[] and not null : fallback', 'collection_expression'],
+      ['o is (X, Y) ?[] : otherwise', 'collection_expression'],
+      ['a.b ? [A][B] () => x : y', 'conditional_expression'],
+      ['o as int? [] ? [] is not null', 'as_expression'],
+    ] as const) {
+      const tree = parser.parse(`switch (o) { case var _ when ${guard}: Done: break; }`)!;
+      try {
+        expect(tree.rootNode.hasError).toBe(false);
+        expect(tree.rootNode.descendantsOfType(kind)).toHaveLength(1);
+        expect(tree.rootNode.descendantsOfType('labeled_statement').map((node) => node.text)).toEqual(['Done: break;']);
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
