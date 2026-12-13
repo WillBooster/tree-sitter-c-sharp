@@ -752,10 +752,12 @@ scanner.c:probe_string
 
 scanner.c:probe_suffix
 # Func Hash:
-17264019089880700513
+16851168510431956485
 # Num Counters:
-18
+20
 # Counter Values:
+0
+0
 0
 0
 0

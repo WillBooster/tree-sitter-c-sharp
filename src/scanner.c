@@ -974,14 +974,14 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
 
 static bool probe_suffix(TSLexer *lexer, int32_t c, ArmProbe *arm, bool attribute_name, bool arrow) {
     if (arm->clause == QUERY_DELIMITER) {
-        if (!attribute_name || (arm->after_operand && c == QUERY_DELIMITER)) return true;
+        if (!attribute_name || (arm->after_operand && !is_ascii_in(c, ".<>]*)="))) return true;
         arm->after_operand = !is_ascii_in(c, ".<@");
         if (arm->attribute_prefix && arrow) arm->clause = '=';
         arm->attribute_prefix = c == ')';
         return false;
     }
     if (arrow || (arm->after_operand && c == QUERY_DELIMITER)) arm->clause = c;
-    arm->after_operand = is_ascii_in(c, "]}\"'0123456789") || c == PROBE_LITERAL;
+    arm->after_operand = arm->clause || is_ascii_in(c, "]}\"'0123456789") || c == PROBE_LITERAL;
     if (!arm->attribute_prefix) return false;
     // A closing parenthesis elsewhere may be a cast on an identifier named select.
     arm->after_operand |= c == ')';

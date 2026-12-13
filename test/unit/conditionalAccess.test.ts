@@ -8,6 +8,22 @@ beforeAll(async () => {
   language = await Language.load('tree-sitter-c_sharp.wasm');
 });
 
+test('keeps the source index and case label around a typed query projection', () => {
+  const parser = new Parser().setLanguage(language);
+  const query = 'from row in rows ? [key] select static global::Types.@where (int n) => new()';
+  const tree = parser.parse(`switch (value) { case var _ when ${query}: Done: break; }`)!;
+  try {
+    const root = tree.rootNode;
+    expect(root.hasError).toBe(false);
+    expect(root.descendantsOfType('query_expression')[0]?.text).toBe(query);
+    expect(root.descendantsOfType('conditional_access_expression')[0]?.text).toBe('rows ? [key]');
+    expect(root.descendantsOfType('labeled_statement')[0]?.text).toBe('Done: break;');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('binds conditional member and element access before surrounding operators', () => {
   const parser = new Parser();
   parser.setLanguage(language);
