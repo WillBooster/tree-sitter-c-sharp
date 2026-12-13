@@ -865,7 +865,7 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
-static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting, bool as_type);
 static bool consume_access_dot(TSLexer *lexer);
 
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
@@ -921,7 +921,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     lexer->get_position(lexer, &pos);
     for (unsigned i = 0; i < sizeof scanner->probe_ends / sizeof *scanner->probe_ends; i++) {
         if (scanner->probe_ends[i] > pos.bytes + overlap) continue;
-        bool accepted = probe_expression(lexer, 0, 0);
+        bool accepted = probe_expression(lexer, 0, 0, valid_symbols[AS_TYPE_END] && valid_symbols[NULLABLE_QUESTION]);
         lexer->get_position(lexer, &pos);
         scanner->probe_ends[i] = pos.bytes;
         return accepted;
@@ -941,9 +941,8 @@ typedef struct {
 
 static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix);
 static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm);
-static bool nested_index(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool access);
-static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm);
-static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix);
+static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent);
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix, bool as_type);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t group_suffix(TSLexer *lexer, int32_t c, bool initial);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, ArmProbe *arm);
@@ -952,7 +951,7 @@ static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool e
 
 // code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
 // code-gauge-allow functionNcss -- The consumed suffix decides both lambda eligibility and clause boundaries.
-static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
+static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting, bool as_type) {
     unsigned depth = dollars ? 0 : 1;
     bool attribute_prefix = true;
     bool after_operand = false;
@@ -983,7 +982,7 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         after_operand &= suffix != '/';
     }
     if (dollars) return finish_hole(lexer, dollars, c);
-    return finish_question(lexer, c, &arm, attribute_prefix);
+    return finish_question(lexer, c, &arm, attribute_prefix, as_type);
 }
 
 static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix) {
@@ -992,17 +991,13 @@ static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool pre
     bool index = lexer->result_symbol == CONDITIONAL_ACCESS_QUESTION;
     if (*c != '?' || (index && prefix)) return false;
     bool adjacent = lexer->lookahead == '[';
-    bool access = consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer);
-    if (index) return nested_index(lexer, c, arm, access || adjacent);
-    if (access) return true;
-    if (lexer->lookahead != '[') {
-        arm->pending++;
-        return true;
+    if (index) arm->overlapping = true;
+    if (consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
+    if (lexer->lookahead == '[') {
+        if (!index) return nested_rank(lexer, c, arm, adjacent);
+        if (adjacent || arm->nested_bracket) return false;
+        arm->nested_bracket = true;
     }
-    advance(lexer);
-    if (starts_rank(lexer)) return nested_rank(lexer, c, arm);
-    if (adjacent) return false;
-    *c = '[';
     arm->pending++;
     return true;
 }
@@ -1018,21 +1013,14 @@ static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm) {
     return true;
 }
 
-static bool nested_index(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool access) {
-    arm->overlapping = true;
-    if (access) return true;
-    if (lexer->lookahead == '[') {
-        if (arm->nested_bracket) {
-            *c = 0;
-            return false;
-        }
-        arm->nested_bracket = true;
+static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool adjacent) {
+    advance(lexer);
+    if (!starts_rank(lexer)) {
+        if (adjacent) return false;
+        *c = '[';
+        arm->pending++;
+        return true;
     }
-    arm->pending++;
-    return true;
-}
-
-static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
     if (lexer->lookahead == ',') return false;
     advance(lexer);
     int32_t suffix = group_suffix(lexer, ']', false);
@@ -1058,8 +1046,17 @@ static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
     return true;
 }
 
-static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix) {
+static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix, bool as_type) {
+    if (arm->nested_bracket && as_type) {
+        lexer->result_symbol = NULLABLE_QUESTION;
+        return true;
+    }
     if (lexer->result_symbol == TERNARY_QUESTION) return c != ':';
+    // A nested bracket can claim the only colon. Never turn the outer arm into an index on that evidence.
+    if (arm->nested_bracket) {
+        lexer->result_symbol = TERNARY_QUESTION;
+        return true;
+    }
     if (arm->clause == QUERY_DELIMITER && c != '=') return true;
     if (lexer->result_symbol == NULLABLE_QUESTION && ((c == ',' && !arm->clause) || (c == ':' && arm->overlapping))) return false;
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
@@ -1118,7 +1115,7 @@ static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim) {
     if (!quotes) return false;
     if (verbatim) quotes = 2 - quotes % 2;
     while (quotes != 2 && probe_text(lexer, quotes, dollars, quotes == 1 && !verbatim)) {
-        if (!probe_expression(lexer, dollars, nesting)) return false;
+        if (!probe_expression(lexer, dollars, nesting, false)) return false;
     }
     return !at_eof(lexer);
 }

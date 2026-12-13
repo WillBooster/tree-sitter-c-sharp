@@ -120,6 +120,35 @@ test('keeps nullable array tests separate from nested empty collection arms', ()
   }
 });
 
+test('never exchanges a type-tested collection arm with an index in its sum', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const index of ['items ? [0]', 'items ? /* index */ [0]', 'items?[0]']) {
+      for (const operand of [index, `(${index})`]) {
+        const source = `var result = o is Box[] ? [1] + ${operand} : fallback;`;
+        const tree = parser.parse(source)!;
+        try {
+          const root = tree.rootNode;
+          if (operand === index && root.hasError) continue;
+          expect(root.hasError, source).toBe(false);
+          expect(
+            root.descendantsOfType('conditional_expression')[0]?.childForFieldName('condition')?.text,
+            source
+          ).toBe('o is Box[]');
+          expect(
+            root.descendantsOfType('conditional_access_expression').map((node) => node.text),
+            source
+          ).toEqual([index]);
+        } finally {
+          tree.delete();
+        }
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
+
 test('separates typed switch guards from the following label', () => {
   const parser = new Parser().setLanguage(language);
   try {

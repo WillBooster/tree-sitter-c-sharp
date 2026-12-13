@@ -244,10 +244,14 @@ scanner.c:finish_hole
 
 scanner.c:finish_question
 # Func Hash:
-16320391232131544213
+6048405908720280223
 # Num Counters:
-17
+21
 # Counter Values:
+0
+0
+0
+0
 0
 0
 0
@@ -594,7 +598,7 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-8561248509705567778
+4690057125218059443
 # Num Counters:
 20
 # Counter Values:
@@ -619,23 +623,14 @@ scanner.c:nested_arm_token
 0
 0
 
-scanner.c:nested_index
-# Func Hash:
-17091658503491843179
-# Num Counters:
-4
-# Counter Values:
-0
-0
-0
-0
-
 scanner.c:nested_rank
 # Func Hash:
-1022356502737529743
+14483055280021956680
 # Num Counters:
-8
+10
 # Counter Values:
+0
+0
 0
 0
 0
@@ -956,10 +951,12 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-14996058242125788516
+13399695368971885135
 # Num Counters:
-19
+21
 # Counter Values:
+0
+0
 0
 0
 0
