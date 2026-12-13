@@ -78,3 +78,18 @@ test('retains arithmetic and parenthesized operands in every pattern context', (
     parser.delete();
   }
 });
+
+test('keeps tuple comparisons outside a relational pattern with a named operand', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('var pair = (x is > Zero < b, c > d);')!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.descendantsOfType('binary_expression').map((node) => node.text)).toEqual([
+      'x is > Zero < b',
+      'c > d',
+    ]);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});

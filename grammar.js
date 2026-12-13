@@ -197,7 +197,7 @@ module.exports = grammar({
     sym('_nullable_question'),
     sym('_ternary_question'),
     sym('_type_list_open'),
-    sym('_is_pattern_end'),
+    sym('_pattern_type_end'),
     sym('_less_than'),
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
@@ -1057,7 +1057,11 @@ module.exports = grammar({
     _parenthesized_pattern_with_designation: ($) => seq('(', $._nonconstant_pattern, ')', $._simple_designation),
 
     constant_pattern: ($) =>
-      choice(alias($._bitwise_constant_expression, $.binary_expression), ...constantPatternExpressions($)),
+      choice(
+        alias($._bitwise_constant_expression, $.binary_expression),
+        $.member_access_expression,
+        ...constantPatternExpressions($)
+      ),
 
     // The pattern of `is` ends before a bitwise operator, which applies to the whole test (`x is A | B`) as in the C#
     // compiler, while delimited patterns (case labels, switch arms, subpatterns, list elements) may combine constants
@@ -1071,7 +1075,8 @@ module.exports = grammar({
         ...nonconstantPatterns($, false)
       ),
 
-    _is_constant_pattern: ($) => choice(...constantPatternExpressions($)),
+    _is_constant_pattern: ($) =>
+      choice(seq($.member_access_expression, optional(sym('_pattern_type_end'))), ...constantPatternExpressions($)),
 
     _is_negated_pattern: ($) => seq('not', $._is_pattern),
 
@@ -1196,7 +1201,11 @@ module.exports = grammar({
       prec.left(PREC.OR, seq(field('left', $.pattern), field('operator', 'or'), field('right', $.pattern))),
 
     declaration_pattern: ($) =>
-      seq(field('type', choice($._nullable_base_type, $.implicit_type)), $._simple_designation),
+      seq(
+        field('type', choice($._nullable_base_type, $.implicit_type)),
+        optional(sym('_pattern_type_end')),
+        $._simple_designation
+      ),
 
     _variable_designation: ($) => choice($._simple_designation, $.parenthesized_variable_designation),
 
@@ -1561,10 +1570,7 @@ module.exports = grammar({
     _as_array: ($) => prec.dynamic(7, seq(field('type', $._as_array_base), field('rank', $.array_rank_specifier))),
 
     is_pattern_expression: ($) =>
-      prec.left(
-        PREC.REL,
-        seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern), optional(sym('_is_pattern_end')))
-      ),
+      prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
 
     cast_expression: ($) =>
       prec(
@@ -2400,7 +2406,7 @@ function memberAccessReceiver($) {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'member_access_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
  */
 function constantPatternExpressions($) {
   return [
@@ -2413,7 +2419,6 @@ function constantPatternExpressions($) {
     $.prefix_unary_expression,
     $.sizeof_expression,
     $.typeof_expression,
-    $.member_access_expression,
     alias($._name_invocation_pattern, $.invocation_expression),
     alias($._nameof_pattern, $.invocation_expression),
     alias($._complex_invocation_expression, $.invocation_expression),

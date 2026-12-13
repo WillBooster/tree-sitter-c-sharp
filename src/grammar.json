@@ -6375,6 +6375,10 @@
           "value": "binary_expression"
         },
         {
+          "type": "SYMBOL",
+          "name": "member_access_expression"
+        },
+        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -6419,10 +6423,6 @@
         {
           "type": "SYMBOL",
           "name": "typeof_expression"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "member_access_expression"
         },
         {
           "type": "ALIAS",
@@ -6559,6 +6559,27 @@
       "type": "CHOICE",
       "members": [
         {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "member_access_expression"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_pattern_type_end"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "ALIAS",
           "content": {
             "type": "SYMBOL",
@@ -6603,10 +6624,6 @@
         {
           "type": "SYMBOL",
           "name": "typeof_expression"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "member_access_expression"
         },
         {
           "type": "ALIAS",
@@ -7630,6 +7647,18 @@
               }
             ]
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_pattern_type_end"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "SYMBOL",
@@ -10269,7 +10298,7 @@
       }
     },
     "is_pattern_expression": {
-      "type": "PREC_LEFT",
+      "type": "PREC",
       "value": 10,
       "content": {
         "type": "SEQ",
@@ -10293,18 +10322,6 @@
               "type": "SYMBOL",
               "name": "_is_pattern"
             }
-          },
-          {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_is_pattern_end"
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
           }
         ]
       }
@@ -15689,7 +15706,7 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_is_pattern_end"
+      "name": "_pattern_type_end"
     },
     {
       "type": "SYMBOL",
