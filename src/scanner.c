@@ -800,22 +800,19 @@ typedef enum {
     NULLABLE_OR_TERNARY,
 } QuestionReading;
 
-// Reads the tokens after a name, which the lexer is after: a declaration end (`;`, `,`, `)`) ends a nullable type.
-static QuestionReading declaration_end_follows(TSLexer *lexer) {
-    if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
-    if (lexer->lookahead != '=') return TERNARY;
-    advance(lexer);
-    return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
-}
-
 static QuestionReading name_ends_type(TSLexer *lexer) {
     static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
     if (is_ascii_in(lexer->lookahead, "(<#")) return NULLABLE_OR_TERNARY;
-    if (!is_id_start(lexer->lookahead)) return declaration_end_follows(lexer);
-    QuestionKeyword word;
-    size_t length = consume_identifier_into(lexer, word, sizeof word);
-    return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
+    if (is_id_start(lexer->lookahead)) {
+        QuestionKeyword word;
+        size_t length = consume_identifier_into(lexer, word, sizeof word);
+        return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
+    }
+    if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
+    if (lexer->lookahead != '=') return TERNARY;
+    advance(lexer);
+    return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
 }
 
 static bool is_predefined_type(const char *word, size_t length) {
@@ -934,10 +931,10 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
 
 enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool type_operand);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t group_suffix(TSLexer *lexer, int32_t c);
-static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth);
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, bool *type_operand);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
@@ -950,10 +947,11 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     bool next_clause = false;
     bool rank = !dollars && lexer->result_symbol == NULLABLE_QUESTION;
     unsigned pending = 0;
+    bool type_operand = false;
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
-    while ((c = probe_next(lexer, nesting, depth)) >= 0) {
-        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, &c, &pending))) break;
+    while ((c = probe_next(lexer, nesting, depth, &type_operand)) >= 0) {
+        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, &c, &pending, type_operand))) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
@@ -976,23 +974,25 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     return c != '?' || attribute_prefix || next_clause;
 }
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending) {
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool type_operand) {
     if (*c == ':' && *pending) {
         (*pending)--;
         return true;
     }
     if (*c != '?') return false;
-    if (lexer->lookahead == '?') {
-        advance(lexer);
+    bool adjacent = lexer->lookahead == '[';
+    if (consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
+    if (lexer->lookahead != '[') {
+        QuestionKeyword word;
+        size_t n = consume_identifier_into(lexer, word, sizeof word);
+        bool logical = buf_equals(word, n, "and") || buf_equals(word, n, "or");
+        *pending += !logical || skip_trivia_and_directives(lexer) || name_ends_type(lexer) != NULLABLE;
         return true;
     }
-    bool adjacent = lexer->lookahead == '[';
-    if (skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
-    (*pending)++;
-    if (lexer->lookahead != '[') return true;
     advance(lexer);
     *c = '[';
-    if (starts_rank(lexer)) return false;
+    if (starts_rank(lexer)) return type_operand || *pending != 0;
+    (*pending)++;
     if (adjacent) *c = '?';
     return !adjacent;
 }
@@ -1004,7 +1004,7 @@ static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c) {
 }
 
 // code-gauge-allow functionCognitiveComplexity -- Only top-level tokens need keyword classification.
-static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth) {
+static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, bool *type_operand) {
     if (skip_trivia_and_directives(lexer)) return '/';
     if (at_eof(lexer)) return -1;
     if (!nesting && !depth && is_id_start(lexer->lookahead)) {
@@ -1013,6 +1013,8 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth) {
         static const QuestionKeyword literals[] = {"true", "false", "null", "this", "base"};
         QuestionKeyword word;
         size_t length = consume_identifier_into(lexer, word, sizeof word);
+        if (buf_equals(word, length, "as") || buf_equals(word, length, "new")) *type_operand = true;
+        if (buf_equals(word, length, "is")) *type_operand = false;
         if (is_word(word, length, clauses, sizeof clauses / sizeof *clauses)) return QUERY_DELIMITER;
         return is_word(word, length, literals, sizeof literals / sizeof *literals) ? PROBE_LITERAL : 0;
     }

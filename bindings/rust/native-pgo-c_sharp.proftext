@@ -214,19 +214,6 @@ scanner.c:continues_expression
 0
 0
 
-scanner.c:declaration_end_follows
-# Func Hash:
-9429438044642571192
-# Num Counters:
-6
-# Counter Values:
-14
-2
-0
-0
-12
-12
-
 scanner.c:finish_hole
 # Func Hash:
 11761442711850091289
@@ -549,24 +536,38 @@ scanner.c:is_word
 
 scanner.c:name_ends_type
 # Func Hash:
-18078338968822786646
-# Num Counters:
-7
-# Counter Values:
-14
-0
-14
-14
-0
-14
-0
-
-scanner.c:nested_arm_token
-# Func Hash:
-18371063624396575096
+8753169628406696687
 # Num Counters:
 12
 # Counter Values:
+14
+0
+14
+14
+0
+0
+0
+2
+0
+0
+12
+12
+
+scanner.c:nested_arm_token
+# Func Hash:
+16143658893239137652
+# Num Counters:
+21
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
@@ -650,10 +651,14 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-1673303801774688430
+16461065618237499970
 # Num Counters:
-23
+27
 # Counter Values:
+0
+0
+0
+0
 0
 0
 0

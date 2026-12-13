@@ -113,6 +113,8 @@ test('separates typed switch guards from the following label', () => {
       ['o is not T*[] ? (Ready()) : otherwise', 'pointer_type'],
       ['o is int ? [] : otherwise', 'collection_expression'],
       ['o is Box?[\n#if false\n/*\n#endif\n] + settings ?? true : fallback', 'collection_expression'],
+      ['o is Box ? [] + value ? data as int?[,] != null : ok : fallback', 'collection_expression'],
+      ['o is Box ? [] + new int?[] { 1 } : fallback', 'collection_expression'],
       ['o is (X, Y) ?[] : otherwise', 'collection_expression'],
       ['a.b ? [A][B] () => x : y', 'conditional_expression'],
       ['o as int? [] ? [] is not null', 'as_expression'],
