@@ -25,7 +25,7 @@ scanner.c:advance
 # Num Counters:
 1
 # Counter Values:
-18126
+18121
 
 scanner.c:advance_identifier
 # Func Hash:
@@ -133,6 +133,15 @@ scanner.c:condition_precedence
 0
 2
 33
+
+scanner.c:consume_access_dot
+# Func Hash:
+721862858266
+# Num Counters:
+2
+# Counter Values:
+68
+53
 
 scanner.c:consume_identifier_into
 # Func Hash:
@@ -310,9 +319,9 @@ scanner.c:is_ascii_in
 # Num Counters:
 4
 # Counter Values:
-91
+106
 0
-250
+415
 32
 
 scanner.c:is_directive_horizontal
@@ -554,7 +563,7 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-5592428302802196431
+469431073272491225
 # Num Counters:
 9
 # Counter Values:
@@ -1109,9 +1118,9 @@ scanner.c:scan_preproc_inactive
 
 scanner.c:scan_question
 # Func Hash:
-16382944340177466290
+5737399332516978556
 # Num Counters:
-22
+18
 # Counter Values:
 254
 43
@@ -1119,16 +1128,12 @@ scanner.c:scan_question
 211
 0
 0
-20
 15
+68
 15
-15
-15
-15
-0
 21
-191
-159
+196
+164
 21
 1
 1

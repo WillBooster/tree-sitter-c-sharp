@@ -869,6 +869,7 @@ static bool skip_trivia_and_directives(TSLexer *lexer) {
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting);
+static bool consume_access_dot(TSLexer *lexer);
 
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
@@ -877,20 +878,23 @@ static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_sy
     bool adjacent = lexer->lookahead == '[';
     if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
     if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
+    if (valid_symbols[CONDITIONAL_ACCESS_QUESTION] && consume_access_dot(lexer)) {
+        lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
+        return true;
+    }
     QuestionReading reading = TERNARY;
-    if (lexer->lookahead == '.') {
-        advance(lexer);
-        if (valid_symbols[CONDITIONAL_ACCESS_QUESTION] && !(lexer->lookahead >= '0' && lexer->lookahead <= '9') &&
-            lexer->lookahead != '.') {
-            lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
-            return true;
-        }
-    } else if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
+    if (valid_symbols[CREATION_NULLABLE_QUESTION] || (valid_symbols[NULLABLE_QUESTION] && valid_symbols[TERNARY_QUESTION])) {
         reading = lexer->lookahead == '(' && valid_symbols[LAMBDA_PAREN_OPEN] && !valid_symbols[PATTERN_TYPE_END]
                       ? NULLABLE_OR_TERNARY
                       : read_question_operand(lexer);
     }
     return select_question(lexer, valid_symbols, reading);
+}
+
+static bool consume_access_dot(TSLexer *lexer) {
+    if (lexer->lookahead != '.') return false;
+    advance(lexer);
+    return !is_ascii_in(lexer->lookahead, ".0123456789");
 }
 
 static bool starts_rank(TSLexer *lexer) {
@@ -984,7 +988,7 @@ static bool nested_arm_token(TSLexer *lexer, int32_t c, bool *nested) {
         if (starts_rank(lexer)) return false;
     } else if (!*nested) {
         if (lexer->lookahead == '?') advance(lexer);
-        else *nested = lexer->lookahead != '.';
+        else *nested = !consume_access_dot(lexer);
         return true;
     }
     lexer->result_symbol = NULLABLE_OR_TERNARY_QUESTION;
