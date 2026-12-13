@@ -931,7 +931,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
 
 enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool type_operand);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool *type_operand);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static int32_t group_suffix(TSLexer *lexer, int32_t c);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, bool *type_operand);
@@ -951,7 +951,7 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, depth, &type_operand)) >= 0) {
-        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, &c, &pending, type_operand))) break;
+        if (!depth && is_ascii_in(c, stops) && !(rank && !next_clause && nested_arm_token(lexer, &c, &pending, &type_operand))) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
@@ -974,7 +974,7 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     return c != '?' || attribute_prefix || next_clause;
 }
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool type_operand) {
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool *type_operand) {
     if (*c == ':' && *pending) {
         (*pending)--;
         return true;
@@ -985,13 +985,20 @@ static bool nested_arm_token(TSLexer *lexer, int32_t *c, unsigned *pending, bool
     if (lexer->lookahead != '[') {
         QuestionKeyword word;
         size_t n = consume_identifier_into(lexer, word, sizeof word);
+        *type_operand |= buf_equals(word, n, "new");
         bool logical = buf_equals(word, n, "and") || buf_equals(word, n, "or");
         *pending += !logical || skip_trivia_and_directives(lexer) || name_ends_type(lexer) != NULLABLE;
         return true;
     }
     advance(lexer);
     *c = '[';
-    if (starts_rank(lexer)) return type_operand || *pending != 0;
+    if (*type_operand) return true;
+    if (starts_rank(lexer)) {
+        if (*pending || lexer->lookahead == ',') return true;
+        advance(lexer);
+        *c = 0;
+        return group_suffix(lexer, ']') < 0;
+    }
     (*pending)++;
     if (adjacent) *c = '?';
     return !adjacent;
