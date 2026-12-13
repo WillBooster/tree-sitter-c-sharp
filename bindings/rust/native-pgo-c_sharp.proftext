@@ -143,6 +143,18 @@ scanner.c:consume_access_dot
 68
 53
 
+scanner.c:consume_arm_colon
+# Func Hash:
+3062507504999499943
+# Num Counters:
+5
+# Counter Values:
+0
+0
+0
+0
+0
+
 scanner.c:consume_identifier_into
 # Func Hash:
 608805397533784
@@ -232,10 +244,11 @@ scanner.c:finish_hole
 
 scanner.c:finish_question
 # Func Hash:
-9704728439489486662
+16320391232131544213
 # Num Counters:
-16
+17
 # Counter Values:
+0
 0
 0
 0
@@ -581,9 +594,9 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-7214842032150889625
+8561248509705567778
 # Num Counters:
-16
+20
 # Counter Values:
 0
 0
@@ -597,6 +610,21 @@ scanner.c:nested_arm_token
 0
 0
 0
+0
+0
+0
+0
+0
+0
+0
+0
+
+scanner.c:nested_index
+# Func Hash:
+17091658503491843179
+# Num Counters:
+4
+# Counter Values:
 0
 0
 0

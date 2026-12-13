@@ -936,9 +936,12 @@ typedef struct {
     int32_t clause;
     bool pattern;
     bool overlapping;
+    bool nested_bracket;
 } ArmProbe;
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm);
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix);
+static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm);
+static bool nested_index(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool access);
 static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm);
 static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix);
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
@@ -957,7 +960,7 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     const char *stops = dollars ? ":)]}" : ":;),]}?";
     int32_t c;
     while ((c = probe_next(lexer, nesting, depth, &arm)) >= 0) {
-        if (!depth && is_ascii_in(c, stops) && !nested_arm_token(lexer, &c, &arm)) break;
+        if (!depth && is_ascii_in(c, stops) && !nested_arm_token(lexer, &c, &arm, attribute_prefix)) break;
         depth += is_ascii_in(c, "[({") - is_ascii_in(c, "])}");
         // An unfinished hole can otherwise invert the quotes and hide every later question.
         if (dollars && c == '}' && lexer->lookahead == '"') return false;
@@ -983,15 +986,15 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
     return finish_question(lexer, c, &arm, attribute_prefix);
 }
 
-static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
-    if (arm->clause || lexer->result_symbol != NULLABLE_QUESTION) return false;
-    if (*c == ':' && arm->pending) {
-        arm->pending--;
-        return true;
-    }
-    if (*c != '?') return false;
+static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool prefix) {
+    if (arm->clause || lexer->result_symbol == TERNARY_QUESTION) return false;
+    if (*c == ':') return consume_arm_colon(lexer, arm);
+    bool index = lexer->result_symbol == CONDITIONAL_ACCESS_QUESTION;
+    if (*c != '?' || (index && prefix)) return false;
     bool adjacent = lexer->lookahead == '[';
-    if (consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer)) return true;
+    bool access = consume_run(lexer, '?') || skip_trivia_and_directives(lexer) || consume_access_dot(lexer);
+    if (index) return nested_index(lexer, c, arm, access || adjacent);
+    if (access) return true;
     if (lexer->lookahead != '[') {
         arm->pending++;
         return true;
@@ -1000,6 +1003,31 @@ static bool nested_arm_token(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
     if (starts_rank(lexer)) return nested_rank(lexer, c, arm);
     if (adjacent) return false;
     *c = '[';
+    arm->pending++;
+    return true;
+}
+
+static bool consume_arm_colon(TSLexer *lexer, ArmProbe *arm) {
+    if (arm->pending) {
+        arm->pending--;
+        return true;
+    }
+    if (!arm->overlapping || lexer->result_symbol != CONDITIONAL_ACCESS_QUESTION) return false;
+    // A second separator can be a switch label. Keep probing to the next question or expression boundary.
+    lexer->result_symbol = TERNARY_QUESTION;
+    return true;
+}
+
+static bool nested_index(TSLexer *lexer, int32_t *c, ArmProbe *arm, bool access) {
+    arm->overlapping = true;
+    if (access) return true;
+    if (lexer->lookahead == '[') {
+        if (arm->nested_bracket) {
+            *c = 0;
+            return false;
+        }
+        arm->nested_bracket = true;
+    }
     arm->pending++;
     return true;
 }
@@ -1031,6 +1059,7 @@ static bool nested_rank(TSLexer *lexer, int32_t *c, ArmProbe *arm) {
 }
 
 static bool finish_question(TSLexer *lexer, int32_t c, const ArmProbe *arm, bool attribute_prefix) {
+    if (lexer->result_symbol == TERNARY_QUESTION) return c != ':';
     if (arm->clause == QUERY_DELIMITER && c != '=') return true;
     if (lexer->result_symbol == NULLABLE_QUESTION && ((c == ',' && !arm->clause) || (c == ':' && arm->overlapping))) return false;
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;

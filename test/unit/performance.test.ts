@@ -447,6 +447,16 @@ function nullableRelationalSource(count: number): string {
   return `var result = x is T?[] ? [0] : ${'a as int? > '.repeat(count)}b ? [1] : [2];`;
 }
 
+test.each(['item is Box[]', '(item as Box[])'])(
+  'bounds collection arms with coalescing after %s',
+  { timeout: 60_000 },
+  (condition) => {
+    const source = (count: number): string =>
+      `var result = ${`${condition} ? [1] + value ?? ok : `.repeat(count)}false;`;
+    expectBoundedGrowth(source(100), source(1000), false);
+  }
+);
+
 test('bounds repeated collection arithmetic consequences after nullable types', { timeout: 60_000 }, () => {
   expectBoundedGrowth(collectionArithmeticConsequences(100), collectionArithmeticConsequences(1000), false);
 });
