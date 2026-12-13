@@ -106,19 +106,6 @@ scanner.c:buf_equals
 8573
 733
 
-scanner.c:can_end_operand
-# Func Hash:
-26025453535
-# Num Counters:
-6
-# Counter Values:
-0
-0
-0
-0
-0
-0
-
 scanner.c:condition_is_false
 # Func Hash:
 9369039345661490972
@@ -231,18 +218,6 @@ scanner.c:declaration_end_follows
 12
 12
 
-scanner.c:ends_bracket_probe
-# Func Hash:
-9189871819341580401
-# Num Counters:
-5
-# Counter Values:
-0
-0
-0
-0
-0
-
 scanner.c:finish_hole
 # Func Hash:
 11761442711850091289
@@ -273,10 +248,17 @@ scanner.c:follows_complete_type
 
 scanner.c:group_suffix
 # Func Hash:
-715420407309
+12615880363872841734
 # Num Counters:
-3
+10
 # Counter Values:
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
@@ -572,11 +554,10 @@ scanner.c:name_ends_type
 
 scanner.c:nested_arm_token
 # Func Hash:
-18388378205950991672
+5592428302802196431
 # Num Counters:
-10
+9
 # Counter Values:
-0
 0
 0
 0
@@ -605,24 +586,14 @@ scanner.c:parenthesized_arrow_follows
 0
 0
 
-scanner.c:probe_bracket
-# Func Hash:
-1677090814156533995
-# Num Counters:
-5
-# Counter Values:
-0
-0
-0
-0
-0
-
 scanner.c:probe_expression
 # Func Hash:
-11598054932062041757
+5929761902649422486
 # Num Counters:
-43
+45
 # Counter Values:
+0
+0
 0
 0
 0
@@ -669,10 +640,14 @@ scanner.c:probe_expression
 
 scanner.c:probe_next
 # Func Hash:
-11415424636709245602
+1673303801774688430
 # Num Counters:
-19
+23
 # Counter Values:
+0
+0
+0
+0
 0
 0
 0
@@ -723,16 +698,6 @@ scanner.c:probe_text
 0
 0
 0
-0
-0
-0
-
-scanner.c:probe_word
-# Func Hash:
-11045770765
-# Num Counters:
-3
-# Counter Values:
 0
 0
 0
@@ -920,7 +885,7 @@ scanner.c:scan_block_extra
 
 scanner.c:scan_bracket_question
 # Func Hash:
-12441868746061278974
+14996058242125788516
 # Num Counters:
 19
 # Counter Values:
