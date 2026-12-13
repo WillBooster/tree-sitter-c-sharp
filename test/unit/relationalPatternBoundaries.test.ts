@@ -83,6 +83,8 @@ test.each([
   ['x is > Zero < b', 'c > d'],
   ['x is A < b', 'c > +d'],
   ['x is not Limit < count >>> 3', 'c > d', 'count >>> 3'],
+  ['x is Box<int>>> 3', 'c > d'],
+  ['x is Namespace.Box<int[]>>> 3', 'c > d'],
 ])('keeps comparisons and shifts separate in (%s, %s)', (left, right, ...nested) => {
   const parser = new Parser().setLanguage(language);
   const tree = parser.parse(`var pair = (${left}, ${right});`)!;

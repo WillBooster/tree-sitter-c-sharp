@@ -394,15 +394,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-37301
-34122
-34122
-34122
-34122
-34122
-34122
-37301
-34122
+37308
+34129
+34129
+34129
+34129
+34129
+34129
+37308
+34129
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -456,21 +456,21 @@ scanner.c:is_space_but_line_feed
 # Num Counters:
 15
 # Counter Values:
-16978
-16017
-16017
-16017
-16017
-16017
-16017
-16978
-16017
-16978
-16978
-16978
-16978
-16978
-16978
+16985
+16024
+16024
+16024
+16024
+16024
+16024
+16985
+16024
+16985
+16985
+16985
+16985
+16985
+16985
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -1046,7 +1046,7 @@ scanner.c:scan_lambda_paren_open
 
 scanner.c:scan_less_than
 # Func Hash:
-9521393743191621437
+16178905381297613627
 # Num Counters:
 18
 # Counter Values:
@@ -1058,16 +1058,16 @@ scanner.c:scan_less_than
 13
 16
 6
-0
 1
-0
-0
-0
-0
+6
 5
-6
-6
 1
+0
+0
+0
+0
+0
+0
 
 scanner.c:scan_member_record_modifier
 # Func Hash:
@@ -1260,9 +1260,9 @@ scanner.c:scan_recovery
 
 scanner.c:scan_type_name
 # Func Hash:
-45786787801112
+3496424403704197548
 # Num Counters:
-6
+10
 # Counter Values:
 28
 0
@@ -1270,6 +1270,10 @@ scanner.c:scan_type_name
 7
 28
 28
+7
+7
+7
+7
 
 scanner.c:select_question
 # Func Hash:
@@ -1421,9 +1425,9 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-276
-276
-276
+283
+283
+283
 0
 
 scanner.c:skip_verbatim_string
@@ -1445,12 +1449,12 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 8
 # Counter Values:
-5158
-6121
+5165
+6128
 963
-5161
-5158
-5158
+5168
+5165
+5165
 0
 0
 
@@ -1516,9 +1520,9 @@ scanner.c:type_arguments_end
 
 scanner.c:type_arguments_follow
 # Func Hash:
-2098395476439160386
+15544144540406226343
 # Num Counters:
-29
+31
 # Counter Values:
 16
 59
@@ -1535,6 +1539,8 @@ scanner.c:type_arguments_follow
 31
 23
 28
+7
+5
 15
 7
 6

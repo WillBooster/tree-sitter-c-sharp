@@ -1178,7 +1178,7 @@ static bool type_arguments_follow(TSLexer *lexer, bool *definite) {
         if (after_identifier && follows_complete_type(c, identifier, parentheses)) return false;
         after_identifier = identifier || is_ascii_in(c, "?]>");
         if (identifier) {
-            *definite |= scan_type_name(lexer);
+            *definite |= scan_type_name(lexer) && angles == 1;
             continue;
         }
         advance(lexer);
@@ -1201,10 +1201,10 @@ static bool type_arguments_follow(TSLexer *lexer, bool *definite) {
                 break;
             case '[':
                 if (!starts_rank(lexer)) return false;
-                *definite = true;
+                *definite |= angles == 1;
                 break;
             case '?':
-                *definite = true;
+                *definite |= angles == 1;
                 break;
             default:
                 if (!is_ascii_in(c, ".,*]")) return false;
@@ -1219,7 +1219,7 @@ static bool scan_type_name(TSLexer *lexer) {
     if (!length) advance(lexer);
     bool predefined = length && lexer->lookahead != '\\' && is_predefined_type(word, length);
     advance_identifier(lexer);
-    return predefined;
+    return predefined && !skip_trivia_and_directives(lexer) && lexer->lookahead != '.';
 }
 
 // The lexer is at `<` where type arguments or a comparison may follow. `<<`, `<=`, and `<<=` are left to the grammar.
@@ -1235,10 +1235,12 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     bool pattern = valid_symbols[PATTERN_TYPE_END];
     if (!valid_symbols[TYPE_LIST_OPEN] || !type_arguments_follow(lexer, &definite)) {
         lexer->result_symbol = LESS_THAN;
+    } else if (valid_symbols[AS_TYPE_END] || (definite && pattern)) {
+        return true;
     } else if (pattern && lexer->lookahead == '>') {
         // After a pattern, `A < B >>> n` shifts B, but `A<B>> n` compares the type test with n.
         if (consume_run(lexer, '>') == 2 && lexer->lookahead != '=') lexer->result_symbol = LESS_THAN;
-    } else if (!valid_symbols[AS_TYPE_END] && !(definite && pattern)) {
+    } else {
         lexer->result_symbol = type_arguments_end(lexer, pattern);
     }
     return true;

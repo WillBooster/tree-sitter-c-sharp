@@ -55,7 +55,7 @@ module.exports = grammar({
     [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
     [$.array_creation_expression, $._creation_array_type],
-    [$._simple_name, $._generic_cast_type],
+    [$._simple_name, $._generic_type_name],
     [$._assignment_pointer_cast, $._lvalue_cast_expression],
     [$._assignment_pointer_expression, $._pointer_indirection_expression],
     [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
@@ -1068,12 +1068,16 @@ module.exports = grammar({
     // with it (`A | B or C => ...`). Keeping `|` out of the `is` operand also keeps long `is ... |` chains linear.
     _is_pattern: ($) =>
       choice(
+        alias($._is_generic_type_pattern, $.type_pattern),
         alias($._is_constant_pattern, $.constant_pattern),
         alias($._is_negated_pattern, $.negated_pattern),
         alias($._is_and_pattern, $.and_pattern),
         alias($._is_or_pattern, $.or_pattern),
         ...nonconstantPatterns($, false)
       ),
+
+    // A generic type must beat the constant binary expression so `x is A<int> >> n` shifts the entire test.
+    _is_generic_type_pattern: ($) => prec.dynamic(2, field('type', $._generic_type_name)),
 
     _is_constant_pattern: ($) =>
       choice(seq($.member_access_expression, optional(sym('_pattern_type_end'))), ...constantPatternExpressions($)),
@@ -1587,11 +1591,11 @@ module.exports = grammar({
           prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $.expression))),
           // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
           // which outweighs the element access preference (+5) for `(items)[i]`.
-          prec.dynamic(6, seq('(', field('type', $._generic_cast_type), ')', field('value', $.collection_expression)))
+          prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
         )
       ),
 
-    _generic_cast_type: ($) =>
+    _generic_type_name: ($) =>
       choice(
         $.generic_name,
         alias($._qualified_generic_name, $.qualified_name),
