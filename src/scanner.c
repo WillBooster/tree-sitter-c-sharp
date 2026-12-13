@@ -923,13 +923,14 @@ enum { QUERY_DELIMITER = 0x110000, PROBE_LITERAL };
 
 static bool finish_hole(TSLexer *lexer, unsigned dollars, int32_t c);
 static bool can_end_operand(int32_t c, bool attribute_prefix);
-static bool continues_attribute_prefix(TSLexer *lexer, int32_t c);
+static int32_t group_suffix(TSLexer *lexer, int32_t c);
 static int32_t probe_word(TSLexer *lexer);
 static int32_t probe_next(TSLexer *lexer, unsigned nesting, bool top_level);
 static bool probe_string(TSLexer *lexer, unsigned nesting, bool verbatim);
 static bool probe_text(TSLexer *lexer, unsigned quotes, unsigned dollars, bool escaped);
 
 // code-gauge-allow functionCognitiveComplexity -- The arm and hole terminators share the same delimiter walk.
+// code-gauge-allow functionNcss -- The consumed suffix decides both lambda eligibility and clause boundaries.
 static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting) {
     unsigned depth = dollars ? 0 : 1;
     bool attribute_prefix = true;
@@ -949,8 +950,10 @@ static bool probe_expression(TSLexer *lexer, unsigned dollars, unsigned nesting)
         next_clause = arrow || (after_operand && c == QUERY_DELIMITER);
         after_operand = can_end_operand(c, attribute_prefix);
         if (!attribute_prefix) continue;
-        attribute_prefix = continues_attribute_prefix(lexer, c);
-        if (c == ']' && lexer->lookahead == '.') return true;
+        int32_t suffix = group_suffix(lexer, c);
+        if (c == ']' && suffix == '.') return true;
+        attribute_prefix = is_ascii_in(suffix, c == ']' ? "[(?" : "=?");
+        after_operand &= suffix != '/';
     }
     if (dollars) return finish_hole(lexer, dollars, c);
     if (is_ascii_in(c, ":=")) lexer->result_symbol = TERNARY_QUESTION;
@@ -984,9 +987,9 @@ static bool can_end_operand(int32_t c, bool attribute_prefix) {
     return is_ascii_in(c, "]}\"'0123456789") || (attribute_prefix && c == ')') || c == PROBE_LITERAL;
 }
 
-static bool continues_attribute_prefix(TSLexer *lexer, int32_t c) {
-    if (!is_ascii_in(c, "])") || skip_trivia_and_directives(lexer)) return false;
-    return is_ascii_in(lexer->lookahead, c == ']' ? "[(?" : "=?");
+static int32_t group_suffix(TSLexer *lexer, int32_t c) {
+    if (!is_ascii_in(c, "])")) return 0;
+    return skip_trivia_and_directives(lexer) ? '/' : lexer->lookahead;
 }
 
 static int32_t probe_word(TSLexer *lexer) {

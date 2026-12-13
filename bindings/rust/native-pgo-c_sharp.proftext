@@ -187,18 +187,6 @@ scanner.c:consume_run
 8559
 33
 
-scanner.c:continues_attribute_prefix
-# Func Hash:
-2882526905729887
-# Num Counters:
-5
-# Counter Values:
-0
-0
-0
-0
-0
-
 scanner.c:continues_expression
 # Func Hash:
 7782335945149833469
@@ -268,6 +256,16 @@ scanner.c:follows_complete_type
 30
 30
 30
+0
+0
+
+scanner.c:group_suffix
+# Func Hash:
+715420407309
+# Num Counters:
+3
+# Counter Values:
+0
 0
 0
 
@@ -580,10 +578,11 @@ scanner.c:parenthesized_arrow_follows
 
 scanner.c:probe_expression
 # Func Hash:
-7458177510205387488
+2672889704614173775
 # Num Counters:
-37
+38
 # Counter Values:
+0
 0
 0
 0
