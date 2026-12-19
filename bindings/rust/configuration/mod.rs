@@ -21,7 +21,7 @@ pub struct Projection<'a> {
     /// Active #define and #undef lines to restore when compiling a selected program.
     pub definitions: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
-    /// Complete written groups whose boundaries agree in code and opaque text.
+    /// Completed arms, including those in unfinished groups. See `ambiguous` for unresolved regions.
     pub written_branches: Vec<Branch<()>>,
     /// Written regions that need a build selection or more input.
     pub ambiguous: Vec<Range<usize>>,
@@ -339,6 +339,18 @@ mod tests {
         assert_eq!(
             written.ambiguous,
             [source.find("#else").unwrap()..source.len()]
+        );
+    }
+
+    #[test]
+    fn written_ranges_resume_when_the_disabled_reading_closes_inside_a_comment() {
+        let prefix = "#if A\n/*\n#if B\n*/\n#endif\n/*\n#endif\n// */\n";
+        let source = format!("{prefix}#if C\nclass C {{}}\n#endif\n");
+        let written = select(&source, None).unwrap();
+        assert_eq!(written.ambiguous, [0..prefix.len()]);
+        assert_eq!(
+            &source[written.written_branches[0].body.clone()],
+            "class C {}\n"
         );
     }
 

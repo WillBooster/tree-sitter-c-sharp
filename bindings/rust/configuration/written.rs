@@ -7,6 +7,7 @@ pub(super) struct Written {
     pub ambiguous: Vec<Range<usize>>,
     open: Vec<usize>,
     lexical: LexicalState,
+    opaque: LexicalState,
     opaque_depth: usize,
     uncertain: Option<usize>,
 }
@@ -47,32 +48,39 @@ impl Written {
     }
 
     fn line(&mut self, source: &str, line: &str, extent: Range<usize>) {
-        let code = self.lexical.in_code();
-        if !line.trim_start_matches(space).starts_with('#')
-            || (!code && self.open.is_empty() && self.uncertain.is_none())
-        {
-            self.lexical.consume(line);
-            return;
-        }
-        if let Some((kind @ ("if" | "elif" | "else" | "endif"), argument)) = directive(line) {
-            // Disabled text recognizes directives even inside a comment or multiline literal.
-            match kind {
-                "if" => self.opaque_depth += 1,
-                "endif" => self.opaque_depth = self.opaque_depth.saturating_sub(1),
+        let marker = line.trim_start_matches(space).starts_with('#');
+        let command =
+            directive(line).filter(|(kind, _)| matches!(*kind, "if" | "elif" | "else" | "endif"));
+
+        // Inside disabled text, comment and literal delimiters have no effect.
+        if self.opaque_depth > 0 || (marker && self.opaque.in_code()) {
+            match command {
+                Some(("if", _)) => self.opaque_depth += 1,
+                Some(("endif", _)) => self.opaque_depth = self.opaque_depth.saturating_sub(1),
                 _ => {}
             }
-            if code {
-                let end = extent.end;
-                self.boundary(source, extent, kind, argument);
-                if self.open.is_empty() && self.opaque_depth == 0 {
-                    self.finish_region(end);
-                }
-            } else if let Some(&first) = self.open.first() {
+        } else {
+            self.opaque.consume(line);
+        }
+
+        if marker && self.lexical.in_code() {
+            if let Some((kind, argument)) = command {
+                self.boundary(source, extent.clone(), kind, argument);
+            }
+        } else {
+            if command.is_some()
+                && let Some(&first) = self.open.first()
+            {
                 self.uncertain.get_or_insert(first);
             }
-        }
-        if !code {
             self.lexical.consume(line);
+        }
+        if self.open.is_empty()
+            && self.opaque_depth == 0
+            && self.lexical.at_root()
+            && self.opaque.at_root()
+        {
+            self.finish_region(extent.end);
         }
     }
 
