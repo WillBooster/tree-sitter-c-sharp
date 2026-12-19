@@ -151,7 +151,20 @@ let start = lines.point(node.start_byte()).unwrap();
 
 With no configuration, `written.view.code()` returns the entire source, including
 unfinished directives. Use this view to inspect syntax and round-trip the file.
-It has no exclusions and its branches, definitions and tested symbols are empty.
+It has no exclusions, selected branches, definitions or tested symbols. Read
+`written.written_branches` in Rust or `written.writtenBranches` in JavaScript to
+locate conditional arms without assigning activity. Each entry has the same
+UTF-8 ranges and group index convention as a selected branch. Its `active` field
+is `()` in Rust and `undefined` in JavaScript.
+
+The written scan compares directive boundaries in code with those in disabled
+text, where a line starting with a directive can end a branch even inside a
+multiline comment or string. It places uncertain groups and unfinished regions
+in `written.ambiguous` as half-open UTF-8 byte ranges. This is conservative.
+It does not evaluate guards, so a region may need a build selection even when
+one of the readings would be unreachable. Explicit builds leave both written
+tables empty.
+
 The written parser can miss an alternative when a comment in an impossible arm
 extends across a directive. It checks each guard in isolation and tracks up to
 six distinct symbol spellings per guard.

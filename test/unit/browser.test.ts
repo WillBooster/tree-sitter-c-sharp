@@ -18,6 +18,26 @@ test('parses C# in a browser, loading the Wasm files over HTTP', async () => {
   expect(written.code).toBe(source);
   expect(written.excluded).toBeUndefined();
   expect(written.branches).toHaveLength(0);
+  const bytes = new TextEncoder().encode(source);
+  expect(
+    written.writtenBranches.map(({ body, active }) => [
+      new TextDecoder().decode(bytes.subarray(body.start, body.end)),
+      active,
+    ])
+  ).toEqual([
+    ['💡\r\n', undefined],
+    ['class Café {}\r\n', undefined],
+  ]);
+  const prefix = '/* 💡\r\n#if NOT_A_GROUP\r\n*/\r\n';
+  const uncertain = '#if A\r\n/*\r\n#endif\r\n#if false\r\n*/\r\n#endif\r\n';
+  const mixed = project(prefix + uncertain + source);
+  expect(mixed.ambiguous).toEqual([
+    {
+      start: new TextEncoder().encode(prefix).length,
+      end: new TextEncoder().encode(prefix + uncertain).length,
+    },
+  ]);
+  expect(mixed.writtenBranches).toHaveLength(2);
   expect(written.byteOffsets[source.length]).toBe(new TextEncoder().encode(source).length);
   const build = project(source, []);
   expect(build.source).toBe(source);
@@ -29,7 +49,6 @@ test('parses C# in a browser, loading the Wasm files over HTTP', async () => {
   try {
     expect(tree.rootNode.hasError).toBe(false);
     const name = tree.rootNode.descendantsOfType('class_declaration')[0]!.childForFieldName('name')!;
-    const bytes = new TextEncoder().encode(source);
     const span = bytes.subarray(build.byteOffsets[name.startIndex], build.byteOffsets[name.endIndex]);
     expect(new TextDecoder().decode(span)).toBe('Café');
     expect(build.lineStarts[name.startPosition.row]).toBe(build.branches[1]?.body.start);
