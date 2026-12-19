@@ -13,6 +13,12 @@ struct Reading {
     open: Vec<usize>,
 }
 
+#[derive(Default)]
+struct Arms {
+    entries: Vec<Arm>,
+    split: usize,
+}
+
 struct Arm {
     branch: Branch<()>,
     closing: usize,
@@ -24,7 +30,7 @@ impl Written {
     pub fn scan(source: &str) -> Self {
         let mut code = Reading::default();
         let mut opaque = Reading::default();
-        let mut arms = Vec::new();
+        let mut arms = Arms::default();
         let mut offset = 0;
         let mut pending = None;
         while offset < source.len() {
@@ -36,17 +42,10 @@ impl Written {
                 && let Some(command @ ("if" | "elif" | "else" | "endif", _)) = directive(line)
             {
                 let previous = [
-                    code.boundary(visible, command.0, arms.len()),
-                    opaque.boundary(disabled, command.0, arms.len()),
+                    code.boundary(visible, command.0, arms.entries.len()),
+                    opaque.boundary(disabled, command.0, arms.entries.len()),
                 ];
-                record(
-                    source,
-                    &mut arms,
-                    offset..end,
-                    command,
-                    previous,
-                    visible && disabled,
-                );
+                arms.record(source, offset..end, command, previous, visible && disabled);
                 if code.open.is_empty() && opaque.open.is_empty() && visible != disabled {
                     pending = previous[0].or(previous[1]).or(pending);
                 }
@@ -55,14 +54,14 @@ impl Written {
                 && opaque.lexical.at_root()
                 && let Some(index) = pending.take()
             {
-                arms[index].closing = end;
+                arms.entries[index].closing = end;
             }
             offset = end;
         }
         for index in code.open.into_iter().chain(opaque.open).chain(pending) {
-            arms[index].closing = source.len();
+            arms.entries[index].closing = source.len();
         }
-        Self::collect(arms)
+        Self::collect(arms.entries)
     }
 
     fn collect(arms: Vec<Arm>) -> Self {
@@ -124,41 +123,50 @@ impl Reading {
     }
 }
 
-fn record(
-    source: &str,
-    arms: &mut Vec<Arm>,
-    extent: Range<usize>,
-    command: (&str, &str),
-    previous: [Option<usize>; 2],
-    shared: bool,
-) {
-    let kind = command.0;
-    let agreed = shared && previous[0] == previous[1];
-    let index = arms.len();
-    let mut group = index;
-    let mut valid = agreed && kind == "if";
-    for i in previous
-        .into_iter()
-        .take(if agreed { 1 } else { 2 })
-        .flatten()
-    {
-        let prior = &mut arms[i];
-        prior.branch.body.end = extent.start;
-        prior.closing = if kind == "endif" {
-            extent.end
-        } else {
-            extent.start
-        };
-        prior.complete = agreed;
-        group = prior.branch.group;
-        valid = agreed && prior.branch.condition.is_some() && prior.valid;
-    }
-    if kind != "endif" || previous == [None; 2] {
-        arms.push(Arm {
-            branch: Branch::new(source, group, extent.clone(), command, ()),
-            closing: extent.end,
-            complete: false,
-            valid,
-        });
+impl Arms {
+    fn record(
+        &mut self,
+        source: &str,
+        extent: Range<usize>,
+        command: (&str, &str),
+        previous: [Option<usize>; 2],
+        shared: bool,
+    ) {
+        let arms = &mut self.entries;
+        // A mixed build can pair a later marker differently even after the
+        // two extreme readings regain equal depth. Invalidate open ancestors
+        // with one cutoff instead of walking the stacks at each disagreement.
+        if previous[0] != previous[1] && previous.into_iter().flatten().any(|i| arms[i].valid) {
+            self.split = arms.len();
+        }
+        let kind = command.0;
+        let agreed = shared && previous[0] == previous[1];
+        let index = arms.len();
+        let mut group = index;
+        let mut valid = agreed && kind == "if";
+        for i in previous
+            .into_iter()
+            .take(if agreed { 1 } else { 2 })
+            .flatten()
+        {
+            let prior = &mut arms[i];
+            prior.branch.body.end = extent.start;
+            prior.closing = if kind == "endif" {
+                extent.end
+            } else {
+                extent.start
+            };
+            prior.complete = agreed && i >= self.split;
+            group = prior.branch.group;
+            valid = agreed && prior.branch.condition.is_some() && prior.valid;
+        }
+        if kind != "endif" || previous == [None; 2] {
+            arms.push(Arm {
+                branch: Branch::new(source, group, extent.clone(), command, ()),
+                closing: extent.end,
+                complete: false,
+                valid,
+            });
+        }
     }
 }

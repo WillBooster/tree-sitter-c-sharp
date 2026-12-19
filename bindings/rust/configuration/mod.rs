@@ -343,6 +343,34 @@ mod tests {
     }
 
     #[test]
+    fn mixed_builds_can_change_an_enclosing_arm_end() {
+        let source = "#if A\n#if C\n#elif B\n/*\n#if C\n// */\n#if C\n/*\n#endif\n// */\n#endif\n#if C\n#endif\n#endif\n/*\n#endif\n// */\n#if D\nafter\n#endif";
+        let written = select(source, None).unwrap();
+        let disputed = source.find("#elif B").unwrap();
+        let end = |symbols: &[&str]| {
+            project(source, symbols)
+                .unwrap()
+                .branches
+                .into_iter()
+                .find(|arm| arm.directive.start == disputed)
+                .unwrap()
+                .body
+                .end
+        };
+        assert_ne!(end(&[]), end(&["A", "B"]));
+        assert!(
+            written
+                .written_branches
+                .iter()
+                .all(|arm| arm.directive.start != disputed)
+        );
+        assert_eq!(
+            &source[written.written_branches.last().unwrap().body.clone()],
+            "after\n"
+        );
+    }
+
+    #[test]
     fn commented_guards_keep_visible_nested_alternatives() {
         let source =
             "#if A\n/*\n#if B\n*/\n#if C\nx\n#else\ny\n#endif\n/*\n#endif\n*/\n#else\nz\n#endif\n";
