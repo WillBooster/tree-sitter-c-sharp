@@ -343,6 +343,21 @@ mod tests {
     }
 
     #[test]
+    fn hidden_alternatives_leave_the_outer_group_intact() {
+        let source =
+            "#if A\n#if B\n/*\n#else\n/* */ class B {}\n#endif\n#else\nclass D {}\n#endif\n";
+        let written = select(source, None).unwrap();
+        let [first, second] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(
+            &source[first.body.clone()],
+            &source[written.ambiguous[0].clone()]
+        );
+        assert_eq!(&source[second.body.clone()], "class D {}\n");
+    }
+
+    #[test]
     fn mixed_builds_can_change_an_enclosing_arm_end() {
         let source = "#if A\n#if C\n#elif B\n/*\n#if C\n// */\n#if C\n/*\n#endif\n// */\n#endif\n#if C\n#endif\n#endif\n/*\n#endif\n// */\n#if D\nafter\n#endif";
         let written = select(source, None).unwrap();

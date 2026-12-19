@@ -136,7 +136,11 @@ impl Arms {
         // A mixed build can pair a later marker differently even after the
         // two extreme readings regain equal depth. Invalidate open ancestors
         // with one cutoff instead of walking the stacks at each disagreement.
-        if previous[0] != previous[1] && previous.into_iter().flatten().any(|i| arms[i].valid) {
+        let openings = previous.map(|arm| {
+            arm.map(|i| arms[i].branch.group)
+                .filter(|&opening| arms[opening].valid)
+        });
+        if command.0 == "endif" && openings[0] != openings[1] {
             self.split = arms.len();
         }
         let kind = command.0;
