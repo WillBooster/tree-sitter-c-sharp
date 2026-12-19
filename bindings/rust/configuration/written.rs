@@ -5,7 +5,12 @@ use std::ops::Range;
 pub(super) struct Written {
     pub branches: Vec<Branch<()>>,
     pub ambiguous: Vec<Range<usize>>,
-    open: Vec<usize>,
+    open: Vec<OpenArm>,
+}
+
+struct OpenArm {
+    index: usize,
+    extra: Option<usize>,
 }
 
 impl Written {
@@ -28,11 +33,12 @@ impl Written {
                 // Disabled text can see directives inside comments or strings. A mixed
                 // build may then pair later directives differently even at equal depth.
                 if command.is_some()
-                    && let Some(&first) = map.open.first()
+                    && let Some(first) = map.open.first()
                 {
-                    let group = map.branches[first].group;
-                    map.ambiguous
-                        .push(map.branches[group].directive.start..source.len());
+                    let group = map.branches[first.index].group;
+                    let start = map.branches[group].directive.start;
+                    map.ambiguous.retain(|region| region.start < start);
+                    map.ambiguous.push(start..source.len());
                     map.branches.truncate(group);
                     return map;
                 }
@@ -40,10 +46,8 @@ impl Written {
             lexical.consume(line);
             offset = end;
         }
-        if let Some(&first) = map.open.first() {
-            map.ambiguous
-                .push(map.branches[first].directive.start..source.len());
-            map.keep_completed();
+        if !map.open.is_empty() {
+            map.keep_completed(source.len());
         }
         map
     }
@@ -53,24 +57,52 @@ impl Written {
         let group = if command.0 == "if" {
             index
         } else {
-            let Some(previous) = self.open.pop() else {
+            let Some(mut previous) = self.open.pop() else {
                 self.ambiguous.push(extent);
                 return;
             };
-            let branch = &mut self.branches[previous];
+            if let Some(extra) = previous.extra {
+                if command.0 == "endif" {
+                    self.ambiguous.truncate(extra + 1);
+                    self.ambiguous[extra].end = extent.end;
+                } else {
+                    self.open.push(previous);
+                }
+                return;
+            }
+            let branch = &mut self.branches[previous.index];
             branch.body.end = extent.start;
             if command.0 == "endif" {
                 return;
             }
+            if branch.condition.is_none() {
+                previous.extra = Some(self.ambiguous.len());
+                self.ambiguous.push(extent.start..source.len());
+                self.open.push(previous);
+                return;
+            }
             branch.group
         };
-        self.open.push(index);
+        self.open.push(OpenArm { index, extra: None });
         self.branches
             .push(Branch::new(source, group, extent, command, ()));
     }
 
-    fn keep_completed(&mut self) {
-        let mut open = self.open.drain(..).peekable();
+    fn keep_completed(&mut self, end: usize) {
+        let first = &self.open[0];
+        if let Some(extra) = first.extra {
+            self.ambiguous.truncate(extra + 1);
+        } else {
+            let start = self.branches[first.index].directive.start;
+            self.ambiguous.retain(|region| region.start < start);
+            self.ambiguous.push(start..end);
+        }
+        let mut open = self
+            .open
+            .drain(..)
+            .filter(|arm| arm.extra.is_none())
+            .map(|arm| arm.index)
+            .peekable();
         let mut indices = Vec::with_capacity(self.branches.len());
         let mut kept = 0;
         self.branches.retain_mut(|branch| {

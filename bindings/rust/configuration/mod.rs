@@ -343,6 +343,21 @@ mod tests {
     }
 
     #[test]
+    fn alternatives_after_else_are_unresolved_until_the_group_closes() {
+        let prefix = "#if A\na\n#else\nb\n";
+        for extra in ["#else", "#elif C"] {
+            let invalid = format!("{extra}\nc\n");
+            for end in ["", "#endif\n"] {
+                let source = format!("{prefix}{invalid}{end}");
+                let written = select(&source, None).unwrap();
+                assert_eq!(written.ambiguous, [prefix.len()..source.len()]);
+                assert_eq!(written.written_branches.len(), 2);
+                assert_eq!(&source[written.written_branches[1].body.clone()], "b\n");
+            }
+        }
+    }
+
+    #[test]
     fn written_map_stops_before_a_disputed_group() {
         let first = "/*\n#if IGNORED\n*/\n#if OK\nfirst\n#endif\n";
         let source = format!("{first}#if A\n/*\n#if B\n#endif\n*/\n#endif\n#if C\nlast\n#endif");
