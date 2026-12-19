@@ -343,6 +343,21 @@ mod tests {
     }
 
     #[test]
+    fn commented_nested_groups_do_not_hide_their_enclosing_arms() {
+        let source = "#if A\n#elif B\n/*\n#if OLD\n#endif\n*/\n#if NEXT\nx\n#endif\n#endif\n";
+        let written = select(source, None).unwrap();
+        let [_, middle, nested] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(
+            &source[middle.body.clone()],
+            "/*\n#if OLD\n#endif\n*/\n#if NEXT\nx\n#endif\n"
+        );
+        assert_eq!(&source[nested.body.clone()], "x\n");
+        assert_eq!(&source[written.ambiguous[0].clone()], "#if OLD\n#endif\n");
+    }
+
+    #[test]
     fn written_ranges_resume_when_the_disabled_reading_closes_inside_a_comment() {
         let prefix = "#if A\n/*\n#if B\n*/\n#endif\n/*\n#endif\n// */\n";
         let source = format!("{prefix}#if C\nclass C {{}}\n#endif\n");

@@ -9,6 +9,7 @@ pub(super) struct Written {
     lexical: LexicalState,
     opaque: LexicalState,
     opaque_depth: usize,
+    hidden: Option<usize>,
     uncertain: Option<usize>,
 }
 
@@ -21,11 +22,13 @@ impl Written {
             map.line(source, line, offset..end);
             offset = end;
         }
+        if let Some(start) = map.hidden {
+            map.ambiguous.push(start..source.len());
+        }
         if map.uncertain.is_some() {
             map.finish_region(source.len());
         } else if let Some(&first) = map.open.first() {
-            map.ambiguous
-                .push(map.branches[first].directive.start..source.len());
+            map.mark_region(map.branches[first].directive.start..source.len());
             map.keep_completed();
         }
         map
@@ -52,26 +55,17 @@ impl Written {
         let command =
             directive(line).filter(|(kind, _)| matches!(*kind, "if" | "elif" | "else" | "endif"));
 
-        // Inside disabled text, comment and literal delimiters have no effect.
-        if self.opaque_depth > 0 || (marker && self.opaque.in_code()) {
-            match command {
-                Some(("if", _)) => self.opaque_depth += 1,
-                Some(("endif", _)) => self.opaque_depth = self.opaque_depth.saturating_sub(1),
-                _ => {}
-            }
-        } else {
-            self.opaque.consume(line);
-        }
-
+        self.scan_opaque(line, marker, command.map(|(kind, _)| kind));
         if marker && self.lexical.in_code() {
             if let Some((kind, argument)) = command {
+                if self.hidden.take().is_some() {
+                    self.uncertain = self.open.first().copied();
+                }
                 self.boundary(source, extent.clone(), kind, argument);
             }
         } else {
-            if command.is_some()
-                && let Some(&first) = self.open.first()
-            {
-                self.uncertain.get_or_insert(first);
+            if let Some((kind, _)) = command {
+                self.hidden_directive(kind, extent.clone());
             }
             self.lexical.consume(line);
         }
@@ -81,6 +75,39 @@ impl Written {
             && self.opaque.at_root()
         {
             self.finish_region(extent.end);
+        }
+    }
+
+    fn scan_opaque(&mut self, line: &str, marker: bool, kind: Option<&str>) {
+        // Inside disabled text, comment and literal delimiters have no effect.
+        if self.opaque_depth > 0 || (marker && self.opaque.in_code()) {
+            match kind {
+                Some("if") => self.opaque_depth += 1,
+                Some("endif") => self.opaque_depth = self.opaque_depth.saturating_sub(1),
+                _ => {}
+            }
+        } else {
+            self.opaque.consume(line);
+        }
+    }
+
+    fn hidden_directive(&mut self, kind: &str, extent: Range<usize>) {
+        let Some(&outer) = self.open.first() else {
+            return;
+        };
+        if self.uncertain.is_some() {
+            return;
+        }
+        // A balanced hidden group does not change the surrounding arm's boundaries.
+        if let Some(start) = self.hidden {
+            if self.opaque_depth == self.open.len() {
+                self.ambiguous.push(start..extent.end);
+                self.hidden = None;
+            }
+        } else if kind == "if" {
+            self.hidden = Some(extent.start);
+        } else {
+            self.uncertain = Some(outer);
         }
     }
 
@@ -113,9 +140,19 @@ impl Written {
     fn finish_region(&mut self, end: usize) {
         if let Some(index) = self.uncertain.take() {
             let group = self.branches[index].group;
-            self.ambiguous
-                .push(self.branches[group].directive.start..end);
+            self.mark_region(self.branches[group].directive.start..end);
             self.branches.truncate(group);
         }
+    }
+
+    fn mark_region(&mut self, region: Range<usize>) {
+        while self
+            .ambiguous
+            .last()
+            .is_some_and(|span| span.start >= region.start)
+        {
+            self.ambiguous.pop();
+        }
+        self.ambiguous.push(region);
     }
 }
