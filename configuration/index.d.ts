@@ -1,17 +1,22 @@
 export type ByteRange = { start: number; end: number };
 
+export interface Branch<Active = boolean> {
+  group: number;
+  directive: ByteRange;
+  condition: ByteRange | undefined;
+  body: ByteRange;
+  active: Active;
+}
+
 export interface Projection {
   source: string;
   code: string;
   excluded: ByteRange[] | undefined;
   definitions: ByteRange[];
-  branches: {
-    group: number;
-    directive: ByteRange;
-    condition: ByteRange | undefined;
-    body: ByteRange;
-    active: boolean;
-  }[];
+  branches: Branch[];
+  writtenBranches: Branch<undefined>[];
+  /** Unfinished or unmatched directives and the suffix from the first disputed group. */
+  ambiguous: ByteRange[];
   testedSymbols: string[];
   externalSymbols: string[];
   lineStarts: number[];
@@ -19,7 +24,7 @@ export interface Projection {
 }
 
 /**
- * Omit symbols to round-trip written source without build metadata.
+ * Omit symbols to locate writtenBranches and ambiguous regions without selecting a build.
  * Pass symbols for exact branch ranges. Use [] for a build with no external definitions.
  * Explicit selection throws an Error synchronously for invalid symbols,
  * unmatched groups, invalid active definitions or invalid conditions it evaluates.

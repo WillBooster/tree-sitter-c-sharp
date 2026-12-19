@@ -4,6 +4,7 @@ mod condition;
 mod lexical;
 #[cfg(all(feature = "web", target_arch = "wasm32", target_os = "unknown"))]
 mod web;
+mod written;
 
 use condition::{evaluate, symbol};
 use lexical::LexicalState;
@@ -20,6 +21,10 @@ pub struct Projection<'a> {
     /// Active #define and #undef lines to restore when compiling a selected program.
     pub definitions: Vec<Range<usize>>,
     pub branches: Vec<Branch>,
+    /// Completed arms, including those in unfinished groups. See `ambiguous` for unresolved regions.
+    pub written_branches: Vec<Branch<()>>,
+    /// Unfinished or unmatched directives and the suffix from the first disputed group.
+    pub ambiguous: Vec<Range<usize>>,
     /// Names read while selecting a build, including file-local names.
     pub tested_symbols: HashSet<String>,
     /// Names read before an active local definition or undefinition overrides them.
@@ -31,7 +36,7 @@ pub struct Projection<'a> {
     all(feature = "web", target_arch = "wasm32", target_os = "unknown"),
     derive(serde::Serialize)
 )]
-pub struct Branch {
+pub struct Branch<Active = bool> {
     /// Index of the #if branch in the same group.
     pub group: usize,
     /// The original directive line, excluding its line ending.
@@ -40,7 +45,7 @@ pub struct Branch {
     pub condition: Option<Range<usize>>,
     /// Up to the start of the next alternative or closing directive.
     pub body: Range<usize>,
-    pub active: bool,
+    pub active: Active,
 }
 
 struct Symbols {
@@ -62,7 +67,7 @@ pub fn project<'a>(source: &'a str, symbols: &[&str]) -> Result<Projection<'a>, 
 
 /// Pass `None` for the written file or `Some(&[])` for a build with no external definitions.
 /// Parsing `&projection.view` retains the original UTF-8 byte positions in either case.
-/// Use the written view for round trips. It has no build metadata.
+/// Use written_branches and ambiguous for ranges without selecting a build.
 /// For exact branch ranges, pass `Some(symbols)`. A directive inside a comment
 /// in one build can delimit a disabled region in another.
 pub fn select<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Projection<'a>, String> {
@@ -81,10 +86,15 @@ fn scan<'a>(source: &'a str, symbols: Option<&[&str]>) -> Result<Selection<'a>, 
         view: SourceView::written(source),
         definitions: Vec::new(),
         branches: Vec::new(),
+        written_branches: Vec::new(),
+        ambiguous: Vec::new(),
         tested_symbols: HashSet::new(),
         external_symbols: HashSet::new(),
     };
     let Some(symbols) = symbols else {
+        let map = written::Written::scan(source);
+        projection.written_branches = map.branches;
+        projection.ambiguous = map.ambiguous;
         return Ok((projection, None));
     };
     let external = symbols
@@ -169,7 +179,13 @@ impl Projection<'_> {
             && !group.taken
             && (kind == "else" || self.condition(argument, defined)?);
         group.taken |= selected;
-        self.record_branch(group.first, range, (kind, argument), selected);
+        self.branches.push(Branch::new(
+            self.view.source(),
+            group.first,
+            range,
+            (kind, argument),
+            selected,
+        ));
         Ok(selected)
     }
 
@@ -198,25 +214,26 @@ impl Projection<'_> {
             excluded.push(extent);
         }
     }
+}
 
-    fn record_branch(
-        &mut self,
+impl<Active> Branch<Active> {
+    fn new(
+        source: &str,
         group: usize,
         range: Range<usize>,
         (kind, argument): (&str, &str),
-        active: bool,
-    ) {
-        let source = self.view.source();
+        active: Active,
+    ) -> Self {
         let start = argument.as_ptr() as usize - source.as_ptr() as usize;
         let condition =
             (kind != "else").then_some(start..start + argument.trim_end_matches(space).len());
-        self.branches.push(Branch {
+        Self {
             group,
             directive: range.start..range.start + line_at(source, range.start).0.len(),
             condition,
             body: range.end..source.len(),
             active,
-        });
+        }
     }
 }
 
@@ -279,6 +296,15 @@ mod tests {
         assert_eq!(written.view.code(), source);
         assert!(written.view.excluded().is_none());
         assert!(written.branches.is_empty());
+        let [outer, inner, alternative] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(&source[outer.directive.clone()], "#if DEBUG // note");
+        assert_eq!(&source[outer.condition.clone().unwrap()], "DEBUG");
+        assert_eq!(&source[inner.body.clone()], "💡\r\n");
+        assert_eq!(&source[alternative.body.clone()], "class A {}\r\n");
+        assert_eq!(alternative.group, outer.group);
+        assert!(written.ambiguous.is_empty());
         let debug = project(source, &["DEBUG"]).unwrap();
         assert!(debug.tested_symbols.contains("TRACE"));
         let [first, nested, last] = debug.branches.as_slice() else {
@@ -300,8 +326,53 @@ mod tests {
     }
 
     #[test]
+    fn editing_a_final_arm_keeps_completed_siblings_and_nested_groups() {
+        let source = "#if A\na\n#else\n#if B\nb\n#else\nc\n#endif\n";
+        let written = select(source, None).unwrap();
+        let [first, nested, other] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(&source[first.body.clone()], "a\n");
+        assert_eq!(&source[nested.body.clone()], "b\n");
+        assert_eq!(&source[other.body.clone()], "c\n");
+        assert_eq!(other.group, 1);
+        assert_eq!(
+            written.ambiguous,
+            [source.find("#else").unwrap()..source.len()]
+        );
+    }
+
+    #[test]
+    fn alternatives_after_else_are_unresolved_until_the_group_closes() {
+        let prefix = "#if A\na\n#else\nb\n";
+        for extra in ["#else", "#elif C"] {
+            let invalid = format!("{extra}\nc\n");
+            for end in ["", "#endif\n"] {
+                let source = format!("{prefix}{invalid}{end}");
+                let written = select(&source, None).unwrap();
+                assert_eq!(written.ambiguous, [prefix.len()..source.len()]);
+                assert_eq!(written.written_branches.len(), 2);
+                assert_eq!(&source[written.written_branches[1].body.clone()], "b\n");
+            }
+        }
+    }
+
+    #[test]
+    fn written_map_stops_before_a_disputed_group() {
+        let first = "/*\n#if IGNORED\n*/\n#if OK\nfirst\n#endif\n";
+        let source = format!("{first}#if A\n/*\n#if B\n#endif\n*/\n#endif\n#if C\nlast\n#endif");
+        let written = select(&source, None).unwrap();
+        assert_eq!(written.written_branches.len(), 1);
+        assert_eq!(&source[written.written_branches[0].body.clone()], "first\n");
+        assert_eq!(written.ambiguous, [first.len()..source.len()]);
+    }
+
+    #[test]
     fn branch_boundaries_depend_on_the_selected_lexical_context() {
         let source = "#if A\n/*\n#endif\n#if false\n*/\n#endif\nclass Following {}";
+        let written = select(source, None).unwrap();
+        assert!(written.written_branches.is_empty());
+        assert_eq!(written.ambiguous, [0..source.len()]);
         let on = project(source, &["A"]).unwrap();
         let off = project(source, &[]).unwrap();
         assert_eq!(on.branches.len(), 1);
@@ -383,6 +454,7 @@ var active = true;
         assert!(!projection.view.code().contains("unfinished"));
         let open = "#if DEBUG\n/*";
         let written = select(open, None).unwrap();
+        assert_eq!(written.ambiguous, [0..open.len()]);
         assert_eq!(written.view.code(), open);
         assert!(written.branches.is_empty());
         assert!(project(open, &[]).is_err());
