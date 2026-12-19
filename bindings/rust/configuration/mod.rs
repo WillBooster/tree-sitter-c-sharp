@@ -326,6 +326,23 @@ mod tests {
     }
 
     #[test]
+    fn editing_a_final_arm_keeps_completed_siblings_and_nested_groups() {
+        let source = "#if A\na\n#else\n#if B\nb\n#else\nc\n#endif\n";
+        let written = select(source, None).unwrap();
+        let [first, nested, other] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(&source[first.body.clone()], "a\n");
+        assert_eq!(&source[nested.body.clone()], "b\n");
+        assert_eq!(&source[other.body.clone()], "c\n");
+        assert_eq!(other.group, 1);
+        assert_eq!(
+            written.ambiguous,
+            [source.find("#else").unwrap()..source.len()]
+        );
+    }
+
+    #[test]
     fn branch_boundaries_depend_on_the_selected_lexical_context() {
         let source = "#if A\n/*\n#endif\n#if false\n*/\n#endif\nclass Following {}";
         let written = select(source, None).unwrap();

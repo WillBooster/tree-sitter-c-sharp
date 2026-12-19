@@ -20,11 +20,30 @@ impl Written {
             map.line(source, line, offset..end);
             offset = end;
         }
-        if let Some(&first) = map.open.first() {
-            map.uncertain.get_or_insert(first);
+        if map.uncertain.is_some() {
+            map.finish_region(source.len());
+        } else if let Some(&first) = map.open.first() {
+            map.ambiguous
+                .push(map.branches[first].directive.start..source.len());
+            map.keep_completed();
         }
-        map.finish_region(source.len());
         map
+    }
+
+    fn keep_completed(&mut self) {
+        let mut open = self.open.drain(..).peekable();
+        let mut indices = Vec::with_capacity(self.branches.len());
+        let mut kept = 0;
+        self.branches.retain_mut(|branch| {
+            let index = indices.len();
+            indices.push(kept);
+            if open.next_if_eq(&index).is_some() {
+                return false;
+            }
+            branch.group = indices[branch.group];
+            kept += 1;
+            true
+        });
     }
 
     fn line(&mut self, source: &str, line: &str, extent: Range<usize>) {

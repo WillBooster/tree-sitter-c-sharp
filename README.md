@@ -160,7 +160,8 @@ is `()` in Rust and `undefined` in JavaScript.
 The written scan compares directive boundaries in code with those in disabled
 text, where a line starting with a directive can end a branch even inside a
 multiline comment or string. It places uncertain groups and unfinished regions
-in `written.ambiguous` as half-open UTF-8 byte ranges. This is conservative.
+in `written.ambiguous` as half-open UTF-8 byte ranges. An unfinished arm can
+contain completed nested branches, which remain in the written table. This is conservative.
 It does not evaluate guards, so a region may need a build selection even when
 one of the readings would be unreachable. Explicit builds leave both written
 tables empty.
