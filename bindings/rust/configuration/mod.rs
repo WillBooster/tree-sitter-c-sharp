@@ -23,7 +23,7 @@ pub struct Projection<'a> {
     pub branches: Vec<Branch>,
     /// Completed arms, including those in unfinished groups. See `ambiguous` for unresolved regions.
     pub written_branches: Vec<Branch<()>>,
-    /// Written regions that need a build selection or more input.
+    /// Unfinished or unmatched directives and the suffix from the first disputed group.
     pub ambiguous: Vec<Range<usize>>,
     /// Names read while selecting a build, including file-local names.
     pub tested_symbols: HashSet<String>,
@@ -343,88 +343,13 @@ mod tests {
     }
 
     #[test]
-    fn hidden_alternatives_leave_the_outer_group_intact() {
-        let source =
-            "#if A\n#if B\n/*\n#else\n/* */ class B {}\n#endif\n#else\nclass D {}\n#endif\n";
-        let written = select(source, None).unwrap();
-        let [first, second] = written.written_branches.as_slice() else {
-            panic!()
-        };
-        assert_eq!(
-            &source[first.body.clone()],
-            &source[written.ambiguous[0].clone()]
-        );
-        assert_eq!(&source[second.body.clone()], "class D {}\n");
-    }
-
-    #[test]
-    fn mixed_builds_can_change_an_enclosing_arm_end() {
-        let source = "#if A\n#if C\n#elif B\n/*\n#if C\n// */\n#if C\n/*\n#endif\n// */\n#endif\n#if C\n#endif\n#endif\n/*\n#endif\n// */\n#if D\nafter\n#endif";
-        let written = select(source, None).unwrap();
-        let disputed = source.find("#elif B").unwrap();
-        let end = |symbols: &[&str]| {
-            project(source, symbols)
-                .unwrap()
-                .branches
-                .into_iter()
-                .find(|arm| arm.directive.start == disputed)
-                .unwrap()
-                .body
-                .end
-        };
-        assert_ne!(end(&[]), end(&["A", "B"]));
-        assert!(
-            written
-                .written_branches
-                .iter()
-                .all(|arm| arm.directive.start != disputed)
-        );
-        assert_eq!(
-            &source[written.written_branches.last().unwrap().body.clone()],
-            "after\n"
-        );
-    }
-
-    #[test]
-    fn commented_guards_keep_visible_nested_alternatives() {
-        let source =
-            "#if A\n/*\n#if B\n*/\n#if C\nx\n#else\ny\n#endif\n/*\n#endif\n*/\n#else\nz\n#endif\n";
-        let written = select(source, None).unwrap();
-        let [outer, first, second, other] = written.written_branches.as_slice() else {
-            panic!()
-        };
-        assert_eq!(&source[first.body.clone()], "x\n");
-        assert_eq!(&source[second.body.clone()], "y\n");
-        assert_eq!(second.group, first.group);
-        assert_ne!(outer.group, first.group);
-        assert_eq!(other.group, outer.group);
-    }
-
-    #[test]
-    fn commented_nested_groups_do_not_hide_their_enclosing_arms() {
-        let source = "#if A\n#elif B\n/*\n#if OLD\n#endif\n*/\n#if NEXT\nx\n#endif\n#endif\n";
-        let written = select(source, None).unwrap();
-        let [_, middle, nested] = written.written_branches.as_slice() else {
-            panic!()
-        };
-        assert_eq!(
-            &source[middle.body.clone()],
-            "/*\n#if OLD\n#endif\n*/\n#if NEXT\nx\n#endif\n"
-        );
-        assert_eq!(&source[nested.body.clone()], "x\n");
-        assert_eq!(&source[written.ambiguous[0].clone()], "#if OLD\n#endif\n");
-    }
-
-    #[test]
-    fn written_ranges_resume_when_the_disabled_reading_closes_inside_a_comment() {
-        let prefix = "#if A\n/*\n#if B\n*/\n#endif\n/*\n#endif\n// */\n";
-        let source = format!("{prefix}#if C\nclass C {{}}\n#endif\n");
+    fn written_map_stops_before_a_disputed_group() {
+        let first = "/*\n#if IGNORED\n*/\n#if OK\nfirst\n#endif\n";
+        let source = format!("{first}#if A\n/*\n#if B\n#endif\n*/\n#endif\n#if C\nlast\n#endif");
         let written = select(&source, None).unwrap();
-        assert_eq!(written.ambiguous, [0..prefix.len()]);
-        assert_eq!(
-            &source[written.written_branches[0].body.clone()],
-            "class C {}\n"
-        );
+        assert_eq!(written.written_branches.len(), 1);
+        assert_eq!(&source[written.written_branches[0].body.clone()], "first\n");
+        assert_eq!(written.ambiguous, [first.len()..source.len()]);
     }
 
     #[test]
@@ -432,7 +357,7 @@ mod tests {
         let source = "#if A\n/*\n#endif\n#if false\n*/\n#endif\nclass Following {}";
         let written = select(source, None).unwrap();
         assert!(written.written_branches.is_empty());
-        assert_eq!(written.ambiguous, [0..source.find("class").unwrap()]);
+        assert_eq!(written.ambiguous, [0..source.len()]);
         let on = project(source, &["A"]).unwrap();
         let off = project(source, &[]).unwrap();
         assert_eq!(on.branches.len(), 1);

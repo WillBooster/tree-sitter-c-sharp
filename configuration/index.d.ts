@@ -15,6 +15,7 @@ export interface Projection {
   definitions: ByteRange[];
   branches: Branch[];
   writtenBranches: Branch<undefined>[];
+  /** Unfinished or unmatched directives and the suffix from the first disputed group. */
   ambiguous: ByteRange[];
   testedSymbols: string[];
   externalSymbols: string[];

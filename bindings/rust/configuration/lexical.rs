@@ -15,10 +15,6 @@ enum Context {
 }
 
 impl LexicalState {
-    pub(super) fn at_root(&self) -> bool {
-        self.0.is_empty()
-    }
-
     pub(super) fn in_code(&self) -> bool {
         matches!(
             self.0.last(),

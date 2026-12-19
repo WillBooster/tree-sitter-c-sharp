@@ -157,15 +157,14 @@ locate conditional arms without assigning activity. Each entry has the same
 UTF-8 ranges and group index convention as a selected branch. Its `active` field
 is `()` in Rust and `undefined` in JavaScript.
 
-The written scan compares directive boundaries in code with those in disabled
-text, where a line starting with a directive can end a branch even inside a
-multiline comment or string. It places uncertain groups and unfinished regions
-in `written.ambiguous` as half-open UTF-8 byte ranges. A balanced conditional
-inside a comment can be ambiguous without affecting its enclosing arms. An unfinished arm can
-contain completed nested branches, which remain in the written table. This is conservative.
-It does not evaluate guards, so a region may need a build selection even when
-one of the readings would be unreachable. Explicit builds leave both written
-tables empty.
+In disabled text, a conditional directive can end an arm even inside a
+multiline comment or string. At the first such disagreement, the written scan
+stops and marks the outermost open group through EOF in `written.ambiguous`.
+Choose a build to locate arms in that suffix, including later independent
+groups. The scan does not evaluate whether both readings are reachable.
+Without a disagreement, an unfinished arm at EOF is marked ambiguous and
+completed arms within it remain available. All ranges are half-open UTF-8
+byte ranges. Explicit builds leave both written tables empty.
 
 The written parser can miss an alternative when a comment in an impossible arm
 extends across a directive. It checks each guard in isolation and tracks up to

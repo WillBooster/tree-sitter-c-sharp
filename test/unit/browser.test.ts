@@ -34,10 +34,10 @@ test('parses C# in a browser, loading the Wasm files over HTTP', async () => {
   expect(mixed.ambiguous).toEqual([
     {
       start: new TextEncoder().encode(prefix).length,
-      end: new TextEncoder().encode(prefix + uncertain).length,
+      end: new TextEncoder().encode(prefix + uncertain + source).length,
     },
   ]);
-  expect(mixed.writtenBranches).toHaveLength(2);
+  expect(mixed.writtenBranches).toHaveLength(0);
   expect(written.byteOffsets[source.length]).toBe(new TextEncoder().encode(source).length);
   const build = project(source, []);
   expect(build.source).toBe(source);
