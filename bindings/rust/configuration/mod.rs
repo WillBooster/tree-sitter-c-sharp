@@ -343,6 +343,21 @@ mod tests {
     }
 
     #[test]
+    fn commented_guards_keep_visible_nested_alternatives() {
+        let source =
+            "#if A\n/*\n#if B\n*/\n#if C\nx\n#else\ny\n#endif\n/*\n#endif\n*/\n#else\nz\n#endif\n";
+        let written = select(source, None).unwrap();
+        let [outer, first, second, other] = written.written_branches.as_slice() else {
+            panic!()
+        };
+        assert_eq!(&source[first.body.clone()], "x\n");
+        assert_eq!(&source[second.body.clone()], "y\n");
+        assert_eq!(second.group, first.group);
+        assert_ne!(outer.group, first.group);
+        assert_eq!(other.group, outer.group);
+    }
+
+    #[test]
     fn commented_nested_groups_do_not_hide_their_enclosing_arms() {
         let source = "#if A\n#elif B\n/*\n#if OLD\n#endif\n*/\n#if NEXT\nx\n#endif\n#endif\n";
         let written = select(source, None).unwrap();
