@@ -107,7 +107,8 @@ In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-
 [willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/37.0.0), the full-parse runtime this package is tested and
 fuzzed with.
 ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes.
-Require `willbooster-tree-sitter` 37.0.0 exactly:
+Use `willbooster-tree-sitter` 37.0.0 exactly. Cargo allows only one copy of the native library, so all grammar
+crates in the same dependency graph must accept this version:
 
 ```sh
 cargo add 'willbooster-tree-sitter@=37.0.0' --rename tree-sitter
