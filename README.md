@@ -110,7 +110,7 @@ ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBoo
 Require `willbooster-tree-sitter` 36.0.3 exactly:
 
 ```sh
-cargo add willbooster-tree-sitter@36.0.3 --rename tree-sitter
+cargo add 'willbooster-tree-sitter@=36.0.3' --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
