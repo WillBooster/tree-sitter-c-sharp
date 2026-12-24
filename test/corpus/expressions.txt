@@ -3505,6 +3505,67 @@ if (a is not B { E: C(S.E) x }) {}
       consequence: (block))))
 
 ================================================================================
+Negated pattern binds tighter than and and or
+================================================================================
+
+var a = x is not null and not 0;
+var b = x is not A or B;
+var c = x switch { not null and not 0 => 1, _ => 0 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (and_pattern
+              left: (negated_pattern
+                (constant_pattern
+                  (null_literal)))
+              right: (negated_pattern
+                (constant_pattern
+                  (integer_literal)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (is_pattern_expression
+            expression: (identifier)
+            pattern: (or_pattern
+              left: (negated_pattern
+                (constant_pattern
+                  (identifier)))
+              right: (constant_pattern
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        type: (implicit_type)
+        (variable_declarator
+          name: (identifier)
+          (switch_expression
+            (identifier)
+            (switch_expression_arm
+              (and_pattern
+                left: (negated_pattern
+                  (constant_pattern
+                    (null_literal)))
+                right: (negated_pattern
+                  (constant_pattern
+                    (integer_literal))))
+              (integer_literal))
+            (switch_expression_arm
+              (discard)
+              (integer_literal))))))))
+
+================================================================================
 Parenthesized pattern
 ================================================================================
 

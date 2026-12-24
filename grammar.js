@@ -1081,7 +1081,7 @@ module.exports = grammar({
     _is_constant_pattern: ($) =>
       choice(seq($.member_access_expression, optional(sym('_pattern_type_end'))), ...constantPatternExpressions($)),
 
-    _is_negated_pattern: ($) => seq('not', $._is_pattern),
+    _is_negated_pattern: ($) => prec(PREC.UNARY, seq('not', $._is_pattern)),
 
     _is_and_pattern: ($) =>
       prec.left(PREC.AND, seq(field('left', $._is_pattern), field('operator', 'and'), field('right', $._is_pattern))),
@@ -1195,7 +1195,7 @@ module.exports = grammar({
 
     relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
 
-    negated_pattern: ($) => seq('not', $.pattern),
+    negated_pattern: ($) => prec(PREC.UNARY, seq('not', $.pattern)),
 
     and_pattern: ($) =>
       prec.left(PREC.AND, seq(field('left', $.pattern), field('operator', 'and'), field('right', $.pattern))),
