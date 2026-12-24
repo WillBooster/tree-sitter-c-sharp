@@ -6215,3 +6215,30 @@ bool ends = all is [1, .. var rest] and [.., 2];
                 (slice_pattern)
                 (constant_pattern
                   (integer_literal))))))))))
+
+
+================================================================================
+Range from a parenthesized start
+================================================================================
+
+var part = text[(start)..match.Index];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (element_access_expression
+            (identifier)
+            (bracketed_argument_list
+              (argument
+                (range_expression
+                  (parenthesized_expression
+                    (identifier))
+                  (member_access_expression
+                    (identifier)
+                    (identifier)))))))))))

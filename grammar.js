@@ -1133,7 +1133,7 @@ module.exports = grammar({
         )
       ),
 
-    slice_pattern: ($) => prec.right(PREC.RANGE, seq(elementSpread(), optional($.pattern))),
+    slice_pattern: ($) => seq(elementSpread(), optional($.pattern)),
 
     recursive_pattern: ($) =>
       prec.left(
@@ -1857,7 +1857,12 @@ module.exports = grammar({
     stackalloc_expression: ($) =>
       prec.left(seq('stackalloc', field('type', $.array_type), optional($.initializer_expression))),
 
-    range_expression: ($) => prec.right(PREC.RANGE, seq(optional($.expression), '..', optional($.expression))),
+    // The compiler reads `(start)..end` as a range from `start`, never as a cast (+1) of the range `..end`.
+    range_expression: ($) =>
+      prec.right(
+        PREC.RANGE,
+        choice(seq($.expression, '..', optional($.expression)), prec.dynamic(-2, seq('..', optional($.expression))))
+      ),
 
     tuple_expression: ($) => seq('(', commaSep2(alias($._tuple_argument, $.argument)), ')'),
 
