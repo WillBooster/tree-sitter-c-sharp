@@ -843,14 +843,7 @@ module.exports = grammar({
         '>'
       ),
 
-    calling_convention: ($) =>
-      choice(
-        'managed',
-        seq(
-          'unmanaged',
-          optional(seq('[', commaSep1(choice('Cdecl', 'Stdcall', 'Thiscall', 'Fastcall', $.identifier)), ']'))
-        )
-      ),
+    calling_convention: ($) => choice('managed', seq('unmanaged', optional(seq('[', commaSep1($.identifier), ']')))),
 
     function_pointer_parameter: ($) => seq(optional(choice('ref', 'out', 'in')), field('type', $._ref_base_type)),
 
@@ -2010,7 +2003,6 @@ module.exports = grammar({
       ),
     _file_directive_argument: ($) => seq(sym('_file_directive_preproc_arg'), optional($._preproc_arg_slash)),
     _preproc_arg_slash: () => token.immediate(/\//),
-    preproc_directive: () => /#[ \t]*[a-zA-Z0-9]\w*/,
 
     _preproc_expression: ($) =>
       choice(

@@ -4629,29 +4629,8 @@
                       "type": "SEQ",
                       "members": [
                         {
-                          "type": "CHOICE",
-                          "members": [
-                            {
-                              "type": "STRING",
-                              "value": "Cdecl"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "Stdcall"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "Thiscall"
-                            },
-                            {
-                              "type": "STRING",
-                              "value": "Fastcall"
-                            },
-                            {
-                              "type": "SYMBOL",
-                              "name": "identifier"
-                            }
-                          ]
+                          "type": "SYMBOL",
+                          "name": "identifier"
                         },
                         {
                           "type": "REPEAT",
@@ -4663,29 +4642,8 @@
                                 "value": ","
                               },
                               {
-                                "type": "CHOICE",
-                                "members": [
-                                  {
-                                    "type": "STRING",
-                                    "value": "Cdecl"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "Stdcall"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "Thiscall"
-                                  },
-                                  {
-                                    "type": "STRING",
-                                    "value": "Fastcall"
-                                  },
-                                  {
-                                    "type": "SYMBOL",
-                                    "name": "identifier"
-                                  }
-                                ]
+                                "type": "SYMBOL",
+                                "name": "identifier"
                               }
                             ]
                           }
@@ -13310,10 +13268,6 @@
         "type": "PATTERN",
         "value": "\\/"
       }
-    },
-    "preproc_directive": {
-      "type": "PATTERN",
-      "value": "#[ \\t]*[a-zA-Z0-9]\\w*"
     },
     "_preproc_expression": {
       "type": "CHOICE",

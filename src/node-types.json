@@ -7000,22 +7000,6 @@
     "named": false
   },
   {
-    "type": "Cdecl",
-    "named": false
-  },
-  {
-    "type": "Fastcall",
-    "named": false
-  },
-  {
-    "type": "Stdcall",
-    "named": false
-  },
-  {
-    "type": "Thiscall",
-    "named": false
-  },
-  {
     "type": "[",
     "named": false
   },
