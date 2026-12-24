@@ -79,7 +79,16 @@ test('reads directive text to the line break, including slashes and comment deli
   const parser = new Parser().setLanguage(language);
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
-      for (const text of ['https://example.com/', 'foo/* note */', 'image/*', '// note', '/', 'C:\\dev\\', '\\']) {
+      for (const text of [
+        'https://example.com/',
+        'foo/* note */',
+        'image/*',
+        '/* note */',
+        'foo // note',
+        '/',
+        'C:\\dev\\',
+        '\\',
+      ]) {
         const source = `#region ${text}${newline}class C {}${newline}#endregion`;
         const tree = parser.parse(source)!;
         try {
@@ -88,6 +97,34 @@ test('reads directive text to the line break, including slashes and comment deli
           expect(tree.rootNode.descendantsOfType('preproc_arg')[0]?.childCount).toBe(0);
           expect(tree.rootNode.descendantsOfType('comment')).toHaveLength(0);
           expect(tree.rootNode.descendantsOfType('class_declaration').map((n) => n.text)).toEqual(['class C {}']);
+        } finally {
+          tree.delete();
+        }
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
+
+test('reads a leading line comment of a directive as a comment', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    for (const command of ['region', 'endregion', 'error', 'warning']) {
+      for (const comment of ['// note', '// /*', '//']) {
+        const source = `#${command} ${comment}\nclass C {}`;
+        const tree = parser.parse(source)!;
+        try {
+          expect(tree.rootNode.hasError, source).toBe(false);
+          expect(tree.rootNode.descendantsOfType('preproc_arg'), source).toHaveLength(0);
+          expect(
+            tree.rootNode.descendantsOfType('comment').map((n) => n.text),
+            source
+          ).toEqual([comment]);
+          expect(
+            tree.rootNode.descendantsOfType('class_declaration').map((n) => n.text),
+            source
+          ).toEqual(['class C {}']);
         } finally {
           tree.delete();
         }
