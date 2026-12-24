@@ -21,7 +21,7 @@ enum TokenType {
     LAMBDA_PAREN_OPEN,
     END_OF_INPUT,
     DIRECTIVE_NEWLINE,
-    FILE_DIRECTIVE_PREPROC_ARG,
+    PREPROC_ARG,
     FILE_DIRECTIVE_SDK,
     FILE_DIRECTIVE_PACKAGE,
     FILE_DIRECTIVE_PROPERTY,
@@ -269,21 +269,9 @@ static bool scan_file_directive_prefix(TSLexer *lexer) {
     return true;
 }
 
-static bool scan_preproc_arg(TSLexer *lexer, bool opaque, enum TokenType symbol) {
+static bool scan_preproc_arg(TSLexer *lexer, enum TokenType symbol) {
+    advance_to_line_end(lexer);
     lexer->mark_end(lexer);
-    while (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) {
-        int32_t c = lexer->lookahead;
-        advance(lexer);
-        if (!opaque && c == '/') {
-            if (lexer->lookahead == '*') break;
-            if (at_eof(lexer) || is_line_terminator(lexer->lookahead)) {
-                lexer->mark_end(lexer);
-                break;
-            }
-            advance(lexer);
-        }
-        lexer->mark_end(lexer);
-    }
     lexer->result_symbol = symbol;
     return true;
 }
@@ -334,7 +322,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
     bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
     bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
-        !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[FILE_DIRECTIVE_PREPROC_ARG] &&
+        !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[PREPROC_ARG] &&
         !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
         !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
     if (code_trivia) {
@@ -370,10 +358,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (lambda != LAMBDA_SCAN_NO_PAREN) return lambda == LAMBDA_SCAN_SUCCESS;
     }
 
-    if (valid_symbols[FILE_DIRECTIVE_PREPROC_ARG]) {
-        while (lexer->lookahead == ' ' || lexer->lookahead == '\t' || lexer->lookahead == '\v' || lexer->lookahead == '\f') skip(lexer);
-        while (is_space_but_line_feed(lexer->lookahead) && !is_line_terminator(lexer->lookahead)) advance(lexer);
-        if (lexer->lookahead == '#') return scan_file_directive_prefix(lexer) && scan_preproc_arg(lexer, false, FILE_DIRECTIVE_PREPROC_ARG);
+    if (valid_symbols[PREPROC_ARG]) {
+        while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
+        if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_preproc_arg(lexer, PREPROC_ARG);
     }
     if (valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE]) {
         while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
@@ -724,7 +711,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     advance(lexer);
     if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
     advance(lexer);
-    return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, true, FILE_DIRECTIVE_PREPROC_ARG);
+    return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, PREPROC_ARG);
 }
 
 #include "preprocInactive.h"
