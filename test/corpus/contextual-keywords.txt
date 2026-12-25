@@ -1107,3 +1107,65 @@ class C {
                 (implicit_object_creation_expression
                   (argument_list)))))
           (preproc_endif))))))
+
+================================================================================
+Pattern variables named and and or
+================================================================================
+
+var a = x is int and && y;
+var b = x is string or ? 1 : 2;
+var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (is_pattern_expression
+              (identifier)
+              (declaration_pattern
+                (predefined_type)
+                (identifier)))
+            (identifier))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (conditional_expression
+            (is_pattern_expression
+              (identifier)
+              (declaration_pattern
+                (predefined_type)
+                (identifier)))
+            (integer_literal)
+            (integer_literal))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (switch_expression
+            (identifier)
+            (switch_expression_arm
+              (recursive_pattern
+                (identifier)
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (integer_literal))))
+                (identifier))
+              (integer_literal))
+            (switch_expression_arm
+              (declaration_pattern
+                (identifier)
+                (identifier))
+              (integer_literal))))))))

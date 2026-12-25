@@ -99,6 +99,8 @@ module.exports = grammar({
 
     [$.expression_element, $.argument],
     [$.collection_expression, $.list_pattern],
+    [$._deconstruction, $.type],
+    [$.constant_pattern, $.parenthesized_expression],
 
     [$._reserved_identifier, $.modifier],
     [$._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
@@ -199,6 +201,7 @@ module.exports = grammar({
     sym('_type_list_or_less_than'),
     sym('_nullable_or_ternary_question'),
     sym('_await_identifier'),
+    sym('_combinator_designation'),
     sym('_record_keyword'),
     sym('_record_constructor'),
     sym('_member_record_modifier'),
@@ -756,6 +759,8 @@ module.exports = grammar({
 
     tuple_pattern: ($) => seq('(', commaSep1(choice(field('name', $.identifier), $.discard, $.tuple_pattern)), ')'),
 
+    _deconstruction: ($) => prec.dynamic(2, seq(field('type', $.implicit_type), $.parenthesized_variable_designation)),
+
     argument: ($) =>
       prec(
         1,
@@ -1212,7 +1217,7 @@ module.exports = grammar({
         choice(
           $.discard,
           prec(0, field('name', $.identifier)),
-          prec.dynamic(-2, field('name', alias(choice('and', 'or'), $.identifier)))
+          field('name', alias(sym('_combinator_designation'), $.identifier))
         )
       ),
 
@@ -1717,7 +1722,8 @@ module.exports = grammar({
         )
       ),
 
-    parenthesized_expression: ($) => seq('(', $.non_lvalue_expression, ')'),
+    parenthesized_expression: ($) =>
+      seq('(', choice($.non_lvalue_expression, alias($._nameof_pattern, $.invocation_expression)), ')'),
 
     _parenthesized_lvalue_expression: ($) => seq('(', $.lvalue_expression, ')'),
 
@@ -1872,7 +1878,11 @@ module.exports = grammar({
         seq(
           optional(seq(field('name', $.identifier), ':')),
           optional(choice('ref', 'out', 'in')),
-          choice($.expression, prec.dynamic(-1, $.declaration_expression))
+          choice(
+            $.expression,
+            prec.dynamic(-1, $.declaration_expression),
+            alias($._deconstruction, $.declaration_expression)
+          )
         )
       ),
 

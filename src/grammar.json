@@ -3714,6 +3714,27 @@
         }
       ]
     },
+    "_deconstruction": {
+      "type": "PREC_DYNAMIC",
+      "value": 2,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "type",
+            "content": {
+              "type": "SYMBOL",
+              "name": "implicit_type"
+            }
+          },
+          {
+            "type": "SYMBOL",
+            "name": "parenthesized_variable_designation"
+          }
+        ]
+      }
+    },
     "argument": {
       "type": "PREC",
       "value": 1,
@@ -7701,29 +7722,16 @@
             }
           },
           {
-            "type": "PREC_DYNAMIC",
-            "value": -2,
+            "type": "FIELD",
+            "name": "name",
             "content": {
-              "type": "FIELD",
-              "name": "name",
+              "type": "ALIAS",
               "content": {
-                "type": "ALIAS",
-                "content": {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "STRING",
-                      "value": "and"
-                    },
-                    {
-                      "type": "STRING",
-                      "value": "or"
-                    }
-                  ]
-                },
-                "named": true,
-                "value": "identifier"
-              }
+                "type": "SYMBOL",
+                "name": "_combinator_designation"
+              },
+              "named": true,
+              "value": "identifier"
             }
           }
         ]
@@ -11229,8 +11237,22 @@
           "value": "("
         },
         {
-          "type": "SYMBOL",
-          "name": "non_lvalue_expression"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "non_lvalue_expression"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_nameof_pattern"
+              },
+              "named": true,
+              "value": "invocation_expression"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -12620,6 +12642,15 @@
                   "type": "SYMBOL",
                   "name": "declaration_expression"
                 }
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_deconstruction"
+                },
+                "named": true,
+                "value": "declaration_expression"
               }
             ]
           }
@@ -15048,6 +15079,14 @@
       "list_pattern"
     ],
     [
+      "_deconstruction",
+      "type"
+    ],
+    [
+      "constant_pattern",
+      "parenthesized_expression"
+    ],
+    [
       "_reserved_identifier",
       "modifier"
     ],
@@ -15421,6 +15460,10 @@
     {
       "type": "SYMBOL",
       "name": "_await_identifier"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_combinator_designation"
     },
     {
       "type": "SYMBOL",
