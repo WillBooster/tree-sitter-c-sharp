@@ -1177,6 +1177,7 @@ class C {
     var names = from scoped in scopes where scoped.Active select scoped.Name;
     var pairs = from s in xs join scoped in ys on s equals scoped select s;
     groups.Subscribe(async group => 1);
+    foreach (var scoped in xs) Use(scoped, (scoped in T x) => 1);
     var line = text as string + tail;
     var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
   }
@@ -1302,6 +1303,25 @@ class C {
                     (modifier)
                     (implicit_parameter)
                     (integer_literal))))))
+          (foreach_statement
+            (implicit_type)
+            (identifier)
+            (identifier)
+            (expression_statement
+              (invocation_expression
+                (identifier)
+                (argument_list
+                  (argument
+                    (identifier))
+                  (argument
+                    (lambda_expression
+                      (parameter_list
+                        (parameter
+                          (modifier)
+                          (modifier)
+                          (identifier)
+                          (identifier)))
+                      (integer_literal)))))))
           (local_declaration_statement
             (variable_declaration
               (implicit_type)

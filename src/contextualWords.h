@@ -11,6 +11,7 @@ static bool precedes_name(TSLexer *lexer);
 static bool precedes_modified_declaration(TSLexer *lexer);
 static bool precedes_query_source(TSLexer *lexer);
 static bool precedes_scoped_type(TSLexer *lexer);
+static bool precedes_parameter(TSLexer *lexer);
 static bool precedes_union_name(TSLexer *lexer);
 static bool precedes_record_name(TSLexer *lexer);
 static bool precedes_word(TSLexer *lexer, const char *first, const char *second);
@@ -179,8 +180,9 @@ static bool precedes_scoped_type(TSLexer *lexer) {
         if (!is_id_start(lexer->lookahead)) return false;
         Word word;
         size_t length = read_word(lexer, word);
-        static const Word modifiers[] = {"ref", "in", "out", "this", "readonly", "params"};
+        static const Word modifiers[] = {"ref", "out", "this", "readonly", "params"};
         if (IS_WORD(word, length, modifiers)) return true;
+        if (buf_equals(word, length, "in")) return precedes_parameter(lexer);
         if (IS_WORD(word, length, OPERATOR_WORDS)) return false;
     } else {
         advance(lexer);
@@ -188,6 +190,35 @@ static bool precedes_scoped_type(TSLexer *lexer) {
     }
     if (!skip_await_trivia(lexer)) return false;
     return is_ascii_in(lexer->lookahead, "<.:?[*") || precedes_name(lexer);
+}
+
+// Whether a type of bounded length and a name follow, as in `scoped in T x`, rather than the collection of `foreach` or
+// `from`.
+static bool precedes_parameter(TSLexer *lexer) {
+    static const Word operators[] = {"new", "await", "from"};
+    unsigned depth = 0;
+    bool type = false;
+    bool tuple = false;
+    for (unsigned tokens = 0; tokens < 256; tokens++) {
+        if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+        int32_t c = lexer->lookahead;
+        if (is_id_start(c)) {
+            Word word;
+            size_t length = read_word(lexer, word);
+            if (depth) continue;
+            if (type) return !IS_WORD(word, length, OPERATOR_WORDS);
+            if (IS_WORD(word, length, operators)) return false;
+            type = true;
+            continue;
+        }
+        if (!is_ascii_in(c, "@.,<>?[]:*()") || (c == ')' && !depth)) return false;
+        advance(lexer);
+        depth += (c == '(') - (c == ')');
+        tuple |= c == ',' && depth;
+        // A parenthesized type without a comma is a cast.
+        if (!depth && c != '@') type = is_ascii_in(c, ">?]*") || (c == ')' && tuple);
+    }
+    return false;
 }
 
 static bool precedes_union_name(TSLexer *lexer) {

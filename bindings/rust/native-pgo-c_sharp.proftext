@@ -100,10 +100,10 @@ scanner.c:buf_equals
 # Num Counters:
 5
 # Counter Values:
-4233933
-4532252
-4213943
-4527882
+4233934
+4532253
+4213944
+4527883
 318309
 
 scanner.c:condition_is_false
@@ -724,6 +724,34 @@ scanner.c:precedes_name
 2
 3
 
+scanner.c:precedes_parameter
+# Func Hash:
+15395542278789469344
+# Num Counters:
+21
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
+
 scanner.c:precedes_query_source
 # Func Hash:
 4850189469104130712
@@ -761,14 +789,15 @@ scanner.c:precedes_record_name
 
 scanner.c:precedes_scoped_type
 # Func Hash:
-1667147318147745243
+15620856110506847418
 # Num Counters:
-8
+9
 # Counter Values:
 72
 72
 0
 71
+0
 0
 0
 1
