@@ -1396,7 +1396,14 @@ module.exports = grammar({
     query_expression: ($) => seq($.from_clause, $._query_body),
 
     from_clause: ($) =>
-      seq(contextual('from'), optional(field('type', $.type)), field('name', $.identifier), 'in', $.expression),
+      seq(
+        contextual('from'),
+        optional(field('type', $.type)),
+        // The scanner reads `scoped in` as the start of a parameter.
+        field('name', choice($.identifier, alias(sym('_scoped_keyword'), $.identifier))),
+        'in',
+        $.expression
+      ),
 
     _query_body: ($) =>
       prec.right(sep1(seq(repeat($._query_clause), $._select_or_group_clause), seq('into', $.identifier))),
