@@ -66,6 +66,7 @@ static bool scan_brace_rest(Interpolation *interpolation, TSLexer *lexer) {
 
 // Reads text up to the closing quotes, a hole, an escape sequence, or a line break that ends the string, or, in the
 // absence of text, the quotes or the opening braces of the hole.
+// code-gauge-allow functionCognitiveComplexity -- Runs of braces and quotes end the text by one shared rule.
 static bool scan_interpolation_text(Scanner *scanner, TSLexer *lexer) {
     Interpolation *interpolation = array_back(&scanner->interpolation_stack);
     bool regular = !is_raw(interpolation) && !is_verbatim(interpolation);

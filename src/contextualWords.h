@@ -105,6 +105,7 @@ static bool precedes_name(TSLexer *lexer) {
 
 // Whether the parenthesized list that the lexer is at deconstructs a value, as opposed to the parameters or arguments of a
 // method named `var`. In a pattern, only the space before the list tells its names from arguments.
+// code-gauge-allow functionCognitiveComplexity -- One pass checks the names and the nesting.
 static bool precedes_designations(TSLexer *lexer, bool adjacent) {
     unsigned depth = 0;
     bool list = false;
@@ -154,6 +155,7 @@ static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
 }
 
 // Whether `x in` or `T x in` follows, for a type `T` of bounded length.
+// code-gauge-allow functionCognitiveComplexity -- Only the position of `in` among the tokens matters.
 static bool precedes_query_source(TSLexer *lexer) {
     bool operand = false;
     for (unsigned tokens = 0; tokens < 256; tokens++) {
@@ -190,26 +192,24 @@ static bool precedes_scoped_type(TSLexer *lexer) {
 
 // Whether a parameter follows, as in `scoped in T x` or `(scoped in x) =>`, rather than the collection of `foreach` or
 // `from`. What ends the parameter decides, as its name may be a query word.
+// code-gauge-allow functionCognitiveComplexity -- The bracket depth and the last token decide each step.
 static bool precedes_parameter(TSLexer *lexer) {
     static const Word operators[] = {"new", "await", "from"};
     unsigned depth = 0;
     bool type = false;
     bool tuple = false;
-    for (unsigned tokens = 0; tokens < 256; tokens++) {
-        if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    for (unsigned tokens = 0; tokens < 256 && skip_await_trivia(lexer) && !at_eof(lexer); tokens++) {
         int32_t c = lexer->lookahead;
         if (is_id_start(c)) {
             Word word;
             size_t length = read_word(lexer, word);
-            if (depth) continue;
-            if (type) return skip_await_trivia(lexer) && is_ascii_in(lexer->lookahead, ",)=");
-            if (IS_WORD(word, length, operators)) return false;
-            type = true;
+            if (!depth && type) return skip_await_trivia(lexer) && is_ascii_in(lexer->lookahead, ",)=");
+            if (!depth && IS_WORD(word, length, operators)) return false;
+            type |= !depth;
             continue;
         }
-        if (!is_ascii_in(c, "@.,<>?[]:*()")) return false;
         advance(lexer);
-        if (c == '?' && lexer->lookahead == '?') return false;
+        if (!is_ascii_in(c, "@.,<>?[]:*()") || (c == '?' && lexer->lookahead == '?')) return false;
         if (tokens == 1 && c == ',') return true;
         if (!depth && c == ')') return tokens == 1 && precedes_arrow(lexer);
         tuple |= c == ',' && depth == 1;

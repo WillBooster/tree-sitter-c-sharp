@@ -4,9 +4,11 @@
 static bool type_arguments_follow(TSLexer *lexer, bool *definite);
 static enum TokenType type_arguments_end(TSLexer *lexer, bool pattern);
 static bool follows_complete_type(int32_t c, bool identifier, unsigned parentheses);
+static bool continues_type(TSLexer *lexer, int32_t c, bool in_convention);
 static bool skip_type_parameter_attributes(TSLexer *lexer);
 static bool scan_type_word(TSLexer *lexer, bool *in_convention, bool *definite, bool outer);
 
+// code-gauge-allow functionCognitiveComplexity -- The cases of one token exclude each other.
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
@@ -72,20 +74,21 @@ static bool type_arguments_follow(TSLexer *lexer, bool *definite) {
             case ')':
                 if (parentheses-- == 0) return false;
                 break;
-            case ':':
-                if (lexer->lookahead != ':') return false;
-                advance(lexer);
-                break;
-            case '[':
-            case '?':
-                if (c == '[' && !in_convention && !starts_rank(lexer)) return false;
-                *definite |= angles == 1;
-                break;
             default:
-                if (!is_ascii_in(c, ".,*]")) return false;
+                if (!continues_type(lexer, c, in_convention)) return false;
+                *definite |= angles == 1 && is_ascii_in(c, "[?");
         }
     }
     // No comparison goes on for so long with nothing but tokens of type arguments.
+    return true;
+}
+
+// Whether the consumed `c` is part of a type, consuming the rest of its token.
+static bool continues_type(TSLexer *lexer, int32_t c, bool in_convention) {
+    if (c == '[') return in_convention || starts_rank(lexer);
+    if (c != ':') return is_ascii_in(c, ".,*]?");
+    if (lexer->lookahead != ':') return false;
+    advance(lexer);
     return true;
 }
 

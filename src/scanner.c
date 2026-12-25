@@ -297,6 +297,8 @@ static bool scan_raw_string(TSLexer *lexer, unsigned quotes);
 static void skip_raw_string(TSLexer *lexer, unsigned quotes);
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive);
 
+// code-gauge-allow functionCognitiveComplexity -- A flat dispatch on the valid symbols.
+// code-gauge-allow functionNcss -- A flat dispatch on the valid symbols.
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
@@ -345,6 +347,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     return scan_interpolation(scanner, lexer, valid_symbols);
 }
 
+// code-gauge-allow functionCognitiveComplexity -- A flat dispatch on the next character.
 static ScanResult scan_code(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     // A directive ends at the line break that skipped whitespace would hide, and starts no other one.
     bool directive = valid_symbols[DIRECTIVE_NEWLINE];
