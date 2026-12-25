@@ -1112,8 +1112,8 @@ class C {
 Pattern variables named and and or
 ================================================================================
 
-var a = x is int and && y;
-var b = x is string or ? 1 : 2;
+var a = x is T { Kind: K.Or } and && y;
+var b = x is T { Kind: K.Or } or ? 1 : 2;
 var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
 
 --------------------------------------------------------------------------------
@@ -1128,8 +1128,15 @@ var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
           (binary_expression
             (is_pattern_expression
               (identifier)
-              (declaration_pattern
-                (predefined_type)
+              (recursive_pattern
+                (identifier)
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (member_access_expression
+                        (identifier)
+                        (identifier)))))
                 (identifier)))
             (identifier))))))
   (global_statement
@@ -1141,8 +1148,15 @@ var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
           (conditional_expression
             (is_pattern_expression
               (identifier)
-              (declaration_pattern
-                (predefined_type)
+              (recursive_pattern
+                (identifier)
+                (property_pattern_clause
+                  (subpattern
+                    (identifier)
+                    (constant_pattern
+                      (member_access_expression
+                        (identifier)
+                        (identifier)))))
                 (identifier)))
             (integer_literal)
             (integer_literal))))))
