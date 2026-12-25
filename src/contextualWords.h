@@ -6,6 +6,7 @@
 
 typedef char Word[sizeof("descending")];
 
+static bool keyword_context_follows(TSLexer *lexer, enum TokenType token);
 static bool precedes_name(TSLexer *lexer);
 static bool precedes_modified_declaration(TSLexer *lexer);
 static bool precedes_query_source(TSLexer *lexer);
@@ -31,19 +32,13 @@ static const Word OPERATOR_WORDS[] = {
     "let", "on", "orderby", "select", "where", "with", "from",
 };
 
-typedef enum {
-    WORD_NOT_STARTED,
-    WORD_MATCHED,
-    WORD_MISMATCHED,
-} WordScanResult;
-
-static WordScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
+static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     int32_t first = lexer->lookahead;
     bool designation = valid_symbols[DESIGNATION_WORD];
-    if (!is_ascii_in(first, "acfgnprsuvwy") && !(designation && is_ascii_in(first, "beijlo"))) return WORD_NOT_STARTED;
+    if (!is_ascii_in(first, "acfgnprsuvwy") && !(designation && is_ascii_in(first, "beijlo"))) return NOT_STARTED;
     Word word;
     size_t length = read_word(lexer, word);
-    if (lexer->lookahead == '\\') return WORD_MISMATCHED;
+    if (lexer->lookahead == '\\') return MISMATCHED;
     lexer->mark_end(lexer);
 
     static const struct {
@@ -62,27 +57,31 @@ static WordScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_sym
         enum TokenType token = keywords[i].token;
         if (!valid_symbols[token]) break;
         lexer->result_symbol = token;
-        if (token == AWAIT_IDENTIFIER) return await_continues_identifier(lexer) ? WORD_MATCHED : WORD_MISMATCHED;
-        bool closed = skip_await_trivia(lexer);
-        bool matched = closed && !at_eof(lexer) &&
-            (token == CONTEXTUAL_MODIFIER ? precedes_modified_declaration(lexer)
-             : token == FROM_KEYWORD      ? precedes_query_source(lexer)
-             : token == GLOBAL_KEYWORD    ? precedes_word(lexer, "using", "using")
-             : token == YIELD_KEYWORD     ? precedes_word(lexer, "return", "break")
-             : token == NAMEOF_KEYWORD    ? lexer->lookahead == '('
-             : token == WITH_KEYWORD      ? lexer->lookahead == '{'
-             : token == SCOPED_KEYWORD    ? precedes_scoped_type(lexer)
-             : token == UNION_KEYWORD     ? precedes_union_name(lexer)
-             : token == RECORD_KEYWORD    ? precedes_record_name(lexer)
-                                          : lexer->lookahead == '(' ? precedes_designations(lexer) : precedes_name(lexer));
-        return matched ? WORD_MATCHED : WORD_MISMATCHED;
+        return keyword_context_follows(lexer, token) ? MATCHED : MISMATCHED;
     }
-    if (!designation || !IS_WORD(word, length, OPERATOR_WORDS) || length < 2) return WORD_MISMATCHED;
-    static const Word reserved[] = {"is", "as", "in", "switch", "ascending", "descending", "with", "from"};
-    if (IS_WORD(word, length, reserved)) return WORD_MISMATCHED;
+    static const Word designations[] = {"and", "by", "equals", "group", "into", "join", "let",
+                                        "on", "or", "orderby", "select", "when", "where"};
+    if (!designation || !IS_WORD(word, length, designations)) return MISMATCHED;
     lexer->result_symbol = DESIGNATION_WORD;
     bool combinator = buf_equals(word, length, "and") || buf_equals(word, length, "or") || buf_equals(word, length, "when");
-    return names_variable(lexer, combinator) ? WORD_MATCHED : WORD_MISMATCHED;
+    return names_variable(lexer, combinator) ? MATCHED : MISMATCHED;
+}
+
+static bool keyword_context_follows(TSLexer *lexer, enum TokenType token) {
+    if (token == AWAIT_IDENTIFIER) return await_continues_identifier(lexer);
+    if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    switch (token) {
+        case CONTEXTUAL_MODIFIER: return precedes_modified_declaration(lexer);
+        case FROM_KEYWORD: return precedes_query_source(lexer);
+        case GLOBAL_KEYWORD: return precedes_word(lexer, "using", "using");
+        case YIELD_KEYWORD: return precedes_word(lexer, "return", "break");
+        case NAMEOF_KEYWORD: return lexer->lookahead == '(';
+        case WITH_KEYWORD: return lexer->lookahead == '{';
+        case SCOPED_KEYWORD: return precedes_scoped_type(lexer);
+        case UNION_KEYWORD: return precedes_union_name(lexer);
+        case RECORD_KEYWORD: return precedes_record_name(lexer);
+        default: return lexer->lookahead == '(' ? precedes_designations(lexer) : precedes_name(lexer);
+    }
 }
 
 // Whether a name follows, rather than an operator word such as `is`.

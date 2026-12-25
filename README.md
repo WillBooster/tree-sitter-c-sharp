@@ -28,6 +28,8 @@ The grammar is based upon the Roslyn grammar with changes in order to:
 Known gaps:
 
 - `var` and `await` cannot be used as identifiers everywhere they are valid
+- `async`, `file`, `partial`, `required`, `safe`, and `closed` cannot name types, nor can `ascending` and `descending`
+  name pattern variables
 
 ## Syntax trees
 
@@ -39,6 +41,10 @@ Every `is` test uses `is_pattern_expression`. A simple or dotted name that could
 A `conditional_access_expression` holds its receiver and the member or element binding after `?`; a member access,
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
+
+A `raw_string_literal` has no children. Every compound assignment operator is an `assignment_operator` node. In invalid
+code, an expression followed by a stray `:` or query or pattern keyword, such as `(a where)`, is an
+`invalid_expression`.
 
 ## Support Scope
 

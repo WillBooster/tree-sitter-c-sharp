@@ -32,6 +32,7 @@ fn main() {
     for header in [
         "characters.h",
         "contextualWords.h",
+        "interpolation.h",
         "pragmaDirectives.h",
         "preprocInactive.h",
         "typeArguments.h",

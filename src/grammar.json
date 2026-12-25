@@ -7502,17 +7502,12 @@
           "name": "query_expression"
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_labeled_expression"
-          },
-          "named": true,
-          "value": "invalid_expression"
+          "type": "SYMBOL",
+          "name": "invalid_expression"
         }
       ]
     },
-    "_labeled_expression": {
+    "invalid_expression": {
       "type": "PREC",
       "value": -100,
       "content": {
@@ -7650,34 +7645,8 @@
           },
           "named": true,
           "value": "binary_expression"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "invalid_expression"
         }
       ]
-    },
-    "invalid_expression": {
-      "type": "PREC",
-      "value": -100,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "_constant_expression"
-          },
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_ternary_question"
-            },
-            "named": false,
-            "value": "?"
-          }
-        ]
-      }
     },
     "_unary_expression": {
       "type": "CHOICE",

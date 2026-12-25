@@ -11,6 +11,7 @@
       "external-files": [
         "src/characters.h",
         "src/contextualWords.h",
+        "src/interpolation.h",
         "src/pragmaDirectives.h",
         "src/preprocInactive.h",
         "src/typeArguments.h",

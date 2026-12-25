@@ -1238,11 +1238,12 @@ module.exports = grammar({
         $.ref_expression,
         $.initializer_expression,
         $.query_expression,
-        alias($._labeled_expression, $.invalid_expression)
+        $.invalid_expression
       ),
 
-    // Accepts a `:` after any expression, as in a conditional expression, for the same reason.
-    _labeled_expression: ($) => prec(-100, seq($.expression, choice(':', 'and', 'or', ...CLAUSE_WORDS))),
+    // Accepts the tokens that can follow an expression in some context in every context, so that the states of an
+    // expression are the same in all of them. The precedence makes any other reading win.
+    invalid_expression: ($) => prec(-100, seq($.expression, choice(':', 'and', 'or', ...CLAUSE_WORDS))),
 
     // The operands of the shift, additive, and multiplicative operators.
     _shift_expression: ($) =>
@@ -1262,13 +1263,8 @@ module.exports = grammar({
         $._primary_expression,
         $.prefix_unary_expression,
         $.cast_expression,
-        alias($._constant_binary_expression, $.binary_expression),
-        $.invalid_expression
+        alias($._constant_binary_expression, $.binary_expression)
       ),
-
-    // Operators that cannot follow a constant pattern. Accepting them there makes the states of an expression in a
-    // pattern mergeable with those of any other expression.
-    invalid_expression: ($) => prec(-100, seq($._constant_expression, alias(sym('_ternary_question'), '?'))),
 
     _unary_expression: ($) =>
       choice(

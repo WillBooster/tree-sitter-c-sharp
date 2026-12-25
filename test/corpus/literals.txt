@@ -707,8 +707,6 @@ var s = $$"""
             (interpolation_start)
             (interpolation_quote)
             (string_content)
-            (string_content)
-            (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)

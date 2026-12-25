@@ -2318,10 +2318,6 @@
           "named": true
         },
         {
-          "type": "invalid_expression",
-          "named": true
-        },
-        {
           "type": "invocation_expression",
           "named": true
         },
@@ -4094,7 +4090,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "expression",
@@ -6696,10 +6692,6 @@
           "named": true
         },
         {
-          "type": "invalid_expression",
-          "named": true
-        },
-        {
           "type": "invocation_expression",
           "named": true
         },
@@ -7095,10 +7087,6 @@
         },
         {
           "type": "interpolated_string_expression",
-          "named": true
-        },
-        {
-          "type": "invalid_expression",
           "named": true
         },
         {
@@ -8011,10 +7999,6 @@
         },
         {
           "type": "interpolated_string_expression",
-          "named": true
-        },
-        {
-          "type": "invalid_expression",
           "named": true
         },
         {
