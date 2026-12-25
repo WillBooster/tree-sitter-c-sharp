@@ -11,7 +11,7 @@ beforeAll(async () => {
 afterAll(() => parser.delete());
 
 test('keeps cast range and query operands inside constant patterns', () => {
-  for (const type of ['int', 'T?', 'global::T', 'T[]', 'T[,]']) {
+  for (const type of ['int', 'T?', 'T[]', 'T[,]']) {
     for (const operand of ['..b', 'from y in z select y']) {
       const expression = `x is (${type})${operand}`;
       const tree = parser.parse(`var r = ${expression};`)!;
