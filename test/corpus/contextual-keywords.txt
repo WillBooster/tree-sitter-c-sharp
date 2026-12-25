@@ -757,7 +757,7 @@ class C {
                     (integer_literal)))))))))))
 
 ================================================================================
-Async identifiers in types and calls
+Async identifiers as parameters and in calls
 ================================================================================
 
 class C {
