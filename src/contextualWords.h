@@ -6,12 +6,13 @@
 
 typedef char Word[sizeof("descending")];
 
-static bool keyword_context_follows(TSLexer *lexer, enum TokenType token);
+static bool keyword_context_follows(TSLexer *lexer, enum TokenType token, bool async);
 static bool precedes_name(TSLexer *lexer);
-static bool precedes_modified_declaration(TSLexer *lexer);
+static bool precedes_modified_declaration(TSLexer *lexer, bool async);
 static bool precedes_query_source(TSLexer *lexer);
 static bool precedes_scoped_type(TSLexer *lexer);
 static bool precedes_parameter(TSLexer *lexer);
+static bool precedes_arrow(TSLexer *lexer);
 static bool precedes_union_name(TSLexer *lexer);
 static bool precedes_record_name(TSLexer *lexer);
 static bool precedes_word(TSLexer *lexer, const char *first, const char *second);
@@ -58,7 +59,7 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
         enum TokenType token = keywords[i].token;
         if (!valid_symbols[token]) break;
         lexer->result_symbol = token;
-        return keyword_context_follows(lexer, token) ? MATCHED : MISMATCHED;
+        return keyword_context_follows(lexer, token, first == 'a') ? MATCHED : MISMATCHED;
     }
     static const Word designations[] = {"and", "ascending", "by", "descending", "equals", "group", "into", "join", "let",
                                         "on", "or", "orderby", "select", "when", "where"};
@@ -70,12 +71,12 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
                                                                                                         : MISMATCHED;
 }
 
-static bool keyword_context_follows(TSLexer *lexer, enum TokenType token) {
+static bool keyword_context_follows(TSLexer *lexer, enum TokenType token, bool async) {
     if (token == AWAIT_IDENTIFIER) return await_continues_identifier(lexer);
     bool adjacent = lexer->lookahead == '(';
     if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
     switch (token) {
-        case CONTEXTUAL_MODIFIER: return precedes_modified_declaration(lexer);
+        case CONTEXTUAL_MODIFIER: return precedes_modified_declaration(lexer, async);
         case FROM_KEYWORD: return precedes_query_source(lexer);
         case GLOBAL_KEYWORD: return precedes_word(lexer, "using", "using");
         case YIELD_KEYWORD: return precedes_word(lexer, "return", "break");
@@ -133,14 +134,12 @@ static bool precedes_designations(TSLexer *lexer, bool adjacent) {
     return precedes_word(lexer, "in", "in");
 }
 
-// Whether `async`, `partial`, or the like modifies what follows: a declaration, whose type may be a tuple, or a lambda.
-static bool precedes_modified_declaration(TSLexer *lexer) {
+// Whether `async`, `partial`, or the like modifies what follows: a declaration, whose type may be a tuple, or, for
+// `async`, a lambda.
+static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
     if (lexer->lookahead == '(') {
         if (!follow_parentheses(lexer)) return false;
-        if (lexer->lookahead == '=') {
-            advance(lexer);
-            return lexer->lookahead == '>';
-        }
+        if (lexer->lookahead == '=') return async && precedes_arrow(lexer);
         if (is_ascii_in(lexer->lookahead, "[?")) return true;
     }
     if (is_ascii_in(lexer->lookahead, "@\\")) return true;
@@ -149,10 +148,7 @@ static bool precedes_modified_declaration(TSLexer *lexer) {
     size_t length = read_word(lexer, word);
     bool operator_word = IS_WORD(word, length, OPERATOR_WORDS);
     if (!skip_await_trivia(lexer)) return !operator_word;
-    if (lexer->lookahead == '=') {
-        advance(lexer);
-        return lexer->lookahead == '>';
-    }
+    if (lexer->lookahead == '=') return precedes_arrow(lexer);
     // A variable name follows a type named `async` or the like.
     return !operator_word && !is_ascii_in(lexer->lookahead, ";,)");
 }
@@ -192,8 +188,8 @@ static bool precedes_scoped_type(TSLexer *lexer) {
     return is_ascii_in(lexer->lookahead, "<.:?[*") || precedes_name(lexer);
 }
 
-// Whether a type of bounded length and a name follow, as in `scoped in T x`, rather than the collection of `foreach` or
-// `from`.
+// Whether a parameter follows, as in `scoped in T x` or `(scoped in x) =>`, rather than the collection of `foreach` or
+// `from`. What ends the parameter decides, as its name may be a query word.
 static bool precedes_parameter(TSLexer *lexer) {
     static const Word operators[] = {"new", "await", "from"};
     unsigned depth = 0;
@@ -206,19 +202,28 @@ static bool precedes_parameter(TSLexer *lexer) {
             Word word;
             size_t length = read_word(lexer, word);
             if (depth) continue;
-            if (type) return !IS_WORD(word, length, OPERATOR_WORDS);
+            if (type) return skip_await_trivia(lexer) && is_ascii_in(lexer->lookahead, ",)=");
             if (IS_WORD(word, length, operators)) return false;
             type = true;
             continue;
         }
-        if (!is_ascii_in(c, "@.,<>?[]:*()") || (c == ')' && !depth)) return false;
+        if (!is_ascii_in(c, "@.,<>?[]:*()")) return false;
         advance(lexer);
+        if (c == '?' && lexer->lookahead == '?') return false;
+        if (tokens == 1 && c == ',') return true;
+        if (!depth && c == ')') return tokens == 1 && precedes_arrow(lexer);
+        tuple |= c == ',' && depth == 1;
         depth += (c == '(') - (c == ')');
-        tuple |= c == ',' && depth;
         // A parenthesized type without a comma is a cast.
         if (!depth && c != '@') type = is_ascii_in(c, ">?]*") || (c == ')' && tuple);
     }
     return false;
+}
+
+static bool precedes_arrow(TSLexer *lexer) {
+    if (!skip_await_trivia(lexer) || lexer->lookahead != '=') return false;
+    advance(lexer);
+    return lexer->lookahead == '>';
 }
 
 static bool precedes_union_name(TSLexer *lexer) {

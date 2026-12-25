@@ -383,26 +383,26 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-3193411
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1565958
-1566515
-1565958
+3193430
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1565977
+1566534
+1565977
 0
 0
 
@@ -433,15 +433,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-1589073
-1423881
-1423881
-1423881
-1423881
-1423881
-1423881
-1572160
-1423881
+1589092
+1423900
+1423900
+1423900
+1423900
+1423900
+1423900
+1572179
+1423900
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -546,9 +546,9 @@ scanner.c:is_whitespace
 # Num Counters:
 3
 # Counter Values:
-781860
-663027
-656940
+781879
+663046
+656959
 
 scanner.c:is_word
 # Func Hash:
@@ -673,6 +673,17 @@ scanner.c:nested_rank
 0
 0
 
+scanner.c:precedes_arrow
+# Func Hash:
+2882541839259167
+# Num Counters:
+4
+# Counter Values:
+19
+0
+19
+19
+
 scanner.c:precedes_designations
 # Func Hash:
 13758789323156467464
@@ -698,13 +709,15 @@ scanner.c:precedes_designations
 
 scanner.c:precedes_modified_declaration
 # Func Hash:
-90098379930530452
+597320305337426092
 # Num Counters:
-11
+13
 # Counter Values:
 395
 11
 0
+11
+11
 11
 0
 0
@@ -726,10 +739,20 @@ scanner.c:precedes_name
 
 scanner.c:precedes_parameter
 # Func Hash:
-15395542278789469344
+3039384619756642426
 # Num Counters:
-21
+31
 # Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
+0
+0
 0
 0
 0
@@ -1162,7 +1185,7 @@ scanner.c:scan_code
 
 scanner.c:scan_contextual_word
 # Func Hash:
-3185255466972704063
+11993256471632328198
 # Num Counters:
 14
 # Counter Values:
@@ -1608,15 +1631,15 @@ scanner.c:skip_await_trivia
 # Num Counters:
 13
 # Counter Values:
-6300
-6301
+6319
+6320
 5424
 5279
 5263
 1
 17
 1
-6300
+6319
 0
 0
 0
