@@ -622,7 +622,7 @@ switch (y) {
           (break_statement))))))
 
 ================================================================================
-Spaced conditional indexes before interpolation formats
+Conditional indexes and ternaries before interpolation formats
 ================================================================================
 
 var s = $"{xs?[0]:N0} {(c ? [1] : [2])}";
