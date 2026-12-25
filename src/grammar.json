@@ -666,12 +666,15 @@
               {
                 "type": "SYMBOL",
                 "name": "parameter_list"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "base_list"
               }
             ]
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "base_list"
           }
         },
         {
@@ -2663,6 +2666,31 @@
                   }
                 ]
               }
+            },
+            {
+              "type": "PREC_DYNAMIC",
+              "value": 1,
+              "content": {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "REPEAT",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "modifier"
+                    }
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "STRING",
+                      "value": "safe"
+                    },
+                    "named": true,
+                    "value": "modifier"
+                  }
+                ]
+              }
             }
           ]
         },
@@ -3547,6 +3575,23 @@
             "type": "SYMBOL",
             "name": "attribute_list"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "STRING",
+                "value": "scoped"
+              },
+              "named": true,
+              "value": "modifier"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -15006,9 +15051,6 @@
     [
       "event_declaration",
       "variable_declarator"
-    ],
-    [
-      "base_list"
     ],
     [
       "using_directive",
