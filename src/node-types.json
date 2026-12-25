@@ -1492,6 +1492,10 @@
           "named": true
         },
         {
+          "type": "modifier",
+          "named": true
+        },
+        {
           "type": "parameter",
           "named": true
         }
@@ -4681,6 +4685,10 @@
           "named": true
         },
         {
+          "type": "modifier",
+          "named": true
+        },
+        {
           "type": "parameter",
           "named": true
         }
@@ -4913,11 +4921,6 @@
     }
   },
   {
-    "type": "preproc_arg",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "preproc_define",
     "named": true,
     "extra": true,
@@ -4927,7 +4930,7 @@
       "required": true,
       "types": [
         {
-          "type": "preproc_arg",
+          "type": "identifier",
           "named": true
         }
       ]
@@ -4963,7 +4966,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "preproc_arg",
@@ -5094,7 +5097,7 @@
       "required": true,
       "types": [
         {
-          "type": "preproc_arg",
+          "type": "identifier",
           "named": true
         }
       ]
@@ -5107,7 +5110,7 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "preproc_arg",
@@ -7382,6 +7385,10 @@
   },
   {
     "type": "predefined_type",
+    "named": true
+  },
+  {
+    "type": "preproc_arg",
     "named": true
   },
   {

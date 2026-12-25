@@ -402,3 +402,72 @@ class C : B {
           (type_parameter_constraint
             type: (identifier)))
         body: (block)))))
+
+================================================================================
+Scoped parameter array
+================================================================================
+
+class A {
+  void M(scoped params ReadOnlySpan<string> tags);
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (modifier)
+          (generic_name
+            (identifier)
+            (type_argument_list
+              (predefined_type)))
+          (identifier))))))
+
+================================================================================
+Safe modifier before a constructor and a method
+================================================================================
+
+class A {
+  extern safe A(int x);
+  static safe extern int M(int x);
+  extern safe A M(int x);
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (constructor_declaration
+        (modifier)
+        (modifier)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier))))
+      (method_declaration
+        (modifier)
+        (modifier)
+        (modifier)
+        (predefined_type)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier))))
+      (method_declaration
+        (modifier)
+        (modifier)
+        (identifier)
+        (identifier)
+        (parameter_list
+          (parameter
+            (predefined_type)
+            (identifier)))))))

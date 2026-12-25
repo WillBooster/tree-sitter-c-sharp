@@ -121,7 +121,6 @@ module.exports = grammar({
 
     [$.event_declaration, $.variable_declarator],
 
-    [$.base_list],
     [$.using_directive, $.modifier],
     [$.using_directive],
 
@@ -175,7 +174,7 @@ module.exports = grammar({
     sym('_lambda_paren_open'),
     sym('_end_of_input'),
     sym('_directive_newline'),
-    sym('_file_directive_preproc_arg'),
+    sym('preproc_arg'),
     sym('_file_directive_sdk'),
     sym('_file_directive_package'),
     sym('_file_directive_property'),
@@ -335,7 +334,8 @@ module.exports = grammar({
     _type_header: ($) =>
       seq(
         field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
+        repeat(choice($.type_parameter_list, $.parameter_list)),
+        repeat($.base_list),
         optional($._type_constraints)
       ),
 
@@ -639,7 +639,9 @@ module.exports = grammar({
         repeat($.attribute_list),
         choice(
           repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
+          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier))),
+          // Only directly before the name, as `safe` may precede other modifiers of a method (`safe extern int M()`).
+          prec.dynamic(1, seq(repeat($.modifier), alias('safe', $.modifier)))
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('parameters', $.parameter_list),
@@ -748,7 +750,13 @@ module.exports = grammar({
       ),
 
     _parameter_array: ($) =>
-      seq(repeat($.attribute_list), 'params', field('type', $.type), field('name', $.identifier)),
+      seq(
+        repeat($.attribute_list),
+        optional(alias('scoped', $.modifier)),
+        'params',
+        field('type', $.type),
+        field('name', $.identifier)
+      ),
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
 
@@ -1999,14 +2007,6 @@ module.exports = grammar({
         'yield'
       ),
 
-    preproc_arg: ($) =>
-      seq(
-        token(prec(-1, /[^\s\u0085\u2028\u2029]([^/\r\n\u0085\u2028\u2029]|\/[^*\r\n\u0085\u2028\u2029])*/)),
-        optional($._preproc_arg_slash)
-      ),
-    _file_directive_argument: ($) => seq(sym('_file_directive_preproc_arg'), optional($._preproc_arg_slash)),
-    _preproc_arg_slash: () => token.immediate(/\//),
-
     _preproc_expression: ($) =>
       choice(
         $.identifier,
@@ -2100,7 +2100,7 @@ module.exports = grammar({
           choice(
             seq('warning', choice('disable', 'restore'), commaSep(choice($.identifier, $.integer_literal))),
             seq('checksum', alias($._preproc_filename, $.string_literal), $.string_literal, $.string_literal),
-            alias(sym('_pragma_text'), $.preproc_arg)
+            alias(sym('_pragma_text'), sym('preproc_arg'))
           )
         ),
         directiveEnd()
@@ -2118,9 +2118,9 @@ module.exports = grammar({
 
     preproc_warning: () => argumentDirective('warning'),
 
-    preproc_define: () => argumentDirective('define'),
+    preproc_define: ($) => seq(preprocessor('define'), $.identifier, directiveEnd()),
 
-    preproc_undef: () => argumentDirective('undef'),
+    preproc_undef: ($) => seq(preprocessor('undef'), $.identifier, directiveEnd()),
 
     file_directive: ($) =>
       seq(
@@ -2179,16 +2179,12 @@ module.exports = grammar({
 
 /** @param {string} command */
 function regionDirective(command) {
-  return seq(preprocessor(command), optional(field('content', directiveArgument())), directiveEnd());
+  return seq(preprocessor(command), optional(field('content', sym('preproc_arg'))), directiveEnd());
 }
 
 /** @param {string} command */
 function argumentDirective(command) {
-  return seq(preprocessor(command), directiveArgument(), directiveEnd());
-}
-
-function directiveArgument() {
-  return choice(sym('preproc_arg'), alias(sym('_file_directive_argument'), sym('preproc_arg')));
+  return seq(preprocessor(command), optional(sym('preproc_arg')), directiveEnd());
 }
 
 /**

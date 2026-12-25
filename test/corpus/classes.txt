@@ -687,6 +687,33 @@ public static class E
               (identifier))))))))
 
 ================================================================================
+Primary constructor base arguments before a directive
+================================================================================
+
+class Gate(int x) : Base(x)
+#pragma warning disable CS9113
+{
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (predefined_type)
+        (identifier)))
+    (base_list
+      (identifier)
+      (argument_list
+        (argument
+          (identifier))))
+    (preproc_pragma
+      (identifier))
+    (declaration_list)))
+
+================================================================================
 Optional semicolons after white space
 ================================================================================
 
