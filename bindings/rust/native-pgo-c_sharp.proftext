@@ -25,7 +25,7 @@ scanner.c:advance
 # Num Counters:
 1
 # Counter Values:
-929538
+935348
 
 scanner.c:advance_identifier
 # Func Hash:
@@ -363,27 +363,27 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-3100134
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1218387
-1219540
-1218387
-0
+5617424
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3657857
+3656704
+1
 0
 
 scanner.c:is_directive_identifier_continue
@@ -419,15 +419,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-2026400
-1811906
-1811906
-1811906
-1811906
-1811906
-1811906
-1999161
-1811906
+3681864
+3464031
+3464031
+3464031
+3464031
+3464031
+3464031
+3653856
+3464031
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -477,25 +477,13 @@ scanner.c:is_regular
 
 scanner.c:is_space_but_line_feed
 # Func Hash:
-14515339395013493996
+99295
 # Num Counters:
-15
+3
 # Counter Values:
-858445
-782853
-782853
-782853
-782853
-782853
-782853
-858138
-782853
-858445
-858138
-858445
-858445
-858445
-858445
+196
+196
+196
 
 scanner.c:is_structured_pragma_checksum
 # Func Hash:
@@ -548,19 +536,6 @@ scanner.c:is_structured_pragma_warning_list
 0
 112
 
-scanner.c:is_unicode_whitespace
-# Func Hash:
-6819048092202720
-# Num Counters:
-6
-# Counter Values:
-1650812
-1650812
-910
-1650811
-1649909
-1649901
-
 scanner.c:is_verbatim
 # Func Hash:
 24
@@ -568,6 +543,16 @@ scanner.c:is_verbatim
 1
 # Counter Values:
 4218
+
+scanner.c:is_whitespace
+# Func Hash:
+1551
+# Num Counters:
+3
+# Counter Values:
+2528516
+2440119
+2433741
 
 scanner.c:is_word
 # Func Hash:
@@ -968,14 +953,12 @@ scanner.c:scan_await_identifier
 
 scanner.c:scan_await_word
 # Func Hash:
-12976871687910615232
+11595501536320467290
 # Num Counters:
-13
+11
 # Counter Values:
 549745
 0
-549745
-549745
 533915
 543347
 533915
@@ -1266,9 +1249,9 @@ scanner.c:scan_record_follower
 
 scanner.c:scan_record_keyword
 # Func Hash:
-12075713235316086040
+2019345508915001370
 # Num Counters:
-30
+28
 # Counter Values:
 987577
 936088
@@ -1283,8 +1266,6 @@ scanner.c:scan_record_keyword
 936088
 936088
 0
-51489
-51489
 36978
 50089
 43111
@@ -1303,14 +1284,12 @@ scanner.c:scan_record_keyword
 
 scanner.c:scan_recovery
 # Func Hash:
-7440285149666675945
+5763221395913542702
 # Num Counters:
-12
+10
 # Counter Values:
 748
 1134
-805
-748
 57
 0
 0
@@ -1384,15 +1363,13 @@ scanner.c:skip
 
 scanner.c:skip_await_trivia
 # Func Hash:
-10430331734017593602
+2381788603446237644
 # Num Counters:
-15
+13
 # Counter Values:
 1131
 1136
 940
-1158
-1136
 751
 738
 0
@@ -1508,15 +1485,13 @@ scanner.c:skip_verbatim_string
 
 scanner.c:skip_ws_and_comments
 # Func Hash:
-15080959849979396252
+4477405663370478181
 # Num Counters:
-8
+6
 # Counter Values:
 177331
 254939
 77592
-180265
-177347
 177296
 14
 2
@@ -1658,9 +1633,9 @@ tree_sitter_c_sharp_external_scanner_destroy
 
 tree_sitter_c_sharp_external_scanner_scan
 # Func Hash:
-8070340877805724275
+3150376814441604711
 # Num Counters:
-220
+219
 # Counter Values:
 1023936
 748
@@ -1743,12 +1718,11 @@ tree_sitter_c_sharp_external_scanner_scan
 1104
 434
 8389
-1193
-1151
 0
 196
 0
 2223
+5810
 0
 201173
 0

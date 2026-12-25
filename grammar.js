@@ -209,7 +209,7 @@ module.exports = grammar({
   ],
 
   extras: ($) => [
-    /[\s\u0085\u00A0\u2028\u2029\uFEFF\u3000]+/,
+    new RegExp(`[${directiveWhitespace}]+`),
     $.comment,
     $.preproc_region,
     $.preproc_endregion,
@@ -1688,7 +1688,7 @@ module.exports = grammar({
       seq(
         alias(token(prec(1, ':')), ':'),
         optional(sym('_file_directive_literal_context')),
-        token.immediate(prec(1, /[^}"\n\r\u0085\u2028\u2029]+/))
+        token.immediate(prec(1, /([^}"\\\n\r\u0085\u2028\u2029]|\\[^\n\r\u0085\u2028\u2029])+/))
       ),
 
     _multiline_interpolation: ($) =>

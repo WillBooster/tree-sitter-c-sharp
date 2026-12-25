@@ -63,14 +63,17 @@ export TREE_SITTER_LIBDIR=$PWD/.tmp/tree-sitter-lib
 generated=('!*.Designer.cs' '!*.Generated.cs' '!*.generated.cs' '!*.g.cs')
 clone aspire https://github.com/dotnet/aspire 47a0c00c387b4aa7bcc3db427512b9f0288e767a '/src/Shared/ConsoleLogs/' "${generated[@]}" # MIT
 clone aspnetcore https://github.com/dotnet/aspnetcore d9f12370740b5a2a09b9f878d7ce77bf9c02dbb3 '/src/Components/*/src/' '/src/Http/*/src/' '/src/Mvc/*/src/' '/src/Servers/Kestrel/Core/src/' '/src/SignalR/server/Core/src/' '!/src/Http/Http.Results/src/ResultsCache.StatusCodes.cs' '!/src/Http/Routing/src/Matching/ILEmitTrieFactory.cs' "${generated[@]}" # MIT
+clone Avalonia https://github.com/AvaloniaUI/Avalonia 497d32974d2ec0e6589a48b29a18d324f5458c11 '/src/Avalonia.X11/' "${generated[@]}" # MIT
 clone efcore https://github.com/dotnet/efcore 6228424d241924132ea7f4e9190a8b6b5d15f51a '/src/EFCore/' '/src/EFCore.Relational/' '/src/EFCore.SqlServer/' "${generated[@]}" # MIT
 clone eShop https://github.com/dotnet/eShop f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd '/src/' '!Migrations/' '!/src/ClientApp/Services/Basket/Protos/' "${generated[@]}" # MIT
 clone MantleCMS https://github.com/gordon-matt/MantleCMS cee194241e05cbf8db9cc183786d0edabc908f19 '/Mantle.Web.Abstractions/Helpers/' "${generated[@]}" # MIT
+clone maui https://github.com/dotnet/maui c508a27bf47b0b5cdc63922c63e92fb812dc8183 '/src/Controls/tests/DeviceTests/Elements/View/ViewTests.Windows.cs' "${generated[@]}" # MIT
 clone Mirror https://github.com/MirrorNetworking/Mirror ff17fbdad17dd9229a9fb1e1ffd7ee58ce33e1f8 '/Assets/Mirror/' '!/Assets/Mirror/Tests/' "${generated[@]}" # MIT
 clone Newtonsoft.Json https://github.com/JamesNK/Newtonsoft.Json 52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa # MIT
 clone nunit https://github.com/nunit/nunit 803adc6b56ec4cba1e917204b1f5797f2d879361 # MIT
 clone orchard https://github.com/OrchardCMS/orchard 8c47962e3c1ae025fc65d585f41d0ad9897d90b2 # BSD-3-Clause
 clone orleans https://github.com/dotnet/orleans 5fed23ed36a16202a5f38f476499f9e3effb80de '/playground/ActivationRepartitioning/' '/src/api/Orleans.Durable/' '/src/Orleans.Durable.Analyzers/' "${generated[@]}" # MIT
+clone osu https://github.com/ppy/osu fbbb469a0f91864804a1bd2b1f39a03b020a8add '/osu.Game/Graphics/' "${generated[@]}" # MIT
 clone PowerToys https://github.com/microsoft/PowerToys e73df95473f3796bf96100a74afecf50785d8cc2 # MIT
 clone roslyn https://github.com/dotnet/roslyn f1a3b89687417a8749a6c554e2bb1fbe39630dc0 '/src/Compilers/Core/Portable/' '/src/Compilers/CSharp/Portable/' '!/src/Compilers/CSharp/Portable/Generated/' "${generated[@]}" # MIT
 clone runtime https://github.com/dotnet/runtime 6d574553e558082e62acb45eec182efb57f44762 '/src/libraries/System.Net.Http/src/' '/src/libraries/System.Private.CoreLib/src/' '/src/libraries/System.Text.Json/src/' '!*.wit.*.cs' '!WasiHttp.cs' '!WasiPoll.cs' '!CharUnicodeInfoData.cs' '!EncodingData.cs' '!/src/libraries/System.Private.CoreLib/src/System/Diagnostics/Tracing/TraceLogging/EnumHelper.cs' "${generated[@]}" # MIT

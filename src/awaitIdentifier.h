@@ -26,7 +26,7 @@ static QuestionScanResult scan_await_identifier(TSLexer *lexer, const bool *vali
 // operator because `await (task)` is common in async functions; `..` and a `!` followed by an operand keep it as well,
 // as the identifier reading is no more common there.
 static QuestionScanResult scan_await_word(TSLexer *lexer, const bool *valid_symbols) {
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
+    while (is_whitespace(lexer->lookahead)) skip(lexer);
     if (lexer->lookahead != 'a' && lexer->lookahead != 'o') return QUESTION_NOT_STARTED;
     char word[6] = {0};
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
@@ -115,7 +115,7 @@ static bool starts_pattern(TSLexer *lexer) {
 static bool skip_await_trivia(TSLexer *lexer) {
     bool line_start = false;
     for (;;) {
-        while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
+        while (is_whitespace(lexer->lookahead)) {
             line_start = line_start || is_line_terminator(lexer->lookahead);
             advance(lexer);
         }
