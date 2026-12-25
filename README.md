@@ -40,7 +40,8 @@ A `conditional_access_expression` holds its receiver and the member or element b
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
-A `raw_string_literal` has no children. Every compound assignment operator is an `assignment_operator` node. In invalid
+A `raw_string_literal` has no children. The operator of a compound assignment
+expression is an `assignment_operator` node. In invalid
 code, an expression followed by a stray `:` or query or pattern keyword, such as `(a where)`, is an
 `invalid_expression`.
 
