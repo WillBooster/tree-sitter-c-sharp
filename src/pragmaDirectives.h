@@ -30,7 +30,7 @@ static bool scan_pragma_text(TSLexer *lexer) {
         if (buf_equals(name, length, "warning") && is_structured_pragma_warning(lexer)) return false;
         if (buf_equals(name, length, "checksum") && is_structured_pragma_checksum(lexer)) return false;
     }
-    return scan_preproc_arg(lexer, true, PRAGMA_TEXT);
+    return scan_preproc_arg(lexer, PRAGMA_TEXT);
 }
 
 // Roslyn reports malformed `warning` and `checksum` pragmas only with warnings, so they must not produce syntax errors.
