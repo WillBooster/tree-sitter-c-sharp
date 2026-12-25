@@ -1162,3 +1162,102 @@ var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
                 (identifier)
                 (identifier))
               (integer_literal))))))))
+
+================================================================================
+Tokens that depend on the text after them
+================================================================================
+
+class C {
+  Node? Parent => null;
+  static explicit operator Node?(C c) => null;
+  void Register<[Kept] T>() {
+    foreach (Row group in rows) Add(new Row?[group]);
+    var line = text as string + tail;
+    var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (property_declaration
+        (nullable_type
+          (identifier))
+        (identifier)
+        (arrow_expression_clause
+          (null_literal)))
+      (conversion_operator_declaration
+        (modifier)
+        (nullable_type
+          (identifier))
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (arrow_expression_clause
+          (null_literal)))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (type_parameter_list
+          (type_parameter
+            (attribute_list
+              (attribute
+                (identifier)))
+            (identifier)))
+        (parameter_list)
+        (block
+          (foreach_statement
+            (identifier)
+            (identifier)
+            (identifier)
+            (expression_statement
+              (invocation_expression
+                (identifier)
+                (argument_list
+                  (argument
+                    (array_creation_expression
+                      (array_type
+                        (nullable_type
+                          (identifier))
+                        (array_rank_specifier
+                          (identifier)))))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (binary_expression
+                  (as_expression
+                    (identifier)
+                    (predefined_type))
+                  (identifier)))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (switch_expression
+                  (identifier)
+                  (switch_expression_arm
+                    (declaration_pattern
+                      (predefined_type)
+                      (identifier))
+                    (when_clause
+                      (prefix_unary_expression
+                        (invocation_expression
+                          (member_access_expression
+                            (predefined_type)
+                            (identifier))
+                          (argument_list
+                            (argument
+                              (identifier))
+                            (argument
+                              (identifier))))))
+                    (integer_literal))
+                  (switch_expression_arm
+                    (discard)
+                    (integer_literal)))))))))))
