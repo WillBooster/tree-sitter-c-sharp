@@ -6244,39 +6244,6 @@ var part = text[(start)..match.Index];
                     (identifier)))))))))))
 
 ================================================================================
-Parenthesized nameof patterns
-================================================================================
-
-var a = x is (nameof(A)) or (nameof(B));
-
---------------------------------------------------------------------------------
-
-(compilation_unit
-  (global_statement
-    (local_declaration_statement
-      (variable_declaration
-        (implicit_type)
-        (variable_declarator
-          (identifier)
-          (is_pattern_expression
-            (identifier)
-            (or_pattern
-              (constant_pattern
-                (parenthesized_expression
-                  (invocation_expression
-                    (identifier)
-                    (argument_list
-                      (argument
-                        (identifier))))))
-              (constant_pattern
-                (parenthesized_expression
-                  (invocation_expression
-                    (identifier)
-                    (argument_list
-                      (argument
-                        (identifier)))))))))))))
-
-================================================================================
 Nested var deconstruction in a tuple
 ================================================================================
 
@@ -6316,3 +6283,48 @@ foreach ((var a, var (b, c)) in d) { }
                 (identifier)
                 (identifier)))))
         (identifier)))))
+
+================================================================================
+Combined patterns in parentheses
+================================================================================
+
+var a = x is ((int)A) or ((int)B);
+var b = x is (-1) and > 0;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (or_pattern
+              (constant_pattern
+                (parenthesized_expression
+                  (cast_expression
+                    (predefined_type)
+                    (identifier))))
+              (constant_pattern
+                (parenthesized_expression
+                  (cast_expression
+                    (predefined_type)
+                    (identifier))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (and_pattern
+              (constant_pattern
+                (parenthesized_expression
+                  (prefix_unary_expression
+                    (integer_literal))))
+              (relational_pattern
+                (integer_literal)))))))))

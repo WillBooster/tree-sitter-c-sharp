@@ -98,16 +98,17 @@ If conditions
 Define and undefine directives
 ================================================================================
 
-#define SOMETHING
+#define SOMETHING // note
 #undef BAD
 
 --------------------------------------------------------------------------------
 
 (compilation_unit
   (preproc_define
-    (preproc_arg))
+    (identifier)
+    (comment))
   (preproc_undef
-    (preproc_arg)))
+    (identifier)))
 
 ================================================================================
 Line directives
@@ -1571,3 +1572,35 @@ class D {}
     (identifier)
     (declaration_list))
   (preproc_endif))
+
+================================================================================
+Directive text that is empty or holds comment delimiters
+================================================================================
+
+#region image/*
+class A {}
+#endregion image/
+#warning
+
+class B {}
+#error
+class C {}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_region
+    (preproc_arg))
+  (class_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_endregion
+    (preproc_arg))
+  (preproc_warning)
+  (class_declaration
+    (identifier)
+    (declaration_list))
+  (preproc_error)
+  (class_declaration
+    (identifier)
+    (declaration_list)))
