@@ -3759,6 +3759,23 @@
         }
       ]
     },
+    "_deconstruction": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
+            "type": "SYMBOL",
+            "name": "implicit_type"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "parenthesized_variable_designation"
+        }
+      ]
+    },
     "argument": {
       "type": "PREC",
       "value": 1,
@@ -7743,6 +7760,19 @@
                 "type": "SYMBOL",
                 "name": "identifier"
               }
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_combinator_designation"
+              },
+              "named": true,
+              "value": "identifier"
             }
           },
           {
@@ -12665,6 +12695,15 @@
                   "type": "SYMBOL",
                   "name": "declaration_expression"
                 }
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_deconstruction"
+                },
+                "named": true,
+                "value": "declaration_expression"
               }
             ]
           }
@@ -14969,6 +15008,10 @@
       "list_pattern"
     ],
     [
+      "_deconstruction",
+      "type"
+    ],
+    [
       "_reserved_identifier",
       "modifier"
     ],
@@ -15339,6 +15382,10 @@
     {
       "type": "SYMBOL",
       "name": "_await_identifier"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_combinator_designation"
     },
     {
       "type": "SYMBOL",

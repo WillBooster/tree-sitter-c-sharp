@@ -25,7 +25,7 @@ scanner.c:advance
 # Num Counters:
 1
 # Counter Values:
-870280
+935348
 
 scanner.c:advance_identifier
 # Func Hash:
@@ -67,10 +67,10 @@ scanner.c:advance_to_line_end
 # Num Counters:
 4
 # Counter Values:
-505
-8797
-9302
-8797
+510
+8949
+9459
+8949
 
 scanner.c:at_eof
 # Func Hash:
@@ -78,7 +78,7 @@ scanner.c:at_eof
 # Num Counters:
 3
 # Counter Values:
-140161
+140479
 10
 10
 
@@ -100,11 +100,11 @@ scanner.c:buf_equals
 # Num Counters:
 5
 # Counter Values:
-315483
-366435
-311921
-365008
-54514
+325197
+376375
+321473
+374947
+54902
 
 scanner.c:condition_is_false
 # Func Hash:
@@ -149,10 +149,10 @@ scanner.c:consume_identifier_into
 # Num Counters:
 4
 # Counter Values:
-66639
-581128
-437142
-437142
+76071
+645701
+483807
+483807
 
 scanner.c:consume_lambda_element
 # Func Hash:
@@ -180,7 +180,7 @@ scanner.c:consume_run
 # Num Counters:
 2
 # Counter Values:
-402359
+395389
 7731
 
 scanner.c:continues_expression
@@ -213,6 +213,18 @@ scanner.c:continues_expression
 360
 360
 360
+
+scanner.c:ends_pattern
+# Func Hash:
+6353882
+# Num Counters:
+5
+# Counter Values:
+161
+161
+161
+161
+161
 
 scanner.c:finish_hole
 # Func Hash:
@@ -320,9 +332,9 @@ scanner.c:is_ascii_id_continue
 # Num Counters:
 3
 # Counter Values:
-657641
-73642
-71214
+731646
+83113
+80646
 
 scanner.c:is_ascii_id_start
 # Func Hash:
@@ -330,9 +342,9 @@ scanner.c:is_ascii_id_start
 # Num Counters:
 3
 # Counter Values:
-715920
-89357
-85772
+789925
+98828
+95243
 
 scanner.c:is_ascii_in
 # Func Hash:
@@ -340,9 +352,9 @@ scanner.c:is_ascii_in
 # Num Counters:
 4
 # Counter Values:
-9630
+9791
 0
-37666
+39437
 5400
 
 scanner.c:is_directive_horizontal
@@ -351,26 +363,26 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-5630072
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3669674
-3670827
-3669674
+5617424
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3656704
+3657857
+3656704
 1
 0
 
@@ -389,8 +401,8 @@ scanner.c:is_id_continue
 # Num Counters:
 2
 # Counter Values:
-656251
-656251
+730256
+730256
 
 scanner.c:is_id_start
 # Func Hash:
@@ -407,15 +419,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-3694516
-3476711
-3476711
-3476711
-3476711
-3476711
-3476711
-3666508
-3476711
+3681864
+3464031
+3464031
+3464031
+3464031
+3464031
+3464031
+3653856
+3464031
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -538,9 +550,9 @@ scanner.c:is_whitespace
 # Num Counters:
 3
 # Counter Values:
-2541164
-2453089
-2446727
+2528516
+2440119
+2433741
 
 scanner.c:is_word
 # Func Hash:
@@ -941,14 +953,21 @@ scanner.c:scan_await_identifier
 
 scanner.c:scan_await_word
 # Func Hash:
-17349902574465836094
+11595501536320467290
 # Num Counters:
-4
+11
 # Counter Values:
 549745
 0
+533915
 543347
-6038
+533915
+161
+223
+220
+62
+0
+15309
 
 scanner.c:scan_block_extra
 # Func Hash:
@@ -1063,9 +1082,9 @@ scanner.c:scan_lambda_paren_open
 # Num Counters:
 16
 # Counter Values:
-425872
+421561
 0
-385142
+380831
 92726
 10
 0
@@ -1348,16 +1367,16 @@ scanner.c:skip_await_trivia
 # Num Counters:
 13
 # Counter Values:
-970
-970
-602
-590
-584
+1131
+1136
+940
+751
+738
 0
-6
+18
 0
-970
-0
+1131
+5
 0
 0
 0
@@ -1657,26 +1676,26 @@ tree_sitter_c_sharp_external_scanner_scan
 34141
 1001558
 34141
-20909
-440897
-440897
-440897
-525771
-525771
-525771
-525771
-729051
-525771
+30341
+439869
+439869
+439869
+517367
+517367
+517367
+517367
+720145
+517367
 0
 6614
-385699
-385699
-385699
-650160
-574355
+384856
+384856
+384856
+641498
+565766
 0
 10679
-425872
+421561
 40730
 367
 190
@@ -1687,8 +1706,8 @@ tree_sitter_c_sharp_external_scanner_scan
 367
 190
 1347
-907108
-907108
+897676
+897676
 0
 1151
 47
@@ -1705,7 +1724,7 @@ tree_sitter_c_sharp_external_scanner_scan
 2223
 5810
 0
-204658
+201173
 0
 4
 4
@@ -1716,11 +1735,11 @@ tree_sitter_c_sharp_external_scanner_scan
 2378
 44
 4
-204654
-700219
-700219
-700219
-700219
+201169
+694272
+694272
+694272
+694272
 910
 448
 7004

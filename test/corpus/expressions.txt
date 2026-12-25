@@ -6242,3 +6242,115 @@ var part = text[(start)..match.Index];
                   (member_access_expression
                     (identifier)
                     (identifier)))))))))))
+
+================================================================================
+Nested var deconstruction in a tuple
+================================================================================
+
+foreach ((var a, var (b, c)) in d) { }
+(var e, var (f, g)) = d;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      (tuple_expression
+        (argument
+          (declaration_expression
+            (implicit_type)
+            (identifier)))
+        (argument
+          (declaration_expression
+            (implicit_type)
+            (parenthesized_variable_designation
+              (identifier)
+              (identifier)))))
+      (identifier)
+      (block)))
+  (global_statement
+    (expression_statement
+      (assignment_expression
+        (tuple_expression
+          (argument
+            (declaration_expression
+              (implicit_type)
+              (identifier)))
+          (argument
+            (declaration_expression
+              (implicit_type)
+              (parenthesized_variable_designation
+                (identifier)
+                (identifier)))))
+        (identifier)))))
+
+================================================================================
+Combined patterns in parentheses
+================================================================================
+
+var a = x is ((int)A) or ((int)B);
+var b = x is (-1) and > 0;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (or_pattern
+              (constant_pattern
+                (parenthesized_expression
+                  (cast_expression
+                    (predefined_type)
+                    (identifier))))
+              (constant_pattern
+                (parenthesized_expression
+                  (cast_expression
+                    (predefined_type)
+                    (identifier))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (and_pattern
+              (constant_pattern
+                (parenthesized_expression
+                  (prefix_unary_expression
+                    (integer_literal))))
+              (relational_pattern
+                (integer_literal)))))))))
+
+================================================================================
+Nested var patterns in a case label
+================================================================================
+
+switch (x) { case (null, var (a, b)): break; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      (identifier)
+      (switch_body
+        (switch_section
+          (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (null_literal)))
+              (subpattern
+                (var_pattern
+                  (parenthesized_variable_designation
+                    (identifier)
+                    (identifier))))))
+          (break_statement))))))

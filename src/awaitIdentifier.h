@@ -1,11 +1,12 @@
 #ifndef TREE_SITTER_C_SHARP_AWAIT_IDENTIFIER_H_
 #define TREE_SITTER_C_SHARP_AWAIT_IDENTIFIER_H_
 
-static QuestionScanResult scan_await_word(TSLexer *lexer);
+static QuestionScanResult scan_await_word(TSLexer *lexer, const bool *valid_symbols);
 static QuestionScanResult scan_await_follower(TSLexer *lexer);
 static bool await_continues_identifier(TSLexer *lexer);
 static bool continues_expression(TSLexer *lexer);
 static bool starts_pattern(TSLexer *lexer);
+static bool ends_pattern(TSLexer *lexer);
 static bool skip_await_trivia(TSLexer *lexer);
 
 static QuestionScanResult scan_await_identifier(TSLexer *lexer, const bool *valid_symbols) {
@@ -15,7 +16,7 @@ static QuestionScanResult scan_await_identifier(TSLexer *lexer, const bool *vali
         valid_symbols[PRAGMA_BOUNDARY] || valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE] ||
         valid_symbols[END_OF_INPUT])
         return QUESTION_NOT_STARTED;
-    return scan_await_word(lexer);
+    return scan_await_word(lexer, valid_symbols);
 }
 
 // `await` is the await operator inside async functions and an identifier elsewhere, but the parser does not track async
@@ -24,11 +25,17 @@ static QuestionScanResult scan_await_identifier(TSLexer *lexer, const bool *vali
 // `^`, and `[` make an identifier because awaiting such a unary or collection operand is rare, while `(` keeps the
 // operator because `await (task)` is common in async functions; `..` and a `!` followed by an operand keep it as well,
 // as the identifier reading is no more common there.
-static QuestionScanResult scan_await_word(TSLexer *lexer) {
+static QuestionScanResult scan_await_word(TSLexer *lexer, const bool *valid_symbols) {
     while (is_whitespace(lexer->lookahead)) skip(lexer);
-    if (lexer->lookahead != 'a') return QUESTION_NOT_STARTED;
+    if (lexer->lookahead != 'a' && lexer->lookahead != 'o') return QUESTION_NOT_STARTED;
     char word[6] = {0};
     size_t length = consume_identifier_into(lexer, word, sizeof(word));
+    if (valid_symbols[COMBINATOR_DESIGNATION] &&
+        (buf_equals(word, length, "and") || buf_equals(word, length, "or"))) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = COMBINATOR_DESIGNATION;
+        return ends_pattern(lexer) ? QUESTION_MATCHED : QUESTION_MISMATCHED;
+    }
     if (!buf_equals(word, length, "await")) return QUESTION_MISMATCHED;
     return scan_await_follower(lexer);
 }
@@ -73,6 +80,11 @@ static bool continues_expression(TSLexer *lexer) {
     if (buf_equals(word, length, "and") || buf_equals(word, length, "or") || buf_equals(word, length, "when"))
         return starts_pattern(lexer);
     return false;
+}
+
+// Whether the next token shows that the consumed `and` or `or` names a variable, as no pattern operand follows it.
+static bool ends_pattern(TSLexer *lexer) {
+    return !skip_await_trivia(lexer) || at_eof(lexer) || is_ascii_in(lexer->lookahead, ")]},;:?=&|^");
 }
 
 // Excludes pattern starts that can also continue an awaited variable, such as `(` in `await or(x)` or the keyword in
