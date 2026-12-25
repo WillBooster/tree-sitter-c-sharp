@@ -14,7 +14,7 @@ static bool precedes_scoped_type(TSLexer *lexer);
 static bool precedes_union_name(TSLexer *lexer);
 static bool precedes_record_name(TSLexer *lexer);
 static bool precedes_word(TSLexer *lexer, const char *first, const char *second);
-static bool names_variable(TSLexer *lexer, bool combinator);
+static bool names_variable(TSLexer *lexer, bool combinator, bool direction);
 static bool await_continues_identifier(TSLexer *lexer);
 static bool continues_expression(TSLexer *lexer);
 static bool starts_pattern(TSLexer *lexer);
@@ -35,7 +35,7 @@ static const Word OPERATOR_WORDS[] = {
 static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
     int32_t first = lexer->lookahead;
     bool designation = valid_symbols[DESIGNATION_WORD];
-    if (!is_ascii_in(first, "acfgnprsuvwy") && !(designation && is_ascii_in(first, "beijlo"))) return NOT_STARTED;
+    if (!is_ascii_in(first, "acfgnprsuvwy") && !(designation && is_ascii_in(first, "bdeijlo"))) return NOT_STARTED;
     Word word;
     size_t length = read_word(lexer, word);
     if (lexer->lookahead == '\\') return MISMATCHED;
@@ -59,12 +59,14 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
         lexer->result_symbol = token;
         return keyword_context_follows(lexer, token) ? MATCHED : MISMATCHED;
     }
-    static const Word designations[] = {"and", "by", "equals", "group", "into", "join", "let",
+    static const Word designations[] = {"and", "ascending", "by", "descending", "equals", "group", "into", "join", "let",
                                         "on", "or", "orderby", "select", "when", "where"};
     if (!designation || !IS_WORD(word, length, designations)) return MISMATCHED;
     lexer->result_symbol = DESIGNATION_WORD;
-    bool combinator = buf_equals(word, length, "and") || buf_equals(word, length, "or") || buf_equals(word, length, "when");
-    return names_variable(lexer, combinator) ? MATCHED : MISMATCHED;
+    static const Word combinators[] = {"and", "or", "when"};
+    static const Word directions[] = {"ascending", "descending"};
+    return names_variable(lexer, IS_WORD(word, length, combinators), IS_WORD(word, length, directions)) ? MATCHED
+                                                                                                        : MISMATCHED;
 }
 
 static bool keyword_context_follows(TSLexer *lexer, enum TokenType token) {
@@ -184,9 +186,11 @@ static bool precedes_word(TSLexer *lexer, const char *first, const char *second)
 }
 
 // Whether the word that the lexer has just read names a variable, as what follows ends the declaration of one. No
-// operand of the word as a keyword starts so.
-static bool names_variable(TSLexer *lexer, bool combinator) {
-    if (!skip_await_trivia(lexer) || at_eof(lexer) || is_ascii_in(lexer->lookahead, ")]},;:?=&|^")) return true;
+// operand of the word as a keyword starts so, but a comma can follow the direction of an ordering.
+static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
+    if (!skip_await_trivia(lexer) || at_eof(lexer)) return true;
+    if (lexer->lookahead == ',') return !direction;
+    if (is_ascii_in(lexer->lookahead, ")]};:?=&|^")) return true;
     static const Word followers[] = {"when", "and", "or"};
     Word word;
     size_t length = read_word(lexer, word);
