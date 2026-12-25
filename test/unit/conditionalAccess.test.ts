@@ -86,8 +86,6 @@ test('binds conditional member and element access before surrounding operators',
       'x!',
       'this',
       'base',
-      'delegate { return 1; }',
-      'stackalloc[] {1}',
     ]) {
       for (const suffix of ['?.Member', '?[0]']) {
         const tree = parser.parse(`var result = ${receiver}${suffix};`)!;

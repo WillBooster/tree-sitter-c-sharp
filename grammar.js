@@ -8,7 +8,7 @@
 
 // @ts-check
 
-const { alias, choice, field, grammar, optional, prec, repeat, repeat1, seq, sym, token } =
+const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved, seq, sym, token } =
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
 const PREC = {
@@ -42,171 +42,238 @@ const directiveHorizontal = String.raw` \t\v\f\u00A0\u1680\u2000-\u200A\u202F\u2
 const directiveLineBreak = String.raw`\r\n\u0085\u2028\u2029`;
 const directiveWhitespace = directiveHorizontal + directiveLineBreak;
 
+const OPERATORS = {
+  '=>': '_arrow',
+  '==': '_equal',
+  '!=': '_not_equal',
+  '::': '_double_colon',
+  '&&': '_logical_and',
+  '||': '_logical_or',
+  '??': '_coalesce',
+  '>=': '_greater_equal',
+  '++': '_increment',
+  '--': '_decrement',
+  '->': '_pointer_arrow',
+};
+
+// The predefined types are absent, as they share one token, which cannot be reserved.
+const KEYWORDS = [
+  'abstract',
+  'as',
+  'base',
+  'break',
+  'case',
+  'catch',
+  'checked',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'delegate',
+  'do',
+  'else',
+  'enum',
+  'event',
+  'explicit',
+  'extern',
+  'false',
+  'finally',
+  'fixed',
+  'for',
+  'foreach',
+  'goto',
+  'if',
+  'implicit',
+  'in',
+  'interface',
+  'internal',
+  'is',
+  'lock',
+  'namespace',
+  'new',
+  'null',
+  'operator',
+  'out',
+  'override',
+  'params',
+  'private',
+  'protected',
+  'public',
+  'readonly',
+  'ref',
+  'return',
+  'sealed',
+  'sizeof',
+  'stackalloc',
+  'static',
+  'struct',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'typeof',
+  'unchecked',
+  'unsafe',
+  'using',
+  'virtual',
+  'volatile',
+  'while',
+];
+
+// Words that can follow an expression or a pattern.
+const CLAUSE_WORDS = [
+  'ascending',
+  'by',
+  'descending',
+  'equals',
+  'group',
+  'into',
+  'join',
+  'let',
+  'on',
+  'orderby',
+  'select',
+  'when',
+  'where',
+];
+
+// Outside literals and comments, valid code has no characters outside ASCII but those of identifiers and whitespace.
+const identifierCharacter = new RegExp(`[a-zA-Z_]|[^\\x00-\\x7F${directiveWhitespace}]`);
+const unicodeEscape = /\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8}/;
+
 const decimalDigitSequence = /([0-9][0-9_]*[0-9]|[0-9])/;
 
 const stringEncoding = /(u|U)8/;
+
+// Tokens by which the scanner tells what it may read, or that it returns where another token could start instead.
+const contextTokens = [
+  '_conditional_access_question',
+  '_pattern_type_end',
+  'interpolation_quote',
+  '_interpolation_end_quote',
+  'interpolation_brace',
+  // The closing braces of a raw string's hole after the first one, which the grammar reads.
+  '_interpolation_brace_rest',
+  '_interpolation_content',
+  '_directive_newline',
+  '_end_of_input',
+  'preproc_arg',
+  '_file_directive_sdk',
+  '_file_directive_package',
+  '_file_directive_property',
+  '_file_directive_project',
+  '_file_directive_ref',
+  '_file_directive_include',
+  '_file_directive_exclude',
+  'file_directive_kind',
+  '_file_directive_literal_context',
+  '_file_directive_newline',
+  '_pragma_boundary',
+  '_pragma_text',
+  'preproc_inactive',
+  'comment',
+];
+
+// Tokens that the scanner chooses from the following text alone, so that states that differ only in accepting one of them
+// can be merged.
+const textTokens = [
+  'interpolation_start',
+  'raw_string_literal',
+  // The `(` of a parameter list that ends with `) =>` and has a parameter with a modifier but no type (C# 14).
+  '_lambda_paren_open',
+  '_nullable_question',
+  '_ternary_question',
+  '_type_list_open',
+  '_as_type_end',
+  '_less_than',
+  '_type_list_or_less_than',
+  '_nullable_or_ternary_question',
+  '_await_identifier',
+  '_combinator_designation',
+  '_arrow',
+  '_equal',
+  '_not_equal',
+  '_double_colon',
+  '_logical_and',
+  '_logical_or',
+  '_coalesce',
+  '_greater_equal',
+  '_increment',
+  '_decrement',
+  '_pointer_arrow',
+  'assignment_operator',
+  '_contextual_modifier',
+  '_from_keyword',
+  '_global_keyword',
+  '_nameof_keyword',
+  '_union_keyword',
+  '_yield_keyword',
+  '_scoped_keyword',
+  '_var_keyword',
+  '_with_keyword',
+  '_record_keyword',
+  '_creation_nullable_question',
+];
 
 // oxlint-disable-next-line unicorn/prefer-module -- This package is CommonJS, so tree-sitter loads grammar.js as CommonJS.
 module.exports = grammar({
   name: 'c_sharp',
 
   conflicts: ($) => [
+    [$.modifier, $.unsafe_expression],
+    [$._name, $._primary_expression],
+    [$.using_directive, $.modifier],
+    [$._deconstruction, $.type],
+    [$._simple_name, $.generic_name],
     [$.enum_header],
+    [$._array_base_type, $.array_creation_expression],
+    [$.type, $.array_creation_expression],
+    [$.array_creation_expression, $._creation_array_type],
+    [$.modifier, $.anonymous_method_expression],
+    [$._array_base_type, $.stackalloc_expression],
+    [$._simple_name, $._generic_type_name],
+    [$.using_directive],
+    [$.attribute, $.type],
+    [$.attribute_target_specifier, $._simple_name],
+    [$.parameter, $._primary_expression],
+    [$.parameter, $._simple_name],
+    [$.nullable_type, $.array_creation_expression],
+    [$.tuple_element, $.declaration_expression],
+    [$._constructor_declaration_initializer, $._simple_name],
+    [$.using_variable_declarator, $.tuple_element],
+    [$.parameter, $.tuple_element, $.declaration_expression],
+    [$.argument, $.expression_element],
+    [$._as_type, $._as_nullable],
+    [$.nullable_type, $.type_pattern],
     [$._simple_name, $._qualified_generic_name],
     [$._simple_name, $._alias_qualified_generic_name],
-    [$.array_creation_expression, $._creation_array_type],
-    [$._simple_name, $._generic_type_name],
-    [$._assignment_pointer_cast, $._lvalue_cast_expression],
-    [$._assignment_pointer_expression, $._pointer_indirection_expression],
-    [$.modifier, $._constructor_declaration_initializer, $._reserved_identifier],
-    [$._simple_name, $.generic_name],
-    [$._simple_name, $.type_parameter],
-    [$._simple_name, $.subpattern],
-
-    [$.type, $.declaration_pattern],
-    [$.tuple_element, $.using_variable_declarator],
-
-    [$.tuple_pattern, $.parameter],
-    [$.tuple_pattern, $._simple_name],
-
-    [$.lvalue_expression, $._name],
-    [$.parameter, $.lvalue_expression],
-    // C# 14 null-conditional assignment: `obj?.x = v` requires
-    // `conditional_access_expression` to appear in both lvalue and
-    // non-lvalue contexts. Tree-sitter needs GLR for the decision.
-    [$.lvalue_expression, $.non_lvalue_expression],
-
-    [$.type, $.attribute],
-    [$._as_type, $._as_nullable],
-    [$.as_expression, $._as_array_base],
-    [$.type, $.array_creation_expression],
-
-    [$.qualified_name, $.explicit_interface_specifier],
-
-    [$._array_base_type, $.stackalloc_expression],
-
-    [$.constant_pattern, $.non_lvalue_expression],
-    [$.constant_pattern, $._expression_statement_expression],
-    [$.constant_pattern, $.lvalue_expression],
-    [$.constant_pattern, $._name],
-    [$.constant_pattern, $.lvalue_expression, $._name],
-
-    [$.type, $._name_invocation_pattern, $.recursive_pattern],
-    [$.type, $.recursive_pattern],
-    [$.attribute, $.type, $._name_invocation_pattern, $.recursive_pattern],
-
-    [$.parenthesized_pattern, $._parenthesized_pattern_with_designation],
-
-    [$.expression_element, $.argument],
-    [$.collection_expression, $.list_pattern],
-    [$._deconstruction, $.type],
-
-    [$._reserved_identifier, $.modifier],
-    [$._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
-    [$._lambda_expression_init, $._reserved_identifier],
-    [$.modifier, $._lambda_expression_init, $.anonymous_method_expression],
-    [$.modifier, $._lambda_expression_init],
-    [$.modifier, $._lambda_expression_init, $._reserved_identifier],
-    [$.modifier, $._lambda_expression_init, $.anonymous_method_expression, $._reserved_identifier],
-    [$._reserved_identifier, $.scoped_type],
-    [$._reserved_identifier, $.implicit_type],
-    [$._reserved_identifier, $.from_clause],
-    [$._reserved_identifier, $.implicit_type, $.var_pattern],
-    [$._reserved_identifier, $.type_parameter_constraint],
-    [$._reserved_identifier, $.parameter, $.scoped_type],
-    [$._reserved_identifier, $.parameter],
-    [$._simple_name, $.parameter],
-    [$.tuple_element, $.parameter, $.declaration_expression],
     [$.parameter, $.declaration_expression],
-    [$.parameter, $.tuple_element],
-
-    [$.event_declaration, $.variable_declarator],
-
-    [$.using_directive, $.modifier],
-    [$.using_directive],
-
-    [$._constructor_declaration_initializer, $._simple_name],
-
-    // For C# 14 extension declarations: `extension(scoped X x)` —
-    // `scoped` can be a parameter modifier, a scoped_type, or a
-    // reserved identifier (when there's no further type). Keep all
-    // three alive until later tokens disambiguate.
-    [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
-    [$.union_declaration, $._reserved_identifier],
-    [$.modifier, $.unsafe_expression],
-    [$.pattern, $._nonconstant_pattern],
-    [$._name, $._is_constant_pattern],
-    [$._is_constant_pattern, $.lvalue_expression],
-    [$._is_constant_pattern, $.non_lvalue_expression],
-    [$._is_constant_pattern, $._expression_statement_expression],
-    [$._name, $._is_constant_pattern, $.lvalue_expression],
-    [$._array_base_type, $.type_pattern],
-    [$.type, $.type_pattern, $.recursive_pattern],
-    [$._pointer_base_type, $.type_pattern],
-    [$.type_pattern, $.declaration_pattern],
-    [$.nullable_type, $.type_pattern],
-    [$.type, $._name_invocation_pattern, $.type_pattern, $.recursive_pattern],
+    [$.implicit_type, $.var_pattern],
+    [$.type, $.recursive_pattern],
+    [$.constant_pattern, $._shift_expression],
     [$.type, $.type_pattern],
+    [$.type, $.declaration_pattern],
+    [$.pattern, $._nonconstant_pattern],
+    [$._simple_name, $.subpattern],
+    [$.modifier, $._lambda_expression_init, $.anonymous_method_expression],
+    [$._simple_name, $.labeled_statement],
+    [$.parameter, $.tuple_element],
+    [$.parameter, $.tuple_pattern],
+    [$.event_declaration, $.variable_declarator],
+    [$.explicit_interface_specifier, $.qualified_name],
+    [$.list_pattern, $.collection_expression],
     [$.attribute, $.type_pattern],
-    [$.nullable_type, $.array_creation_expression],
+    [$.attribute, $.type, $.recursive_pattern],
+    [$.tuple_pattern, $._simple_name],
+    [$.type_parameter, $._simple_name],
     [$.binary_expression, $._bitwise_constant_expression],
-    [$._nameof_pattern, $._reserved_identifier],
     [$._named_subpattern, $.subpattern],
-    [$.positional_pattern_clause, $._untyped_positional_pattern_clause],
-    [$._array_base_type, $.array_creation_expression],
   ],
 
-  externals: () => [
-    sym('_optional_semi'),
-    sym('interpolation_regular_start'),
-    sym('interpolation_verbatim_start'),
-    sym('interpolation_raw_start'),
-    sym('interpolation_start_quote'),
-    sym('interpolation_end_quote'),
-    sym('interpolation_open_brace'),
-    sym('interpolation_close_brace'),
-    sym('interpolation_string_content'),
-    sym('raw_string_start'),
-    sym('raw_string_end'),
-    sym('raw_string_content'),
-    // C# 14: emitted by the scanner at '(' when forward-scanning shows a
-    // simple-lambda parameter list (at least one element has a parameter
-    // modifier) closed by ')=>'.
-    sym('_lambda_paren_open'),
-    sym('_end_of_input'),
-    sym('_directive_newline'),
-    sym('preproc_arg'),
-    sym('_file_directive_sdk'),
-    sym('_file_directive_package'),
-    sym('_file_directive_property'),
-    sym('_file_directive_project'),
-    sym('_file_directive_ref'),
-    sym('_file_directive_include'),
-    sym('_file_directive_exclude'),
-    sym('file_directive_kind'),
-    sym('_file_directive_literal_context'),
-    sym('_file_directive_newline'),
-    sym('_pragma_boundary'),
-    sym('_pragma_text'),
-    sym('preproc_inactive'),
-    sym('_conditional_access_question'),
-    sym('_nullable_question'),
-    sym('_ternary_question'),
-    sym('_type_list_open'),
-    sym('_pattern_type_end'),
-    sym('_as_type_end'),
-    sym('_less_than'),
-    sym('_type_list_or_less_than'),
-    sym('_nullable_or_ternary_question'),
-    sym('_await_identifier'),
-    sym('_combinator_designation'),
-    sym('_record_keyword'),
-    sym('_record_constructor'),
-    sym('_member_record_modifier'),
-    sym('_creation_type_start'),
-    sym('_creation_nullable_question'),
-    sym('comment'),
-  ],
+  externals: () => [...contextTokens, ...textTokens].map((name) => sym(name)),
+
+  mergeableExternals: () => textTokens.map((name) => sym(name)),
 
   extras: ($) => [
     new RegExp(`[${directiveWhitespace}]+`),
@@ -241,22 +308,16 @@ module.exports = grammar({
     [$.block, $.initializer_expression],
   ],
 
-  supertypes: ($) => [
-    $.declaration,
-    $.expression,
-    $.non_lvalue_expression,
-    $.lvalue_expression,
-    $.literal,
-    $.statement,
-    $.type,
-    $.type_declaration,
-    $.pattern,
-  ],
+  supertypes: ($) => [$.declaration, $.expression, $.literal, $.statement, $.type, $.type_declaration, $.pattern],
 
   word: ($) => $._identifier_token,
 
   // `(x) is > 0` would otherwise also read as a cast of a variable named `is` compared with 0.
-  reserved: { global: () => ['as', 'is'] },
+  reserved: {
+    global: () => KEYWORDS,
+    // `x is (-1) and > 0` combines patterns instead of deconstructing into a variable named `and`.
+    designation: () => [...KEYWORDS, 'and', 'or'],
+  },
 
   rules: {
     compilation_unit: ($) => seq(optional($.shebang_directive), repeat($._top_level_item)),
@@ -278,7 +339,7 @@ module.exports = grammar({
 
     using_directive: ($) =>
       seq(
-        optional('global'),
+        optional(contextual('global')),
         'using',
         choice(
           seq(optional('unsafe'), field('name', $.identifier), '=', $.type),
@@ -298,22 +359,18 @@ module.exports = grammar({
 
     attribute_list: ($) => seq('[', optional($.attribute_target_specifier), commaSep1($.attribute), optional(','), ']'),
 
-    // Higher precedence than `_reserved_identifier`: when both interpretations
-    // are valid (e.g. `[field :` could be `_reserved_identifier` followed by
-    // bogus `:`, or `attribute_target_specifier`), prefer the target-specifier
-    // reading. `_reserved_identifier` still wins when no `:` follows, so
-    // `[field]` continues to parse as collection_expression with identifier.
-    attribute_target_specifier: () =>
-      prec(1, seq(choice('field', 'event', 'method', 'param', 'property', 'return', 'type', 'typevar'), ':')),
+    attribute_target_specifier: ($) => seq(choice($.identifier, 'event', 'return'), ':'),
 
     _namespace_member_declaration: ($) => choice($.namespace_declaration, $.type_declaration),
 
     namespace_declaration: ($) =>
-      seq(
-        'namespace',
-        field('name', $._name),
-        field('body', alias($._namespace_body, $.declaration_list)),
-        sym('_optional_semi')
+      prec.right(
+        seq(
+          'namespace',
+          field('name', $._name),
+          field('body', alias($._namespace_body, $.declaration_list)),
+          optional(';')
+        )
       ),
 
     _namespace_body: ($) => seq('{', repeat(choice($.extern_alias_directive, $.declaration)), '}'),
@@ -351,21 +408,23 @@ module.exports = grammar({
       seq(
         repeat($.attribute_list),
         repeat($.modifier),
-        optional(seq('ref', optional(alias('partial', $.modifier)))),
+        optional(seq('ref', optional(alias(sym('_contextual_modifier'), $.modifier)))),
         'struct',
         $._type_header
       ),
 
     enum_declaration: ($) =>
-      seq(
-        $._enum_declaration_initializer,
-        choice(seq(repeat(':'), field('body', $.enum_member_declaration_list), sym('_optional_semi')), ';')
+      prec.right(
+        seq(
+          $._enum_declaration_initializer,
+          choice(seq(repeat(':'), field('body', $.enum_member_declaration_list), optional(';')), ';')
+        )
       ),
 
     _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
 
     enum_header: ($) => {
-      const path = seq($.identifier, repeat(seq(choice('.', '::'), $.identifier)));
+      const path = seq($.identifier, repeat(seq(choice('.', operator('::')), $.identifier)));
       const types = choice(path, $.predefined_type);
       return seq($.identifier, repeat(choice(seq(repeat1(':'), types), $.predefined_type)));
     },
@@ -405,17 +464,6 @@ module.exports = grammar({
 
     _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
 
-    // `partial record`, `file record`, and `required record` in a type body: the scanner reads the modifier, which also
-    // names a type (`partial record() {}` is a method of type `partial`), only before a record declaration.
-    _modified_member_record: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        alias(sym('_member_record_modifier'), $.modifier),
-        $._record_header,
-        $._declaration_list_body
-      ),
-
     // `record` is a contextual keyword, which the scanner reads as one only before a record declaration's name.
     _record_header: ($) =>
       seq(
@@ -437,7 +485,7 @@ module.exports = grammar({
       seq(
         repeat($.attribute_list),
         repeat($.modifier),
-        'union',
+        contextual('union'),
         field('name', $.identifier),
         optional(field('type_parameters', $.type_parameter_list)),
         field('cases', $.union_case_list),
@@ -448,7 +496,7 @@ module.exports = grammar({
 
     union_case_list: ($) => seq('(', commaSep1($.type), ')'),
 
-    _declaration_list_body: ($) => choice(seq(field('body', $.declaration_list), sym('_optional_semi')), ';'),
+    _declaration_list_body: ($) => prec.right(choice(seq(field('body', $.declaration_list), optional(';')), ';')),
 
     primary_constructor_base_type: ($) => seq(field('type', $._name), $.argument_list),
 
@@ -457,23 +505,18 @@ module.exports = grammar({
         'unsafe',
         prec.right(
           choice(
+            sym('_contextual_modifier'),
             'abstract',
-            'async',
-            'closed',
             'const',
             'extern',
-            'file',
             'fixed',
             'internal',
             'new',
             'override',
-            'partial',
             'private',
             'protected',
             'public',
             'readonly',
-            'required',
-            'safe',
             // 'ref',     // `ref` as a modifier can only be used on struct declarations. Other than that it's a ref type or a ref parameter in a declaration.
             // 'scoped',  // `scoped` is either part of a scoped type or a scoped parameter. Both of which are handled outside of `modifier`.
             'sealed',
@@ -519,8 +562,8 @@ module.exports = grammar({
           choice(
             '!',
             '~',
-            '++',
-            '--',
+            operator('++'),
+            operator('--'),
             'true',
             'false',
             '+',
@@ -534,11 +577,11 @@ module.exports = grammar({
             '<<',
             '>>',
             '>>>',
-            '==',
-            '!=',
+            operator('=='),
+            operator('!='),
             '>',
             '<',
-            '>=',
+            operator('>='),
             '<=',
             '+=',
             '-=',
@@ -589,7 +632,6 @@ module.exports = grammar({
         $.event_declaration,
         $.event_field_declaration,
         $.record_declaration,
-        alias($._modified_member_record, $.record_declaration),
         $.union_declaration,
         $.constructor_declaration,
         $.destructor_declaration,
@@ -639,13 +681,8 @@ module.exports = grammar({
     _constructor_declaration_initializer: ($) =>
       seq(
         repeat($.attribute_list),
-        choice(
-          repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier))),
-          // Only directly before the name, as `safe` may precede other modifiers of a method (`safe extern int M()`).
-          prec.dynamic(1, seq(repeat($.modifier), alias('safe', $.modifier)))
-        ),
-        field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
+        repeat($.modifier),
+        field('name', $.identifier),
         field('parameters', $.parameter_list),
         optional($.constructor_initializer)
       ),
@@ -668,7 +705,7 @@ module.exports = grammar({
         repeat($.modifier),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
-        field('name', choice($.identifier, prec.dynamic(1, alias(sym('_record_constructor'), $.identifier)))),
+        field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
         optional($._type_constraints)
@@ -733,7 +770,7 @@ module.exports = grammar({
     // ref_type while a method's `(ref int i)` reads `ref` as a modifier.
     _parameter_type_with_modifiers: ($) =>
       seq(
-        repeat(prec.left(alias(choice('this', 'scoped', 'readonly'), $.modifier))),
+        repeat(prec.left(alias(choice('this', sym('_scoped_keyword'), 'readonly'), $.modifier))),
         optional(
           seq(
             alias(choice('ref', 'out', 'in'), $.modifier),
@@ -754,7 +791,7 @@ module.exports = grammar({
     _parameter_array: ($) =>
       seq(
         repeat($.attribute_list),
-        optional(alias('scoped', $.modifier)),
+        optional(alias(sym('_scoped_keyword'), $.modifier)),
         'params',
         field('type', $.type),
         field('name', $.identifier)
@@ -762,7 +799,8 @@ module.exports = grammar({
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
 
-    argument_list: ($) => seq('(', commaSep($.argument), ')'),
+    // The scanner cannot tell `(x, out y) =>` after a method name, as in `when F(x, out y) => z`, from a lambda.
+    argument_list: ($) => seq(choice('(', alias(sym('_lambda_paren_open'), '(')), commaSep($.argument), ')'),
 
     tuple_pattern: ($) => seq('(', commaSep1(choice(field('name', $.identifier), $.discard, $.tuple_pattern)), ')'),
 
@@ -779,7 +817,7 @@ module.exports = grammar({
 
     block: ($) => seq('{', repeat($.statement), '}'),
 
-    arrow_expression_clause: ($) => seq('=>', $.expression),
+    arrow_expression_clause: ($) => seq(operator('=>'), $.expression),
 
     _function_body: ($) => choice(field('body', $.block), seq(field('body', $.arrow_expression_clause), ';'), ';'),
 
@@ -803,7 +841,7 @@ module.exports = grammar({
 
     _name: ($) => choice($.alias_qualified_name, $.qualified_name, $._simple_name),
 
-    alias_qualified_name: ($) => seq(field('alias', $.identifier), '::', field('name', $._simple_name)),
+    alias_qualified_name: ($) => seq(field('alias', $.identifier), operator('::'), field('name', $._simple_name)),
 
     _simple_name: ($) => choice($.identifier, $.generic_name),
 
@@ -826,7 +864,7 @@ module.exports = grammar({
 
     _named_or_tuple_type: ($) => choice($._name, $.predefined_type, $.tuple_type),
 
-    implicit_type: () => prec.dynamic(1, 'var'),
+    implicit_type: () => contextual('var'),
 
     array_type: ($) => prec.dynamic(3, seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier))),
 
@@ -884,7 +922,7 @@ module.exports = grammar({
 
     _ref_base_type: ($) => choice($._unmodified_type, $.implicit_type),
 
-    scoped_type: ($) => seq('scoped', field('type', $._scoped_base_type)),
+    scoped_type: ($) => seq(contextual('scoped'), field('type', $._scoped_base_type)),
 
     _scoped_base_type: ($) => choice($._name, $.ref_type),
 
@@ -955,7 +993,7 @@ module.exports = grammar({
 
     lock_statement: ($) => seq('lock', '(', $.expression, ')', $.statement),
 
-    yield_statement: ($) => seq('yield', choice(seq('return', $.expression), 'break'), ';'),
+    yield_statement: ($) => seq(contextual('yield'), choice(seq('return', $.expression), 'break'), ';'),
 
     switch_statement: ($) =>
       seq(
@@ -967,13 +1005,7 @@ module.exports = grammar({
     switch_body: ($) => seq('{', repeat($.switch_section), '}'),
 
     switch_section: ($) =>
-      prec.left(
-        seq(
-          choice(seq('case', choice($.expression, seq($.pattern, optional($.when_clause)))), 'default'),
-          ':',
-          repeat($.statement)
-        )
-      ),
+      prec.left(seq(choice(seq('case', $.pattern, optional($.when_clause)), 'default'), ':', repeat($.statement))),
 
     throw_statement: ($) => seq('throw', optional($.expression), ';'),
 
@@ -1058,12 +1090,7 @@ module.exports = grammar({
     // Uses '(' pattern ')' to create direct conflict with parenthesized_pattern
     _parenthesized_pattern_with_designation: ($) => seq('(', $._nonconstant_pattern, ')', $._simple_designation),
 
-    constant_pattern: ($) =>
-      choice(
-        alias($._bitwise_constant_expression, $.binary_expression),
-        $.member_access_expression,
-        ...constantPatternExpressions($)
-      ),
+    constant_pattern: ($) => choice(alias($._bitwise_constant_expression, $.binary_expression), $._constant_expression),
 
     // The pattern of `is` ends before a bitwise operator, which applies to the whole test (`x is A | B`) as in the C#
     // compiler, while delimited patterns (case labels, switch arms, subpatterns, list elements) may combine constants
@@ -1082,49 +1109,22 @@ module.exports = grammar({
     _is_generic_type_pattern: ($) => prec.dynamic(2, field('type', $._generic_type_name)),
 
     _is_constant_pattern: ($) =>
-      choice(seq($.member_access_expression, optional(sym('_pattern_type_end'))), ...constantPatternExpressions($)),
+      choice($._constant_expression, seq($.member_access_expression, sym('_pattern_type_end'))),
 
     _is_negated_pattern: ($) => prec(PREC.UNARY, seq('not', $._is_pattern)),
 
     _is_and_pattern: ($) =>
-      prec.left(PREC.AND, seq(field('left', $._is_pattern), field('operator', 'and'), field('right', $._is_pattern))),
+      prec.left(PREC.ADD, seq(field('left', $._is_pattern), field('operator', 'and'), field('right', $._is_pattern))),
 
     _is_or_pattern: ($) =>
-      prec.left(PREC.OR, seq(field('left', $._is_pattern), field('operator', 'or'), field('right', $._is_pattern))),
-
-    // `nameof(x)` is a constant, unlike other names before a parenthesized list, which deconstruct a type.
-    _nameof_pattern: ($) =>
-      prec.dynamic(2, seq(field('function', alias('nameof', $.identifier)), field('arguments', $.argument_list))),
-
-    // Invocation with name - creates conflict with recursive_pattern's Name(positional_pattern_clause)
-    _name_invocation_pattern: ($) => seq(field('function', $._name), field('arguments', $.argument_list)),
-
-    // One above `invocation_expression`, which reads the same tokens where both fit.
-    _complex_invocation_expression: ($) =>
-      prec(
-        PREC.INVOCATION + 1,
-        seq(
-          field(
-            'function',
-            choice(
-              $.member_access_expression,
-              $.element_access_expression,
-              $.invocation_expression,
-              $.parenthesized_expression,
-              $.conditional_access_expression,
-              $.cast_expression
-            )
-          ),
-          field('arguments', $.argument_list)
-        )
-      ),
+      prec.left(PREC.SHIFT, seq(field('left', $._is_pattern), field('operator', 'or'), field('right', $._is_pattern))),
 
     discard: () => '_',
 
     parenthesized_pattern: ($) => seq('(', $._nonconstant_pattern, ')'),
 
     // `var (x, y)` must outrank the positional recursive_pattern (1) that reads `var` as a name.
-    var_pattern: ($) => prec.dynamic(2, seq('var', $.parenthesized_variable_designation)),
+    var_pattern: ($) => prec.dynamic(2, seq(contextual('var'), $.parenthesized_variable_designation)),
 
     // No associativity: tree-sitter 0.27 resolves a precedence tie with a right-associative reduce as a shift, which
     // makes `case int when x:` and `x is A or nameof(y)` read `when` and `(y)` as a variable designation.
@@ -1165,7 +1165,8 @@ module.exports = grammar({
             seq(field('type', $._name), $.positional_pattern_clause, optional($.property_pattern_clause))
           ),
           prec.dynamic(1, seq($.positional_pattern_clause, $._simple_designation)),
-          alias($._untyped_positional_pattern_clause, $.positional_pattern_clause),
+          // Outranks a constant tuple.
+          prec.dynamic(1, alias($._untyped_positional_pattern_clause, $.positional_pattern_clause)),
           seq(field('type', $._unmodified_type), $.property_pattern_clause, optional($._simple_designation)),
           // A positional clause follows only a name (above), a predefined type, or an array type. Letting any type take
           // one reads `Name(A.B)` once more, through `type`; after a syntax error, the extra GLR versions then exceed
@@ -1196,7 +1197,7 @@ module.exports = grammar({
 
     subpattern: ($) => prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), $.pattern)),
 
-    relational_pattern: ($) => prec.left(PREC.REL, seq(choice('<', '<=', '>', '>='), $.expression)),
+    relational_pattern: ($) => seq(choice('<', '<=', '>', operator('>=')), $._shift_expression),
 
     negated_pattern: ($) => prec(PREC.UNARY, seq('not', $.pattern)),
 
@@ -1219,77 +1220,96 @@ module.exports = grammar({
     // positional patterns or invocations.
     // `and` and `or` also name a designation where the pattern ends after them (`case string or:`).
     _simple_designation: ($) =>
-      prec(
-        1,
-        choice(
-          $.discard,
-          prec(0, field('name', $.identifier)),
-          field('name', alias(sym('_combinator_designation'), $.identifier)),
-          // Without this alternative, the lexer would take the `or` of `x is (A) or (B)` as an ordinary identifier that
-          // names the positional pattern `(A)`.
-          prec.dynamic(-2, field('name', alias(choice('and', 'or'), $.identifier)))
-        )
-      ),
+      prec(1, choice($.discard, field('name', alias($._designation_identifier, $.identifier)))),
 
     parenthesized_variable_designation: ($) => seq('(', commaSep($._variable_designation), ')'),
 
-    expression: ($) => choice($.non_lvalue_expression, $.lvalue_expression),
-
-    non_lvalue_expression: ($) =>
+    expression: ($) =>
       choice(
-        'base',
+        $._shift_expression,
+        $.assignment_expression,
         $.binary_expression,
-        alias($._constant_binary_expression, $.binary_expression),
-        $.interpolated_string_expression,
         $.conditional_expression,
-        $.conditional_access_expression,
-        $.literal,
-        $._expression_statement_expression,
         $.is_pattern_expression,
         $.as_expression,
-        $.cast_expression,
-        $.checked_expression,
-        $.unsafe_expression,
-        $.collection_expression,
-        $.switch_expression,
+        alias($._as_concatenation, $.binary_expression),
         $.throw_expression,
-        $.default_expression,
         $.lambda_expression,
-        $.with_expression,
-        $.sizeof_expression,
-        $.typeof_expression,
-        $.makeref_expression,
         $.ref_expression,
-        alias($._address_of_expression, $.prefix_unary_expression),
-        alias($._value_indirection_expression, $.prefix_unary_expression),
-        $.reftype_expression,
-        $.stackalloc_expression,
+        $.initializer_expression,
+        $.query_expression,
+        alias($._labeled_expression, $.invalid_expression)
+      ),
+
+    // Accepts a `:` after any expression, as in a conditional expression, for the same reason.
+    _labeled_expression: ($) => prec(-100, seq($.expression, choice(':', 'and', 'or', ...CLAUSE_WORDS))),
+
+    // The operands of the shift, additive, and multiplicative operators.
+    _shift_expression: ($) =>
+      choice(
+        $._constant_expression,
+        $.await_expression,
         $.range_expression,
-        $.array_creation_expression,
+        $.switch_expression,
+        $.with_expression,
         $.anonymous_method_expression,
+        $.collection_expression
+      ),
+
+    // What a constant pattern may consist of.
+    _constant_expression: ($) =>
+      choice(
+        $._primary_expression,
+        $.prefix_unary_expression,
+        $.cast_expression,
+        alias($._constant_binary_expression, $.binary_expression),
+        $.invalid_expression
+      ),
+
+    // Operators that cannot follow a constant pattern. Accepting them there makes the states of an expression in a
+    // pattern mergeable with those of any other expression.
+    invalid_expression: ($) => prec(-100, seq($._constant_expression, alias(sym('_ternary_question'), '?'))),
+
+    _unary_expression: ($) =>
+      choice(
+        $._primary_expression,
+        $.prefix_unary_expression,
+        $.cast_expression,
+        $.await_expression,
+        $.anonymous_method_expression,
+        $.collection_expression
+      ),
+
+    _primary_expression: ($) =>
+      choice(
+        'base',
+        'this',
+        $._simple_name,
+        $.alias_qualified_name,
+        $.literal,
+        $.interpolated_string_expression,
+        $.member_access_expression,
+        $.element_access_expression,
+        $.conditional_access_expression,
+        $.invocation_expression,
+        $.postfix_unary_expression,
+        $.parenthesized_expression,
+        $.tuple_expression,
+        $.object_creation_expression,
+        $.array_creation_expression,
         $.anonymous_object_creation_expression,
         $.implicit_array_creation_expression,
         $.implicit_object_creation_expression,
+        $.stackalloc_expression,
         $.implicit_stackalloc_expression,
-        $.initializer_expression,
-        $.query_expression
-      ),
-
-    lvalue_expression: ($) =>
-      choice(
-        'this',
-        $.member_access_expression,
-        $.tuple_expression,
-        $._simple_name,
-        $.alias_qualified_name,
-        $.element_access_expression,
-        // `__refvalue` denotes a storage location (`__refvalue(r, int) = 4`).
-        $.refvalue_expression,
-        alias($._pointer_indirection_expression, $.prefix_unary_expression),
-        alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
-        // C# 14 null-conditional assignment: `obj?.x = v`, `obj?[i] = v`.
-        // https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14#null-conditional-assignment
-        $.conditional_access_expression
+        $.checked_expression,
+        $.unsafe_expression,
+        $.default_expression,
+        $.sizeof_expression,
+        $.typeof_expression,
+        $.makeref_expression,
+        $.reftype_expression,
+        $.refvalue_expression
       ),
 
     // Covers error CS0201: Only assignment, call, increment, decrement, await, and new object expressions can be used as a statement
@@ -1306,89 +1326,24 @@ module.exports = grammar({
 
     assignment_expression: ($) =>
       seq(
-        // An invocation can return a reference (`Unsafe.Add(ref x, i) = v`). It ends with `)`, so `=` after it adds few
-        // parse states, unlike making any expression assignable.
-        field(
-          'left',
-          choice(
-            $.lvalue_expression,
-            alias($.bracketed_argument_list, sym('element_binding_expression')),
-            $.invocation_expression,
-            // A parenthesized conditional of refs is assignable (`(c ? ref a : ref b) = v`).
-            $.parenthesized_expression,
-            alias($._assignment_pointer_expression, $.prefix_unary_expression)
-          )
-        ),
-        field('operator', choice('=', '+=', '-=', '*=', '/=', '%=', '&=', '^=', '|=', '<<=', '>>=', '>>>=', '??=')),
+        field('left', choice($._primary_expression, $.prefix_unary_expression)),
+        field('operator', assignmentOperator()),
         field('right', $.expression)
-      ),
-
-    // Keep this alternative confined to assignment targets: sharing it with ordinary dereferences changes hidden
-    // expression-supertype captures in nested reads. -3 prefers the existing lvalue path (-2) when both fit.
-    _assignment_pointer_expression: ($) =>
-      prec.dynamic(
-        -3,
-        prec.right(
-          PREC.UNARY,
-          seq(
-            '*',
-            choice(
-              $.lvalue_expression,
-              $.parenthesized_expression,
-              $.invocation_expression,
-              $.checked_expression,
-              $.postfix_unary_expression,
-              alias($._assignment_pointer_expression, $.prefix_unary_expression),
-              alias($._pointer_prefix_update, $.prefix_unary_expression),
-              alias($._assignment_pointer_cast, $.cast_expression)
-            )
-          )
-        )
-      ),
-
-    _pointer_prefix_update: ($) =>
-      prec(
-        PREC.UNARY,
-        seq(choice('++', '--'), choice($.lvalue_expression, $.invocation_expression, $.parenthesized_expression))
-      ),
-
-    _assignment_pointer_cast: ($) =>
-      prec(
-        PREC.CAST,
-        seq(
-          '(',
-          field('type', $.type),
-          ')',
-          field(
-            'value',
-            choice(
-              $.lvalue_expression,
-              $.integer_literal,
-              $.checked_expression,
-              alias($._assignment_pointer_cast, $.cast_expression),
-              $.parenthesized_expression,
-              $.invocation_expression,
-              $.postfix_unary_expression,
-              alias($._assignment_pointer_expression, $.prefix_unary_expression),
-              alias($._pointer_prefix_update, $.prefix_unary_expression)
-            )
-          )
-        )
       ),
 
     binary_expression: ($) =>
       choice(
         .../** @type {[import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral, number][]} */ ([
-          ['&&', PREC.LOGICAL_AND],
-          ['||', PREC.LOGICAL_OR],
+          [operator('&&'), PREC.LOGICAL_AND],
+          [operator('||'), PREC.LOGICAL_OR],
           ['&', PREC.AND],
           ['^', PREC.XOR],
           ['|', PREC.OR],
           [lessThan(), PREC.REL],
           ['<=', PREC.REL],
-          ['==', PREC.EQUAL],
-          ['!=', PREC.EQUAL],
-          ['>=', PREC.REL],
+          [operator('=='), PREC.EQUAL],
+          [operator('!='), PREC.EQUAL],
+          [operator('>='), PREC.REL],
           ['>', PREC.REL],
         ]).map(([operator, precedence]) =>
           prec.left(
@@ -1398,7 +1353,7 @@ module.exports = grammar({
         ),
         prec.right(
           PREC.COALESCING,
-          seq(field('left', $.expression), field('operator', '??'), field('right', $.expression))
+          seq(field('left', $.expression), field('operator', operator('??')), field('right', $.expression))
         )
       ),
 
@@ -1418,90 +1373,34 @@ module.exports = grammar({
         ]).map(([operator, precedence]) =>
           prec.left(
             precedence,
-            seq(field('left', $.expression), field('operator', operator), field('right', $.expression))
+            seq(field('left', $._shift_expression), field('operator', operator), field('right', $._shift_expression))
           )
         )
       ),
 
-    postfix_unary_expression: ($) => prec(PREC.POSTFIX, seq(postfixOperand($), choice('++', '--', '!'))),
+    // The compiler reads `x as string + y` as `(x as string) + y`.
+    _as_concatenation: ($) =>
+      prec.left(
+        PREC.ADD,
+        seq(
+          field('left', choice($.as_expression, alias($._as_concatenation, $.binary_expression))),
+          field('operator', '+'),
+          field('right', $._shift_expression)
+        )
+      ),
 
-    // `&` and `*` have rules of their own (`_address_of_expression`, `_pointer_indirection_expression`, and
-    // `_value_indirection_expression`), aliased to this node. The dynamic precedence of `+`, `-`, and `^` is explained
-    // at `_pointer_indirection_expression`.
+    postfix_unary_expression: ($) => seq($._primary_expression, choice(operator('++'), operator('--'), '!')),
+
     prefix_unary_expression: ($) =>
-      prec(
-        PREC.UNARY,
-        choice(
-          seq(choice('++', '--', '!', '~'), $.expression),
-          prec.dynamic(-2, seq(choice('+', '-', '^'), $.expression))
-        )
+      choice(
+        seq(choice(operator('++'), operator('--'), '!', '~'), $._unary_expression),
+        prec.dynamic(-2, seq(choice('+', '-', '^', '*', '&'), $._unary_expression))
       ),
-
-    // Keep the lvalue operand set restricted: a general expression also permits assignment after every operand,
-    // substantially increasing parser states. Additional call and prefix-update operands use the assignment-only
-    // `_assignment_pointer_expression` path to preserve the shared read derivations and their query captures.
-    // Dynamic precedences: an assignable dereference -2, a read-only one -4, a read-only cast +1, an assignable cast -1,
-    // and a unary `+`, `-`, `^`, or `&` -2. C# reads a parenthesized name as a cast only when the token after `)` is
-    // `~`, `!`, `(`, an identifier, a literal, or a keyword other than `as` and `is` (C# spec §12.9.8 Cast expressions;
-    // the global reserved words keep those two out of a cast operand), and these values keep
-    // that reading: `(a) * b`, `(a) - b`, and `(a) & b` are binary expressions (0), not casts of `*b`, `-b`, or `&b`
-    // (+1 - 2); `*(p) + 1` and `*(p) & x` apply to a dereference of `(p)` (-2), not to a dereference of a cast of `+1`
-    // or `&x` (-5); `*(b)[0]` dereferences an element access (-2), not a cast of `[0]` (-3). Where both casts fit, they
-    // give the same tree.
-    _pointer_indirection_expression: ($) =>
-      prec.dynamic(
-        -2,
-        prec.right(
-          PREC.UNARY,
-          seq(
-            '*',
-            choice(
-              $.lvalue_expression,
-              $.parenthesized_expression,
-              alias($._address_of_expression, $.prefix_unary_expression),
-              alias($._lvalue_cast_expression, $.cast_expression),
-              $.postfix_unary_expression
-            )
-          )
-        )
-      ),
-
-    _lvalue_cast_expression: ($) =>
-      prec(
-        PREC.CAST,
-        prec.dynamic(
-          -1,
-          seq(
-            '(',
-            field('type', $.type),
-            ')',
-            field(
-              'value',
-              choice(
-                $.lvalue_expression,
-                $.parenthesized_expression,
-                alias($._address_of_expression, $.prefix_unary_expression),
-                $.postfix_unary_expression,
-                $.invocation_expression
-              )
-            )
-          )
-        )
-      ),
-
-    _value_indirection_expression: ($) => prec.dynamic(-4, prec.right(PREC.UNARY, seq('*', $.non_lvalue_expression))),
-
-    // Address-of is split out from `prefix_unary_expression` and takes only a variable: an lvalue, or an invocation,
-    // which can return a reference (`&span.GetPinnableReference()`). If a cast could take `&` before any expression,
-    // the lexer would split `&&` into two `&` tokens and `(a) && (b > 0)` would read as a cast of `&(&(b > 0))`; as
-    // `(b > 0)` is not a variable, that reading fails and `&&` stays one token. The dynamic precedence is explained at
-    // `_pointer_indirection_expression`.
-    _address_of_expression: ($) =>
-      prec.dynamic(-2, prec.right(PREC.UNARY, seq('&', choice($.lvalue_expression, $.invocation_expression)))),
 
     query_expression: ($) => seq($.from_clause, $._query_body),
 
-    from_clause: ($) => seq('from', optional(field('type', $.type)), field('name', $.identifier), 'in', $.expression),
+    from_clause: ($) =>
+      seq(contextual('from'), optional(field('type', $.type)), field('name', $.identifier), 'in', $.expression),
 
     _query_body: ($) =>
       prec.right(sep1(seq(repeat($._query_clause), $._select_or_group_clause), seq('into', $.identifier))),
@@ -1544,13 +1443,10 @@ module.exports = grammar({
 
     // The scanner decides whether each `?` is a conditional access, a ternary, or a nullable type `?`.
     conditional_access_expression: ($) =>
-      prec(
-        PREC.POSTFIX,
-        seq(
-          field('condition', postfixOperand($)),
-          alias(sym('_conditional_access_question'), '?'),
-          choice($.member_binding_expression, alias($.bracketed_argument_list, sym('element_binding_expression')))
-        )
+      seq(
+        field('condition', $._primary_expression),
+        alias(sym('_conditional_access_question'), '?'),
+        choice($.member_binding_expression, alias($.bracketed_argument_list, sym('element_binding_expression')))
       ),
 
     as_expression: ($) =>
@@ -1580,14 +1476,11 @@ module.exports = grammar({
       prec(PREC.REL, seq(field('expression', $.expression), 'is', field('pattern', $._is_pattern))),
 
     cast_expression: ($) =>
-      prec(
-        PREC.CAST,
-        choice(
-          prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $.expression))),
-          // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
-          // which outweighs the element access preference (+5) for `(items)[i]`.
-          prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
-        )
+      choice(
+        prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $._unary_expression))),
+        // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
+        // which outweighs the element access preference (+5) for `(items)[i]`.
+        prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
       ),
 
     _generic_type_name: ($) =>
@@ -1599,19 +1492,25 @@ module.exports = grammar({
 
     _qualified_generic_name: ($) => seq(field('qualifier', $._name), '.', field('name', $.generic_name)),
 
-    _alias_qualified_generic_name: ($) => seq(field('alias', $.identifier), '::', field('name', $.generic_name)),
+    _alias_qualified_generic_name: ($) =>
+      seq(field('alias', $.identifier), operator('::'), field('name', $.generic_name)),
 
     checked_expression: ($) => seq(choice('checked', 'unchecked'), '(', $.expression, ')'),
 
     unsafe_expression: ($) => seq('unsafe', '(', $.expression, ')'),
 
     invocation_expression: ($) =>
-      prec(PREC.INVOCATION, seq(field('function', postfixOperand($)), field('arguments', $.argument_list))),
+      seq(
+        // `nameof(x)` is a constant, unlike other names before a parenthesized list, which deconstruct a type in a pattern.
+        field('function', choice($._primary_expression, alias(sym('_nameof_keyword'), $.identifier))),
+        field('arguments', $.argument_list)
+      ),
 
-    switch_expression: ($) => prec(PREC.SWITCH, seq($.expression, 'switch', $._switch_expression_body)),
+    switch_expression: ($) => prec(PREC.SWITCH, seq($._shift_expression, 'switch', $._switch_expression_body)),
+
     _switch_expression_body: ($) => seq('{', commaSep($.switch_expression_arm), optional(','), '}'),
 
-    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), '=>', $.expression),
+    switch_expression_arm: ($) => seq($.pattern, optional($.when_clause), operator('=>'), $.expression),
 
     _bitwise_constant_expression: ($) =>
       choice(
@@ -1629,90 +1528,43 @@ module.exports = grammar({
 
     when_clause: ($) => seq('when', $.expression),
 
-    await_expression: ($) => prec.right(PREC.UNARY, seq('await', $.expression)),
+    await_expression: ($) => seq('await', $._unary_expression),
 
     throw_expression: ($) => seq('throw', $.expression),
 
     // C# reads `(a)[i]` as an element access, never as a cast of `[i]` (C# spec §12.9.8), so this outweighs a cast (+1).
     element_access_expression: ($) =>
-      prec(
-        PREC.POSTFIX,
-        prec.dynamic(5, seq(field('expression', postfixOperand($)), field('subscript', $.bracketed_argument_list)))
-      ),
+      prec.dynamic(5, seq(field('expression', $._primary_expression), field('subscript', $.bracketed_argument_list))),
 
     interpolated_string_expression: ($) =>
-      choice(
-        seq(
-          alias(sym('interpolation_regular_start'), sym('interpolation_start')),
-          alias(sym('interpolation_start_quote'), '"'),
-          repeat($._interpolated_string_content),
-          alias(sym('interpolation_end_quote'), '"')
-        ),
-        seq(
-          alias(sym('interpolation_verbatim_start'), sym('interpolation_start')),
-          alias(sym('interpolation_start_quote'), '"'),
-          repeat($._unescaped_interpolated_string_content),
-          alias(sym('interpolation_end_quote'), '"')
-        ),
-        seq(
-          alias(sym('interpolation_raw_start'), sym('interpolation_start')),
-          alias(sym('interpolation_start_quote'), sym('interpolation_quote')),
-          repeat($._unescaped_interpolated_string_content),
-          alias(sym('interpolation_end_quote'), sym('interpolation_quote'))
-        )
-      ),
-
-    _interpolated_string_content: ($) =>
-      choice(alias(sym('interpolation_string_content'), sym('string_content')), $.escape_sequence, $.interpolation),
-
-    _unescaped_interpolated_string_content: ($) =>
-      choice(
-        alias(sym('interpolation_string_content'), sym('string_content')),
-        alias($._multiline_interpolation, $.interpolation)
+      seq(
+        sym('interpolation_start'),
+        sym('interpolation_quote'),
+        repeat(choice(alias(sym('_interpolation_content'), sym('string_content')), $.escape_sequence, $.interpolation)),
+        alias(sym('_interpolation_end_quote'), sym('interpolation_quote'))
       ),
 
     interpolation: ($) =>
       seq(
-        alias(sym('interpolation_open_brace'), sym('interpolation_brace')),
+        sym('interpolation_brace'),
         $.expression,
         optional($.interpolation_alignment_clause),
-        choice(
-          alias(sym('interpolation_close_brace'), sym('interpolation_brace')),
-          seq($.interpolation_format_clause, alias(token.immediate('}'), sym('interpolation_brace')))
-        )
+        optional($.interpolation_format_clause),
+        alias('}', sym('interpolation_brace')),
+        optional(alias(sym('_interpolation_brace_rest'), sym('interpolation_brace')))
       ),
 
     interpolation_alignment_clause: ($) => seq(',', $.expression),
 
     interpolation_format_clause: () =>
-      seq(
-        alias(token(prec(1, ':')), ':'),
-        optional(sym('_file_directive_literal_context')),
-        token.immediate(prec(1, /([^}"\\\n\r\u0085\u2028\u2029]|\\[^\n\r\u0085\u2028\u2029])+/))
-      ),
-
-    _multiline_interpolation: ($) =>
-      seq(
-        alias(sym('interpolation_open_brace'), sym('interpolation_brace')),
-        $.expression,
-        optional($.interpolation_alignment_clause),
-        optional(alias($._multiline_interpolation_format_clause, $.interpolation_format_clause)),
-        alias(sym('interpolation_close_brace'), sym('interpolation_brace'))
-      ),
-
-    _multiline_interpolation_format_clause: () =>
-      seq(
-        alias(token(prec(1, ':')), ':'),
-        optional(sym('_file_directive_literal_context')),
-        token.immediate(prec(1, /[^}"]+/))
-      ),
+      seq(':', optional(sym('_file_directive_literal_context')), token.immediate(prec(1, /([^}"\\]|\\[^}])+/))),
 
     member_access_expression: ($) =>
       prec(
         PREC.DOT,
         seq(
-          field('expression', choice(memberAccessReceiver($), $.predefined_type)),
-          choice('.', '->'),
+          field('expression', choice($._primary_expression, $.predefined_type)),
+          choice('.', operator('->')),
           field('name', $._simple_name)
         )
       ),
@@ -1723,7 +1575,6 @@ module.exports = grammar({
       prec.right(
         seq(
           'new',
-          optional(sym('_creation_type_start')),
           field('type', $.type),
           choice(
             seq(field('arguments', $.argument_list), field('initializer', optional($.initializer_expression))),
@@ -1732,19 +1583,17 @@ module.exports = grammar({
         )
       ),
 
-    parenthesized_expression: ($) => seq('(', $.non_lvalue_expression, ')'),
-
-    _parenthesized_lvalue_expression: ($) => seq('(', $.lvalue_expression, ')'),
+    parenthesized_expression: ($) => seq('(', $.expression, ')'),
 
     lambda_expression: ($) =>
-      prec(-1, seq($._lambda_expression_init, '=>', field('body', choice($.block, $.expression)))),
+      prec(-1, seq($._lambda_expression_init, operator('=>'), field('body', choice($.block, $.expression)))),
 
     _lambda_expression_init: ($) =>
       prec(
         -1,
         seq(
           repeat($.attribute_list),
-          repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
+          repeat(prec.dynamic(1, alias(choice('static', sym('_contextual_modifier')), $.modifier))),
           choice(
             field('parameters', prec(-1, alias($.identifier, sym('implicit_parameter')))),
             field('parameters', $._lambda_parameters),
@@ -1777,7 +1626,7 @@ module.exports = grammar({
         commaSep1(
           choice(
             seq(
-              repeat1(alias(choice('scoped', 'ref', 'out', 'in', 'readonly'), $.modifier)),
+              repeat1(alias(choice(sym('_scoped_keyword'), 'ref', 'out', 'in', 'readonly'), $.modifier)),
               alias($.identifier, sym('implicit_parameter'))
             ),
             alias($.identifier, sym('implicit_parameter'))
@@ -1791,7 +1640,6 @@ module.exports = grammar({
         PREC.UNARY,
         seq(
           'new',
-          optional(sym('_creation_type_start')),
           field('type', choice($.array_type, alias($._creation_array_type, $.array_type))),
           optional($.initializer_expression)
         )
@@ -1818,7 +1666,7 @@ module.exports = grammar({
 
     anonymous_method_expression: ($) =>
       seq(
-        repeat(prec.dynamic(1, alias(choice('static', 'async'), $.modifier))),
+        repeat(prec.dynamic(1, alias(choice('static', sym('_contextual_modifier')), $.modifier))),
         'delegate',
         optional(field('parameters', $.parameter_list)),
         $.block
@@ -1846,13 +1694,27 @@ module.exports = grammar({
 
     spread_element: ($) => seq(elementSpread(), $.expression),
 
-    initializer_expression: ($) => seq('{', commaSep($.expression), optional(','), '}'),
+    initializer_expression: ($) =>
+      seq(
+        '{',
+        commaSep(choice($.expression, alias($._element_initializer, $.assignment_expression))),
+        optional(','),
+        '}'
+      ),
+
+    _element_initializer: ($) =>
+      seq(
+        field('left', alias($.bracketed_argument_list, sym('element_binding_expression'))),
+        field('operator', assignmentOperator()),
+        field('right', $.expression)
+      ),
 
     declaration_expression: ($) => prec.dynamic(1, seq(field('type', $.type), field('name', $.identifier))),
 
     default_expression: ($) => prec.right(seq('default', optional(seq('(', field('type', $.type), ')')))),
 
-    with_expression: ($) => prec.left(PREC.WITH, seq($.expression, 'with', $._with_body)),
+    with_expression: ($) => prec.left(PREC.WITH, seq($._shift_expression, contextual('with'), $._with_body)),
+
     _with_body: ($) => seq('{', commaSep($.with_initializer), optional(','), '}'),
 
     with_initializer: ($) => seq($.identifier, '=', $.expression),
@@ -1876,7 +1738,10 @@ module.exports = grammar({
     range_expression: ($) =>
       prec.right(
         PREC.RANGE,
-        choice(prec.dynamic(2, seq($.expression, '..', optional($.expression))), seq('..', optional($.expression)))
+        choice(
+          prec.dynamic(2, seq($._unary_expression, '..', optional($._unary_expression))),
+          seq('..', optional($._unary_expression))
+        )
       ),
 
     tuple_expression: ($) => seq('(', commaSep2(alias($._tuple_argument, $.argument)), ')'),
@@ -1904,7 +1769,7 @@ module.exports = grammar({
         $.boolean_literal,
         $.string_literal,
         $.verbatim_string_literal,
-        $.raw_string_literal
+        sym('raw_string_literal')
       ),
 
     null_literal: () => 'null',
@@ -1942,8 +1807,7 @@ module.exports = grammar({
       seq(
         '"',
         repeat(choice($.string_literal_content, $.escape_sequence, sym('_file_directive_literal_context'))),
-        token.immediate('"'),
-        optional($.string_literal_encoding)
+        choice(token.immediate('"'), alias(token.immediate(/"[uU]8/), '"u8'))
       ),
 
     string_literal_content: () => token.immediate(prec(1, /[^"\\\r\n\u0085\u2028\u2029]+/)),
@@ -1951,12 +1815,7 @@ module.exports = grammar({
     escape_sequence: () =>
       token.immediate(choice(/\\x[0-9a-fA-F]{1,4}/, /\\u[0-9a-fA-F]{4}/, /\\U[0-9a-fA-F]{8}/, /\\[abefnrtv'"\\?0]/)),
 
-    string_literal_encoding: () => token.immediate(stringEncoding),
-
     verbatim_string_literal: () => token(seq('@"', repeat(choice(/[^"]/, '""')), '"', optional(stringEncoding))),
-
-    raw_string_literal: () =>
-      seq(sym('raw_string_start'), sym('raw_string_content'), sym('raw_string_end'), optional(stringEncoding)),
 
     boolean_literal: () => choice('true', 'false'),
 
@@ -1964,59 +1823,31 @@ module.exports = grammar({
       token(
         seq(
           optional('@'),
-          /(\p{XID_Start}|_|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})(\p{XID_Continue}|\\u[0-9A-Fa-f]{4}|\\U[0-9A-Fa-f]{8})*/u
+          choice(identifierCharacter, unicodeEscape),
+          repeat(choice(identifierCharacter, unicodeEscape, /[0-9]/))
         )
       ),
-    identifier: ($) => choice($._identifier_token, $._reserved_identifier, sym('_await_identifier')),
-
-    _reserved_identifier: () =>
+    identifier: ($) =>
       choice(
-        prec(-1, '_'),
-        'alias',
-        'allows',
-        'async',
-        'ascending',
-        'by',
-        'closed',
-        'descending',
-        'equals',
-        // attribute_target_specifier keywords — contextual only when followed
-        // by `:` in `[target: Attr]` position. Anywhere else they're
-        // identifiers. Without listing them here the LR table preferred the
-        // literal-keyword interpretation, breaking `[type]`, `[field]`, etc.
-        // as collection_expression elements. The attribute targets `event` and
-        // `return` are not listed: they are reserved C# keywords, never
-        // identifiers.
-        'field',
-        'file',
-        'from',
-        'global',
-        'group',
-        'into',
-        'join',
-        'let',
-        'method',
-        'nameof',
-        'notnull',
-        'on',
-        'orderby',
-        'param',
-        'partial',
-        'property',
-        'required',
-        'safe',
-        'scoped',
-        'select',
-        'type',
-        'typevar',
-        'union',
-        'unmanaged',
-        'var',
-        'when',
-        'where',
-        'with',
-        'yield'
+        $._identifier_token,
+        $._reserved_identifier,
+        $._clause_word,
+        sym('_await_identifier'),
+        sym('_combinator_designation')
       ),
+
+    // The scanner decides whether a word that can continue or end a pattern names its variable instead.
+    _designation_identifier: ($) =>
+      choice(
+        reserved('designation', $._identifier_token),
+        $._reserved_identifier,
+        sym('_await_identifier'),
+        sym('_combinator_designation')
+      ),
+
+    _clause_word: () => choice(...CLAUSE_WORDS),
+
+    _reserved_identifier: () => choice(prec(-1, '_'), 'with'),
 
     _preproc_expression: ($) =>
       choice(
@@ -2035,12 +1866,12 @@ module.exports = grammar({
       prec.left(PREC.UNARY, seq(field('operator', '!'), field('argument', $._preproc_expression))),
 
     preproc_binary_expression: ($) => {
-      /** @type {[string, number][]} */
+      /** @type {[import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral, number][]} */
       const table = [
-        ['||', PREC.LOGICAL_OR],
-        ['&&', PREC.LOGICAL_AND],
-        ['==', PREC.EQUAL],
-        ['!=', PREC.EQUAL],
+        [operator('||'), PREC.LOGICAL_OR],
+        [operator('&&'), PREC.LOGICAL_AND],
+        [operator('=='), PREC.EQUAL],
+        [operator('!='), PREC.EQUAL],
       ];
 
       return choice(
@@ -2256,26 +2087,6 @@ function preprocessor(command) {
 }
 
 /**
- * The operand of a postfix unary operator, invocation, element access or conditional access. Besides `expression`, it
- * lists the forms that are operands of `&`, of the assignable `*`, or of the assignable cast: reaching them only
- * through `expression` would reduce the unary operator or the cast (precedence UNARY or CAST) before `expression`
- * (precedence 0) lets the postfix operator apply, reading `&a[0]` as `(&a)[0]` and `*(T*)f()[0]` as `(*(T*)f())[0]`.
- *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'expression' | 'invocation_expression' | 'lvalue_expression' | 'parenthesized_expression' | 'postfix_unary_expression'>} $
- *
- * @returns {import('@willbooster/web-tree-sitter/dsl').ChoiceRule}
- */
-function postfixOperand($) {
-  return choice(
-    $.expression,
-    $.lvalue_expression,
-    $.invocation_expression,
-    $.postfix_unary_expression,
-    $.parenthesized_expression
-  );
-}
-
-/**
  * @param {import('@willbooster/web-tree-sitter/dsl').Rule} rule
  *
  * @returns {import('@willbooster/web-tree-sitter/dsl').SeqRule}
@@ -2375,59 +2186,25 @@ function nonconstantPatterns($, combinators = true) {
   ];
 }
 
-/**
- * The receiver of a member access: a primary expression. An operator of lower precedence, such as `is` in
- * `x is A.B && y`, would otherwise offer its whole expression as a receiver (`(x is A).B`), which GLR parsing may prefer.
- *
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'anonymous_object_creation_expression' | 'array_creation_expression' | 'checked_expression' | 'conditional_access_expression' | 'default_expression' | 'implicit_array_creation_expression' | 'implicit_object_creation_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'lvalue_expression' | 'makeref_expression' | 'object_creation_expression' | 'parenthesized_expression' | 'postfix_unary_expression' | 'reftype_expression' | 'sizeof_expression' | 'stackalloc_expression' | 'implicit_stackalloc_expression' | 'typeof_expression' | 'unsafe_expression'>} $
- */
-function memberAccessReceiver($) {
-  return choice(
-    'base',
-    $.literal,
-    $.interpolated_string_expression,
-    $.conditional_access_expression,
-    $.object_creation_expression,
-    $.array_creation_expression,
-    $.anonymous_object_creation_expression,
-    $.implicit_array_creation_expression,
-    $.implicit_object_creation_expression,
-    $.checked_expression,
-    $.unsafe_expression,
-    $.default_expression,
-    $.sizeof_expression,
-    $.typeof_expression,
-    $.makeref_expression,
-    $.reftype_expression,
-    $.stackalloc_expression,
-    $.implicit_stackalloc_expression,
-    $.lvalue_expression,
-    $.invocation_expression,
-    $.postfix_unary_expression,
-    $.parenthesized_expression
-  );
+function assignmentOperator() {
+  return choice('=', sym('assignment_operator'));
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_complex_invocation_expression' | '_constant_binary_expression' | '_name_invocation_pattern' | '_nameof_pattern' | '_parenthesized_lvalue_expression' | '_simple_name' | 'cast_expression' | 'checked_expression' | 'default_expression' | 'interpolated_string_expression' | 'invocation_expression' | 'literal' | 'parenthesized_expression' | 'postfix_unary_expression' | 'prefix_unary_expression' | 'sizeof_expression' | 'typeof_expression' | 'binary_expression'>} $
+ * A word that is a keyword only where the scanner finds that the next tokens call for one, and an ordinary identifier
+ * elsewhere.
+ *
+ * @param {string} word
  */
-function constantPatternExpressions($) {
-  return [
-    prec.dynamic(1, alias($._constant_binary_expression, $.binary_expression)),
-    $.default_expression,
-    $.interpolated_string_expression,
-    $.parenthesized_expression,
-    alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
-    $.postfix_unary_expression,
-    $.prefix_unary_expression,
-    $.sizeof_expression,
-    $.typeof_expression,
-    alias($._name_invocation_pattern, $.invocation_expression),
-    alias($._nameof_pattern, $.invocation_expression),
-    alias($._complex_invocation_expression, $.invocation_expression),
-    $.cast_expression,
-    $.checked_expression,
-    $._simple_name,
-    $.literal,
-  ];
+function contextual(word) {
+  return alias(sym(`_${word}_keyword`), word);
+}
+
+/**
+ * An operator that the scanner reads, so that a state that accepts only a prefix of it, such as `=`, can accept it too.
+ *
+ * @param {keyof typeof OPERATORS} text
+ */
+function operator(text) {
+  return alias(sym(OPERATORS[text]), text);
 }

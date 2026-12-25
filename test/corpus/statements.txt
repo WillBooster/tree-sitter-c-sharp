@@ -595,6 +595,7 @@ class A {
           (expression_statement
             (assignment_expression
               left: (identifier)
+              operator: (assignment_operator)
               right: (object_creation_expression
                 type: (generic_name
                   (identifier)
@@ -765,6 +766,7 @@ class A {
             body: (expression_statement
               (assignment_expression
                 left: (identifier)
+                operator: (assignment_operator)
                 right: (identifier))))
           (foreach_statement
             left: (identifier)
@@ -772,6 +774,7 @@ class A {
             body: (expression_statement
               (assignment_expression
                 left: (identifier)
+                operator: (assignment_operator)
                 right: (identifier))))
           (foreach_statement
             type: (implicit_type)
@@ -782,6 +785,7 @@ class A {
             body: (expression_statement
               (assignment_expression
                 left: (identifier)
+                operator: (assignment_operator)
                 right: (identifier))))
           (for_statement
             initializer: (variable_declaration
@@ -798,6 +802,7 @@ class A {
               (expression_statement
                 (assignment_expression
                   left: (identifier)
+                  operator: (assignment_operator)
                   right: (identifier)))))
           (for_statement
             body: (block)))))))

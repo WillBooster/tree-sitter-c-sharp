@@ -3,24 +3,18 @@
 #include "tree_sitter/array.h"
 #include "tree_sitter/parser.h"
 
-#include "identifierCharacters.h"
+#include "characters.h"
 
 enum TokenType {
-    OPT_SEMI,
-    INTERPOLATION_REGULAR_START,
-    INTERPOLATION_VERBATIM_START,
-    INTERPOLATION_RAW_START,
-    INTERPOLATION_START_QUOTE,
+    CONDITIONAL_ACCESS_QUESTION,
+    PATTERN_TYPE_END,
+    INTERPOLATION_QUOTE,
     INTERPOLATION_END_QUOTE,
-    INTERPOLATION_OPEN_BRACE,
-    INTERPOLATION_CLOSE_BRACE,
+    INTERPOLATION_BRACE,
+    INTERPOLATION_BRACE_REST,
     INTERPOLATION_STRING_CONTENT,
-    RAW_STRING_START,
-    RAW_STRING_END,
-    RAW_STRING_CONTENT,
-    LAMBDA_PAREN_OPEN,
-    END_OF_INPUT,
     DIRECTIVE_NEWLINE,
+    END_OF_INPUT,
     PREPROC_ARG,
     FILE_DIRECTIVE_SDK,
     FILE_DIRECTIVE_PACKAGE,
@@ -35,23 +29,42 @@ enum TokenType {
     PRAGMA_BOUNDARY,
     PRAGMA_TEXT,
     PREPROC_INACTIVE,
-    CONDITIONAL_ACCESS_QUESTION,
+    COMMENT,
+    INTERPOLATION_START,
+    RAW_STRING_LITERAL,
+    LAMBDA_PAREN_OPEN,
     NULLABLE_QUESTION,
     TERNARY_QUESTION,
     TYPE_LIST_OPEN,
-    PATTERN_TYPE_END,
     AS_TYPE_END,
     LESS_THAN,
     TYPE_LIST_OR_LESS_THAN,
     NULLABLE_OR_TERNARY_QUESTION,
     AWAIT_IDENTIFIER,
-    COMBINATOR_DESIGNATION,
+    DESIGNATION_WORD,
+    ARROW,
+    EQUAL,
+    NOT_EQUAL,
+    DOUBLE_COLON,
+    LOGICAL_AND,
+    LOGICAL_OR,
+    COALESCE,
+    GREATER_EQUAL,
+    INCREMENT,
+    DECREMENT,
+    POINTER_ARROW,
+    ASSIGNMENT_OPERATOR,
+    CONTEXTUAL_MODIFIER,
+    FROM_KEYWORD,
+    GLOBAL_KEYWORD,
+    NAMEOF_KEYWORD,
+    UNION_KEYWORD,
+    YIELD_KEYWORD,
+    SCOPED_KEYWORD,
+    VAR_KEYWORD,
+    WITH_KEYWORD,
     RECORD_KEYWORD,
-    RECORD_CONSTRUCTOR,
-    MEMBER_RECORD_MODIFIER,
-    CREATION_TYPE_START,
     CREATION_NULLABLE_QUESTION,
-    COMMENT,
 };
 
 typedef enum {
@@ -74,7 +87,6 @@ static inline bool is_verbatim(Interpolation *interpolation) { return interpolat
 static inline bool is_raw(Interpolation *interpolation) { return interpolation->string_type & RAW; }
 
 typedef struct {
-    uint8_t quote_count;
     bool next_file_directive;
     Array(Interpolation) interpolation_stack;
     uint32_t probe_ends[128];
@@ -84,22 +96,11 @@ static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
-static inline bool is_line_terminator(int32_t c) {
-    return c == '\r' || c == '\n' || c == 0x85 || c == 0x2028 || c == 0x2029;
-}
-
-// Use a fixed set: `iswspace` depends on the C library and locale (it rejects NBSP on macOS).
-static inline bool is_directive_horizontal(int32_t c) {
-    return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
-        (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
-}
-
 // Line terminators that remain here are handled by the grammar when end-of-input lookahead fails.
 static inline bool is_space_but_line_feed(int32_t c) { return c == '\r' || is_directive_horizontal(c); }
 
-static inline bool is_whitespace(int32_t c) { return is_directive_horizontal(c) || is_line_terminator(c); }
-
 static unsigned consume_run(TSLexer *lexer, int32_t c);
+static bool finish_operator(TSLexer *lexer, const bool *valid_symbols, enum TokenType token);
 static bool skip_block_comment(TSLexer *lexer);
 static void advance_to_line_end(TSLexer *lexer);
 
@@ -119,9 +120,10 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
     }
 }
 
-static bool scan_block_extra(TSLexer *lexer) {
+static bool scan_slash(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
-    if (lexer->lookahead != '*') return false;
+    if (lexer->lookahead == '=') return finish_operator(lexer, valid_symbols, ASSIGNMENT_OPERATOR);
+    if (lexer->lookahead != '*' || !valid_symbols[COMMENT]) return false;
     advance(lexer);
     const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
     lexer->scan_block_comment(lexer, stops);
@@ -163,10 +165,9 @@ void tree_sitter_c_sharp_external_scanner_destroy(void *payload) {
 
 unsigned tree_sitter_c_sharp_external_scanner_serialize(void *payload, char *buffer) {
     Scanner *scanner = (Scanner *)payload;
-    if (!scanner->quote_count && !scanner->next_file_directive && !scanner->interpolation_stack.size) return 0;
-    if (scanner->interpolation_stack.size * 4 + 3 > TREE_SITTER_SERIALIZATION_BUFFER_SIZE) return 0;
+    if (!scanner->next_file_directive && !scanner->interpolation_stack.size) return 0;
+    if (scanner->interpolation_stack.size * 4 + 2 > TREE_SITTER_SERIALIZATION_BUFFER_SIZE) return 0;
     unsigned size = 0;
-    buffer[size++] = (char)scanner->quote_count;
     buffer[size++] = (char)scanner->next_file_directive;
     buffer[size++] = (char)scanner->interpolation_stack.size;
     for (unsigned i = 0; i < scanner->interpolation_stack.size; i++) {
@@ -181,18 +182,16 @@ unsigned tree_sitter_c_sharp_external_scanner_serialize(void *payload, char *buf
 
 void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     Scanner *scanner = (Scanner *)payload;
-    scanner->quote_count = 0;
     scanner->next_file_directive = false;
     array_clear(&scanner->interpolation_stack);
-    if (length < 3) return;
-    unsigned count = (unsigned char)buffer[2];
-    if (3 + count * 4 != length) return;
-    scanner->quote_count = (unsigned char)buffer[0];
-    scanner->next_file_directive = buffer[1] != 0;
+    if (length < 2) return;
+    unsigned count = (unsigned char)buffer[1];
+    if (2 + count * 4 != length) return;
+    scanner->next_file_directive = buffer[0] != 0;
     array_reserve(&scanner->interpolation_stack, count);
     scanner->interpolation_stack.size = count;
     for (unsigned i = 0; i < count; i++) {
-        const char *item = buffer + 3 + i * 4;
+        const char *item = buffer + 2 + i * 4;
         scanner->interpolation_stack.contents[i] = (Interpolation){
             .dollar_count = (unsigned char)item[0],
             .open_brace_count = (unsigned char)item[1],
@@ -289,19 +288,15 @@ static bool scan_preproc_inactive(TSLexer *lexer);
 static bool skip_inactive_section(TSLexer *lexer);
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
-typedef enum {
-    QUESTION_NOT_STARTED,
-    QUESTION_MATCHED,
-    QUESTION_MISMATCHED,
-} QuestionScanResult;
-
 static void advance_identifier(TSLexer *lexer);
 static int32_t advance_skipping_literal(TSLexer *lexer);
 
-#include "awaitIdentifier.h"
-#include "recordKeyword.h"
+#include "contextualWords.h"
 
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
+static bool scan_operator(TSLexer *lexer, const bool *valid_symbols);
+static bool scan_raw_string(TSLexer *lexer, unsigned quotes);
+static void skip_raw_string(TSLexer *lexer, unsigned quotes);
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive);
 
 bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
@@ -313,7 +308,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     bool next_file_directive = scanner->next_file_directive;
     scanner->next_file_directive = false;
-    if (valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START]) {
+    if (valid_symbols[PREPROC_ARG] && valid_symbols[RAW_STRING_LITERAL]) {
         return scan_recovery(scanner, lexer, next_file_directive);
     }
 
@@ -323,13 +318,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_pragma_text(lexer);
     }
 
-    // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive. Skipping
-    // whitespace before a zero-width OPT_SEMI would extend the node that ends with it.
+    // Outside directives and literals, where FILE_DIRECTIVE_LITERAL_CONTEXT is valid, a `#` starts a directive.
     bool directive_end = valid_symbols[DIRECTIVE_NEWLINE];
-    bool code_trivia = valid_symbols[PREPROC_INACTIVE] && !valid_symbols[OPT_SEMI] &&
+    bool code_trivia = valid_symbols[PREPROC_INACTIVE] &&
         !valid_symbols[FILE_DIRECTIVE_LITERAL_CONTEXT] && !valid_symbols[PREPROC_ARG] &&
-        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[RAW_STRING_CONTENT] &&
-        !valid_symbols[INTERPOLATION_STRING_CONTENT] && (directive_end || !valid_symbols[END_OF_INPUT]);
+        !valid_symbols[FILE_DIRECTIVE_NEWLINE] && !valid_symbols[INTERPOLATION_STRING_CONTENT];
     if (code_trivia) {
         while (is_directive_horizontal(lexer->lookahead) || (!directive_end && is_line_terminator(lexer->lookahead))) {
             skip(lexer);
@@ -340,22 +333,20 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             advance(lexer);
             return valid_symbols[FILE_DIRECTIVE_KIND] && scan_file_directive_kind(lexer);
         }
-        if (valid_symbols[COMMENT] && lexer->lookahead == '/') return scan_block_extra(lexer);
+        if (lexer->lookahead == '/') return scan_slash(lexer, valid_symbols);
     }
 
-    QuestionScanResult word = scan_contextual_word(lexer, valid_symbols);
-    if (word != QUESTION_NOT_STARTED) return word == QUESTION_MATCHED;
+    // Pragma text must see the words that a consumed word would hide, and directive ends the line break that skipped
+    // whitespace would hide.
+    if (code_trivia && !directive_end) {
+        WordScanResult word = scan_contextual_word(lexer, valid_symbols);
+        if (word != WORD_NOT_STARTED) return word == WORD_MATCHED;
+    }
 
-    if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION] ||
-         valid_symbols[CREATION_NULLABLE_QUESTION]) &&
-        !valid_symbols[OPT_SEMI]) {
-        while (is_whitespace(lexer->lookahead)) skip(lexer);
+    if (code_trivia) {
         if (lexer->lookahead == '?') return scan_question(scanner, lexer, valid_symbols);
-    }
-
-    if ((valid_symbols[TYPE_LIST_OPEN] || valid_symbols[LESS_THAN]) && !valid_symbols[OPT_SEMI]) {
-        while (is_whitespace(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '<') return scan_less_than(lexer, valid_symbols);
+        if (is_ascii_in(lexer->lookahead, "=!:&|+-*%^>")) return scan_operator(lexer, valid_symbols);
     }
 
     if (valid_symbols[LAMBDA_PAREN_OPEN]) {
@@ -389,68 +380,18 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             lexer->result_symbol = valid_symbols[FILE_DIRECTIVE_NEWLINE] ? FILE_DIRECTIVE_NEWLINE : DIRECTIVE_NEWLINE;
             return true;
         }
-    }
-
-    // A directive may end the input without a line break, which no regex token can match.
-    if (valid_symbols[END_OF_INPUT]) {
-        while (is_space_but_line_feed(lexer->lookahead)) skip(lexer);
+        // A directive may end the input without a line break, which no regex token can match.
         lexer->result_symbol = END_OF_INPUT;
         return at_eof(lexer);
     }
 
-    if (valid_symbols[OPT_SEMI]) {
-        lexer->result_symbol = OPT_SEMI;
-        lexer->mark_end(lexer);
-        while (is_whitespace(lexer->lookahead)) advance(lexer);
-        if (lexer->lookahead == ';') {
-            advance(lexer);
-            lexer->mark_end(lexer);
-        }
-        return true;
-    }
-
-    if (valid_symbols[RAW_STRING_START]) {
+    if (valid_symbols[RAW_STRING_LITERAL]) {
         while (is_whitespace(lexer->lookahead)) skip(lexer);
-
         quote_count = consume_run(lexer, '"');
-        if (quote_count >= 3) {
-            lexer->result_symbol = RAW_STRING_START;
-            scanner->quote_count = quote_count;
-            return true;
-        }
+        if (quote_count >= 3) return scan_raw_string(lexer, quote_count);
     }
 
-    if (valid_symbols[RAW_STRING_END] && lexer->lookahead == '"') {
-        quote_count = consume_run(lexer, '"');
-        if (quote_count == scanner->quote_count) {
-            lexer->result_symbol = RAW_STRING_END;
-            scanner->quote_count = 0;
-            return true;
-        }
-
-        did_advance = quote_count > 0;
-    }
-
-    if (valid_symbols[RAW_STRING_CONTENT]) {
-        while (!at_eof(lexer)) {
-            if (lexer->lookahead == '"') {
-                lexer->mark_end(lexer);
-                quote_count = consume_run(lexer, '"');
-                if (quote_count == scanner->quote_count) {
-                    lexer->result_symbol = RAW_STRING_CONTENT;
-                    return true;
-                }
-            }
-            advance(lexer);
-            did_advance = true;
-        }
-        lexer->mark_end(lexer);
-        lexer->result_symbol = RAW_STRING_CONTENT;
-        return true;
-    }
-
-    if (valid_symbols[INTERPOLATION_REGULAR_START] || valid_symbols[INTERPOLATION_VERBATIM_START] ||
-        valid_symbols[INTERPOLATION_RAW_START]) {
+    if (valid_symbols[INTERPOLATION_START]) {
         while (is_whitespace(lexer->lookahead)) skip(lexer);
 
         bool is_verbatim = lexer->lookahead == '@';
@@ -458,7 +399,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         uint8_t dollar_advanced = quote_count ? 0 : consume_run(lexer, '$');
 
         if (dollar_advanced > 0 && (lexer->lookahead == '"' || lexer->lookahead == '@')) {
-            lexer->result_symbol = INTERPOLATION_REGULAR_START;
+            lexer->result_symbol = INTERPOLATION_START;
             Interpolation interpolation = {
                 .dollar_count = dollar_advanced,
                 .open_brace_count = 0,
@@ -471,7 +412,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                     advance(lexer);
                     is_verbatim = true;
                 }
-                lexer->result_symbol = INTERPOLATION_VERBATIM_START;
                 interpolation.string_type = VERBATIM;
             }
 
@@ -482,7 +422,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             if (lexer->lookahead == '"' && !is_verbatim) {
                 advance(lexer);
                 if (lexer->lookahead == '"') {
-                    lexer->result_symbol = INTERPOLATION_RAW_START;
                     interpolation.string_type = RAW;
                 }
             }
@@ -492,7 +431,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         }
     }
 
-    if (valid_symbols[INTERPOLATION_START_QUOTE] && scanner->interpolation_stack.size > 0) {
+    if (valid_symbols[INTERPOLATION_QUOTE] && scanner->interpolation_stack.size > 0) {
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
         while (lexer->lookahead == '"') {
@@ -501,8 +440,22 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             if (is_verbatim(current_interpolation) || is_regular(current_interpolation)) break;
         }
 
-        lexer->result_symbol = INTERPOLATION_START_QUOTE;
+        lexer->result_symbol = INTERPOLATION_QUOTE;
         return current_interpolation->quote_count > 0;
+    }
+
+    if (valid_symbols[INTERPOLATION_BRACE_REST] && scanner->interpolation_stack.size > 0 && lexer->lookahead == '}') {
+        Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
+        if (current_interpolation->open_brace_count > 1) {
+            uint8_t rest = current_interpolation->open_brace_count - 1;
+            while (rest > 0 && lexer->lookahead == '}') {
+                advance(lexer);
+                rest--;
+            }
+            lexer->mark_end(lexer);
+            lexer->result_symbol = INTERPOLATION_BRACE_REST;
+            return rest == 0;
+        }
     }
 
     if (valid_symbols[INTERPOLATION_END_QUOTE] && scanner->interpolation_stack.size > 0) {
@@ -532,7 +485,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         did_advance = did_advance || quote_count > 0;
     }
 
-    if (valid_symbols[INTERPOLATION_OPEN_BRACE] && scanner->interpolation_stack.size > 0) {
+    if (valid_symbols[INTERPOLATION_BRACE] && scanner->interpolation_stack.size > 0) {
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
         if (did_advance) lexer->mark_end(lexer);
@@ -562,30 +515,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
             }
             lexer->mark_end(lexer);
             current_interpolation->open_brace_count = brace_advanced;
-            lexer->result_symbol = INTERPOLATION_OPEN_BRACE;
+            lexer->result_symbol = INTERPOLATION_BRACE;
             return true;
         }
-    }
-
-    if (valid_symbols[INTERPOLATION_CLOSE_BRACE] && scanner->interpolation_stack.size > 0) {
-        uint8_t brace_advanced = 0;
-        Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
-
-        while (is_whitespace(lexer->lookahead)) advance(lexer);
-
-        while (lexer->lookahead == '}') {
-            advance(lexer);
-            brace_advanced++;
-
-            if (brace_advanced == current_interpolation->open_brace_count) {
-                current_interpolation->open_brace_count = 0;
-                lexer->mark_end(lexer);
-                lexer->result_symbol = INTERPOLATION_CLOSE_BRACE;
-                return true;
-            }
-        }
-
-        return false;
     }
 
     if (valid_symbols[INTERPOLATION_STRING_CONTENT] && scanner->interpolation_stack.size > 0) {
@@ -621,19 +553,11 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 }
             }
 
-            if ((raw || verbatim || regular) && lexer->lookahead == '{') {
+            if (lexer->lookahead == '{') {
                 lexer->mark_end(lexer);
-                while (lexer->lookahead == '{' && brace_advanced < current_interpolation->open_brace_count) {
-                    advance(lexer);
-                    brace_advanced++;
-                }
-                if (brace_advanced == current_interpolation->open_brace_count &&
-                    (brace_advanced == 0 || lexer->lookahead != '{')) {
-                    return did_advance;
-                }
+                return did_advance;
             }
 
-            if (lexer->lookahead != '{') brace_advanced = 0;
             advance(lexer);
             did_advance = true;
         }
@@ -643,6 +567,62 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     }
 
     return false;
+}
+
+// Reads an operator of at least two characters. C# always takes the longest operator, except that a `>` may also close
+// type arguments, before which no assignment or comparison starts.
+static bool scan_operator(TSLexer *lexer, const bool *valid_symbols) {
+    int32_t first = lexer->lookahead;
+    advance(lexer);
+    int32_t second = lexer->lookahead;
+    if (first == '>') {
+        unsigned length = 1 + consume_run(lexer, '>');
+        if (lexer->lookahead != '=' || length > 3) return false;
+        return finish_operator(lexer, valid_symbols, length == 1 ? GREATER_EQUAL : ASSIGNMENT_OPERATOR) &&
+            lexer->lookahead != '>';
+    }
+    if (first == ':') {
+        // An interpolation format may start with a second `:`, and a `::` always precedes a name.
+        if (second != ':') return false;
+        finish_operator(lexer, valid_symbols, DOUBLE_COLON);
+        while (is_whitespace(lexer->lookahead)) advance(lexer);
+        return valid_symbols[DOUBLE_COLON] && (is_id_start(lexer->lookahead) || is_ascii_in(lexer->lookahead, "@\\"));
+    }
+    if (second == first && is_ascii_in(first, "=&|+-")) {
+        return finish_operator(lexer, valid_symbols,
+                               first == '=' ? EQUAL
+                               : first == '&' ? LOGICAL_AND
+                               : first == '|' ? LOGICAL_OR
+                               : first == '+' ? INCREMENT
+                                              : DECREMENT);
+    }
+    if (second == '>' && first == '=') return finish_operator(lexer, valid_symbols, ARROW);
+    if (second == '>' && first == '-') return finish_operator(lexer, valid_symbols, POINTER_ARROW);
+    if (second != '=') return false;
+    return finish_operator(lexer, valid_symbols, first == '!' ? NOT_EQUAL : ASSIGNMENT_OPERATOR);
+}
+
+// Ends an operator, of which only a last `=` or a repeated character may still be ahead.
+static bool finish_operator(TSLexer *lexer, const bool *valid_symbols, enum TokenType token) {
+    if (token != COALESCE) advance(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = token;
+    return valid_symbols[token];
+}
+
+// Reads the rest of a raw string after its opening quotes. An unterminated one extends to the end of the input.
+static bool scan_raw_string(TSLexer *lexer, unsigned quotes) {
+    skip_raw_string(lexer, quotes);
+    lexer->mark_end(lexer);
+    if (lexer->lookahead == 'u' || lexer->lookahead == 'U') {
+        advance(lexer);
+        if (lexer->lookahead == '8') {
+            advance(lexer);
+            lexer->mark_end(lexer);
+        }
+    }
+    lexer->result_symbol = RAW_STRING_LITERAL;
+    return true;
 }
 
 #include "pragmaDirectives.h"
@@ -672,39 +652,16 @@ static bool scan_file_directive_kind(TSLexer *lexer) {
     return true;
 }
 
-// code-gauge-allow functionCognitiveComplexity -- Quote-width and brace-count synchronization share the active interpolation frame.
-// code-gauge-allow functionNcss -- Quote-width and brace-count synchronization share the active interpolation frame.
 static bool scan_interpolation_recovery(Scanner *scanner, TSLexer *lexer) {
     Interpolation *interpolation = array_back(&scanner->interpolation_stack);
-    bool closes_hole = lexer->lookahead == '}';
-    bool line_end = false;
-    if (closes_hole) {
-        if (!interpolation->open_brace_count) return false;
-        unsigned braces = 0;
-        while (lexer->lookahead == '}' && braces < interpolation->open_brace_count) {
-            advance(lexer);
-            braces++;
-        }
-        if (braces != interpolation->open_brace_count) return false;
-        lexer->mark_end(lexer);
-        if (is_regular(interpolation) && !is_verbatim(interpolation)) {
-            while (is_directive_horizontal(lexer->lookahead)) advance(lexer);
-            line_end = is_line_terminator(lexer->lookahead);
-        }
-    }
     unsigned quotes = 0;
     while (lexer->lookahead == '"' && quotes < interpolation->quote_count) {
         advance(lexer);
         quotes++;
     }
-    if (!line_end && (!quotes || quotes != interpolation->quote_count || lexer->lookahead == '"')) return false;
-    if (closes_hole) {
-        interpolation->open_brace_count = 0;
-        lexer->result_symbol = INTERPOLATION_CLOSE_BRACE;
-    } else {
-        array_pop(&scanner->interpolation_stack);
-        lexer->result_symbol = INTERPOLATION_END_QUOTE;
-    }
+    if (!quotes || quotes != interpolation->quote_count || lexer->lookahead == '"') return false;
+    array_pop(&scanner->interpolation_stack);
+    lexer->result_symbol = INTERPOLATION_END_QUOTE;
     return true;
 }
 
@@ -714,7 +671,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
         if (is_line_terminator(lexer->lookahead)) line_start = true;
         skip(lexer);
     }
-    if (scanner->interpolation_stack.size && (lexer->lookahead == '"' || lexer->lookahead == '}')) {
+    if (scanner->interpolation_stack.size && lexer->lookahead == '"') {
         return scan_interpolation_recovery(scanner, lexer);
     }
     if (lexer->lookahead != '#') return false;
@@ -725,16 +682,6 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
 }
 
 #include "preprocInactive.h"
-
-typedef char QuestionKeyword[sizeof("stackalloc")];
-
-static bool is_word(const char *word, size_t length, const QuestionKeyword *words, size_t count) {
-    if (length >= sizeof *words) return false;
-    for (size_t i = 0; i < count; i++) {
-        if (buf_equals(word, length, words[i])) return true;
-    }
-    return false;
-}
 
 // Skips the rest of a verbatim string after its `@"`: it spans lines and escapes a quote by doubling it.
 static void skip_verbatim_string(TSLexer *lexer) {
@@ -798,22 +745,22 @@ typedef enum {
 } QuestionReading;
 
 static QuestionReading name_ends_type(TSLexer *lexer) {
-    static const QuestionKeyword operators[] = {"is", "as", "switch", "with"};
+    static const Word operators[] = {"is", "as", "switch", "with"};
     if (lexer->lookahead == '{' || lexer->lookahead == '@') return NULLABLE;
-    if (is_ascii_in(lexer->lookahead, "(<#")) return NULLABLE_OR_TERNARY;
+    if (is_ascii_in(lexer->lookahead, "(<#.")) return NULLABLE_OR_TERNARY;
     if (is_id_start(lexer->lookahead)) {
-        QuestionKeyword word;
+        Word word;
         size_t length = consume_identifier_into(lexer, word, sizeof word);
         return is_word(word, length, operators, sizeof operators / sizeof *operators) ? TERNARY : NULLABLE;
     }
     if (is_ascii_in(lexer->lookahead, ";,)")) return NULLABLE;
     if (lexer->lookahead != '=') return TERNARY;
     advance(lexer);
-    return lexer->lookahead == '=' || lexer->lookahead == '>' ? TERNARY : NULLABLE_OR_TERNARY;
+    return lexer->lookahead == '=' ? TERNARY : NULLABLE_OR_TERNARY;
 }
 
 static bool is_predefined_type(const char *word, size_t length) {
-    static const QuestionKeyword types[] = {
+    static const Word types[] = {
         "bool", "byte", "char", "decimal", "double", "float", "int", "long", "object", "sbyte", "short", "string",
         "uint", "ulong", "ushort", "void",
     };
@@ -823,14 +770,15 @@ static bool is_predefined_type(const char *word, size_t length) {
 // Reads a `?` after a type, followed by an identifier: the identifier names a declaration or a local function, or is a
 // keyword that continues a pattern or an expression after a type.
 static QuestionReading identifier_follows_type(TSLexer *lexer, bool verbatim) {
-    static const QuestionKeyword expression_starts[] = {
-        "new", "typeof", "default", "null", "true", "false", "this", "base", "sizeof", "checked", "unchecked",
+    static const Word expression_starts[] = {
+        "new", "typeof", "default", "null", "true", "false", "base", "sizeof", "checked", "unchecked",
         "throw", "stackalloc", "delegate", "ref", "static",
     };
-    static const QuestionKeyword type_followers[] = {"in", "is", "as", "switch"};
-    // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`).
-    static const QuestionKeyword contextual[] = {"await", "async", "from", "not", "nameof", "and", "or", "when", "where", "with"};
-    QuestionKeyword word;
+    static const Word type_followers[] = {"in", "is", "as", "switch"};
+    // Contextual keywords may also name a declaration (`DateTime? from = null;`) or be an operand (`c ? when : d`), and
+    // `this` and `operator` follow the type of an indexer or operator.
+    static const Word contextual[] = {"this", "operator", "await", "async", "from", "not", "nameof", "and", "or", "when", "where", "with"};
+    Word word;
     size_t length = consume_identifier_into(lexer, word, sizeof word);
     // A verbatim identifier (`@await`) is never a keyword.
     bool keyword = !verbatim && length < sizeof word;
@@ -868,7 +816,10 @@ static bool consume_access_dot(TSLexer *lexer);
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     lexer->mark_end(lexer);
-    if (lexer->lookahead == '?') return false;
+    if (lexer->lookahead == '?') {
+        advance(lexer);
+        return finish_operator(lexer, valid_symbols, lexer->lookahead == '=' ? ASSIGNMENT_OPERATOR : COALESCE);
+    }
     bool adjacent = lexer->lookahead == '[';
     if (!adjacent && skip_trivia_and_directives(lexer)) return select_question(lexer, valid_symbols, NULLABLE);
     if (lexer->lookahead == '[') return scan_bracket_question(scanner, lexer, valid_symbols, adjacent);
@@ -900,7 +851,7 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
     if (valid_symbols[CREATION_NULLABLE_QUESTION]) return select_question(lexer, valid_symbols, NULLABLE);
     advance(lexer);
     bool rank = starts_rank(lexer);
-    bool ambiguous = valid_symbols[TERNARY_QUESTION] && !valid_symbols[INTERPOLATION_CLOSE_BRACE];
+    bool ambiguous = valid_symbols[TERNARY_QUESTION];
     if (rank) {
         // In an is-pattern even adjacent empty brackets can start a collection arm.
         if (!ambiguous || lexer->lookahead != ']' || !valid_symbols[PATTERN_TYPE_END] || !valid_symbols[NULLABLE_QUESTION]) {
@@ -908,7 +859,10 @@ static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *
         }
         lexer->result_symbol = NULLABLE_QUESTION;
     } else {
-        if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) return select_question(lexer, valid_symbols, TERNARY);
+        if (!valid_symbols[CONDITIONAL_ACCESS_QUESTION]) {
+            // `new T?[n]` creates an array of nullable elements.
+            return select_question(lexer, valid_symbols, adjacent ? NULLABLE_OR_TERNARY : TERNARY);
+        }
         lexer->result_symbol = CONDITIONAL_ACCESS_QUESTION;
         if (adjacent || !ambiguous) return true;
     }
@@ -1077,10 +1031,10 @@ static int32_t probe_next(TSLexer *lexer, unsigned nesting, unsigned depth, ArmP
     if (skip_trivia_and_directives(lexer)) return '/';
     if (at_eof(lexer)) return -1;
     if (!nesting && !depth && is_id_start(lexer->lookahead)) {
-        static const QuestionKeyword clauses[] = {"from", "join", "on", "equals", "into", "let", "orderby",
+        static const Word clauses[] = {"from", "join", "on", "equals", "into", "let", "orderby",
                                                   "ascending", "descending", "where", "group", "by", "select"};
-        static const QuestionKeyword literals[] = {"true", "false", "null", "this", "base"};
-        QuestionKeyword word;
+        static const Word literals[] = {"true", "false", "null", "this", "base"};
+        Word word;
         size_t length = consume_identifier_into(lexer, word, sizeof word);
         if (buf_equals(word, length, "is") || (arm->nested_bracket && buf_equals(word, length, "as"))) arm->pattern = true;
         if (is_word(word, length, clauses, sizeof clauses / sizeof *clauses)) return QUERY_DELIMITER;

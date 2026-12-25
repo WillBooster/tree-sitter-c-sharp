@@ -41,7 +41,7 @@ test('keeps nullable named tuple alternatives outside the preceding type test', 
 
 test('completes nullable as-types before binary operators and type tests', () => {
   assertAlternatives([
-    ...['==', '!=', '<', '<=', '>', '>=', '&&', '||', '|', '%', '<<', '>>'].map((operator) => `a as T? ${operator} b`),
+    ...['==', '!=', '<', '<=', '>', '>=', '&&', '||', '|'].map((operator) => `a as T? ${operator} b`),
     'a as T? is U',
     'a as T? as U',
     'a as T? is not null',

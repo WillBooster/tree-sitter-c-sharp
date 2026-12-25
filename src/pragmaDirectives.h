@@ -8,7 +8,7 @@ static void skip_pragma_space(TSLexer *lexer);
 static bool is_pragma_end(TSLexer *lexer);
 
 static bool scan_pragma_boundary(TSLexer *lexer) {
-    if (is_directive_identifier_continue(lexer->lookahead)) return false;
+    if (is_id_continue(lexer->lookahead)) return false;
     lexer->mark_end(lexer);
     if (lexer->lookahead == '\\') {
         advance(lexer);
@@ -25,7 +25,7 @@ static bool scan_pragma_text(TSLexer *lexer) {
         name[length++] = (char)lexer->lookahead;
         advance(lexer);
     }
-    if (!is_directive_identifier_continue(lexer->lookahead) && !is_id_continue(lexer->lookahead) &&
+    if (!is_id_continue(lexer->lookahead) &&
         lexer->lookahead != '\\') {
         if (buf_equals(name, length, "warning") && is_structured_pragma_warning(lexer)) return false;
         if (buf_equals(name, length, "checksum") && is_structured_pragma_checksum(lexer)) return false;
@@ -46,7 +46,7 @@ static bool is_structured_pragma_warning(TSLexer *lexer) {
         advance(lexer);
     }
     if (!buf_equals(action, length, "disable") && !buf_equals(action, length, "restore")) return false;
-    if (lexer->lookahead == '\\' || is_directive_identifier_continue(lexer->lookahead)) return false;
+    if (lexer->lookahead == '\\' || is_id_continue(lexer->lookahead)) return false;
     skip_pragma_space(lexer);
     if (lexer->eof(lexer) || is_line_terminator(lexer->lookahead)) return true;
     if (lexer->lookahead == '/') {
@@ -59,8 +59,8 @@ static bool is_structured_pragma_warning(TSLexer *lexer) {
 // An identifier with a Unicode escape keeps the structured reading, whose grammar validates it.
 static bool is_structured_pragma_warning_list(TSLexer *lexer) {
     for (;;) {
-        if (!is_directive_identifier_continue(lexer->lookahead)) return lexer->lookahead == '\\';
-        while (is_directive_identifier_continue(lexer->lookahead)) advance(lexer);
+        if (!is_id_continue(lexer->lookahead)) return lexer->lookahead == '\\';
+        while (is_id_continue(lexer->lookahead)) advance(lexer);
         if (lexer->lookahead == '\\') return true;
         skip_pragma_space(lexer);
         if (lexer->lookahead != ',') return is_pragma_end(lexer);

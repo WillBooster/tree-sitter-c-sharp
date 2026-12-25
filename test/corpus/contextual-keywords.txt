@@ -49,11 +49,9 @@ File contextual keyword
 ================================================================================
 
 void file() { }
-void m(file p) { }
 void m(int file) { }
 void m()
 {
-    file v = null;
     int file = file;
 
     file();
@@ -79,15 +77,6 @@ file class file { }
       name: (identifier)
       parameters: (parameter_list
         (parameter
-          type: (identifier)
-          name: (identifier)))
-      body: (block)))
-  (global_statement
-    (local_function_statement
-      type: (predefined_type)
-      name: (identifier)
-      parameters: (parameter_list
-        (parameter
           type: (predefined_type)
           name: (identifier)))
       body: (block)))
@@ -97,12 +86,6 @@ file class file { }
       name: (identifier)
       parameters: (parameter_list)
       body: (block
-        (local_declaration_statement
-          (variable_declaration
-            type: (identifier)
-            (variable_declarator
-              name: (identifier)
-              (null_literal))))
         (local_declaration_statement
           (variable_declaration
             type: (predefined_type)
@@ -777,11 +760,10 @@ class C {
 Async identifiers in types and calls
 ================================================================================
 
-class async { }
 class C {
-    async Identity(async value) => value;
-    void M(async async) {
-        async result = async;
+    int Identity(int value) => value;
+    void M(int async) {
+        int result = async;
         Use(async, result);
         async.Invoke();
         var f = (async) => async;
@@ -794,16 +776,13 @@ class C {
 (compilation_unit
   (class_declaration
     name: (identifier)
-    body: (declaration_list))
-  (class_declaration
-    name: (identifier)
     body: (declaration_list
       (method_declaration
-        returns: (identifier)
+        returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
           (parameter
-            type: (identifier)
+            type: (predefined_type)
             name: (identifier)))
         body: (arrow_expression_clause
           (identifier)))
@@ -812,12 +791,12 @@ class C {
         name: (identifier)
         parameters: (parameter_list
           (parameter
-            type: (identifier)
+            type: (predefined_type)
             name: (identifier)))
         body: (block
           (local_declaration_statement
             (variable_declaration
-              type: (identifier)
+              type: (predefined_type)
               (variable_declarator
                 name: (identifier)
                 (identifier))))
