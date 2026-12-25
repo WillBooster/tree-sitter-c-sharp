@@ -98,7 +98,6 @@ module.exports = grammar({
     [$.parenthesized_pattern, $._parenthesized_pattern_with_designation],
 
     [$.expression_element, $.argument],
-    [$.spread_element, $.range_expression],
     [$.collection_expression, $.list_pattern],
 
     [$._reserved_identifier, $.modifier],
@@ -135,7 +134,6 @@ module.exports = grammar({
     [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
     [$.union_declaration, $._reserved_identifier],
     [$.modifier, $.unsafe_expression],
-    [$.slice_pattern, $.range_expression],
     [$.pattern, $._nonconstant_pattern],
     [$._name, $._is_constant_pattern],
     [$._is_constant_pattern, $.lvalue_expression],
@@ -1135,7 +1133,7 @@ module.exports = grammar({
         )
       ),
 
-    slice_pattern: ($) => prec.dynamic(1, prec.right(PREC.RANGE, seq('..', optional($.pattern)))),
+    slice_pattern: ($) => seq(elementSpread(), optional($.pattern)),
 
     recursive_pattern: ($) =>
       prec.left(
@@ -1831,7 +1829,7 @@ module.exports = grammar({
 
     expression_element: ($) => prec(1, $.expression),
 
-    spread_element: ($) => prec.dynamic(1, prec(PREC.RANGE, seq('..', $.expression))),
+    spread_element: ($) => seq(elementSpread(), $.expression),
 
     initializer_expression: ($) => seq('{', commaSep($.expression), optional(','), '}'),
 
@@ -1859,7 +1857,12 @@ module.exports = grammar({
     stackalloc_expression: ($) =>
       prec.left(seq('stackalloc', field('type', $.array_type), optional($.initializer_expression))),
 
-    range_expression: ($) => prec.right(PREC.RANGE, seq(optional($.expression), '..', optional($.expression))),
+    // The compiler reads `(start)..end` as a range, which must outweigh the cast (+1) of `..end` to a type `start`.
+    range_expression: ($) =>
+      prec.right(
+        PREC.RANGE,
+        choice(prec.dynamic(2, seq($.expression, '..', optional($.expression))), seq('..', optional($.expression)))
+      ),
 
     tuple_expression: ($) => seq('(', commaSep2(alias($._tuple_argument, $.argument)), ')'),
 
@@ -2300,6 +2303,14 @@ function sep1(rule, separator) {
  */
 function sep(rule, separator) {
   return optional(sep1(rule, separator));
+}
+
+/**
+ * A `..` that begins a collection or list-pattern element spreads the entire element (`[.. a ?? b]`). The token
+ * outranks the range operator, which would otherwise take only the first operand (`(.. a) ?? b`).
+ */
+function elementSpread() {
+  return alias(token(prec(1, '..')), '..');
 }
 
 function nullableQuestion() {
