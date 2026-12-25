@@ -87,11 +87,16 @@ static inline bool is_line_terminator(int32_t c) {
     return c == '\r' || c == '\n' || c == 0x85 || c == 0x2028 || c == 0x2029;
 }
 
-// Use a fixed set for end-of-input lookahead: `iswspace` depends on the C library and locale (it rejects NBSP on macOS).
-// Line terminators that remain here are handled by the grammar when end-of-input lookahead fails.
-static inline bool is_space_but_line_feed(int32_t c) {
-    return c == '\t' || c == '\v' || c == '\f' || c == '\r' || c == ' ' || c == 0xA0 || c == 0x3000 || c == 0xFEFF;
+// Use a fixed set: `iswspace` depends on the C library and locale (it rejects NBSP on macOS).
+static inline bool is_directive_horizontal(int32_t c) {
+    return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
+        (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
 }
+
+// Line terminators that remain here are handled by the grammar when end-of-input lookahead fails.
+static inline bool is_space_but_line_feed(int32_t c) { return c == '\r' || is_directive_horizontal(c); }
+
+static inline bool is_whitespace(int32_t c) { return is_directive_horizontal(c) || is_line_terminator(c); }
 
 static unsigned consume_run(TSLexer *lexer, int32_t c);
 static bool skip_block_comment(TSLexer *lexer);
@@ -101,7 +106,7 @@ static void advance_to_line_end(TSLexer *lexer);
 static bool skip_ws_and_comments(TSLexer *lexer) {
     for (;;) {
         int32_t c = lexer->lookahead;
-        if (is_space_but_line_feed(c) || is_line_terminator(c)) {
+        if (is_whitespace(c)) {
             advance(lexer);
             continue;
         }
@@ -211,7 +216,7 @@ static bool consume_lambda_element(TSLexer *lexer, bool *saw_hard_modifier);
 // code-gauge-allow functionCognitiveComplexity -- Parameter-list commas and balanced-group closing share the speculative cursor until `=>` is confirmed.
 // code-gauge-allow functionNcss -- Parameter-list commas and balanced-group closing share the speculative cursor until `=>` is confirmed.
 static LambdaScanResult scan_lambda_paren_open(TSLexer *lexer) {
-    while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+    while (is_whitespace(lexer->lookahead)) skip(lexer);
     if (lexer->lookahead != '(') return LAMBDA_SCAN_NO_PAREN;
     advance(lexer);
     lexer->mark_end(lexer);
@@ -276,7 +281,6 @@ static bool scan_preproc_arg(TSLexer *lexer, enum TokenType symbol) {
     return true;
 }
 
-static bool is_directive_horizontal(int32_t c);
 static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
@@ -344,12 +348,12 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     if ((valid_symbols[CONDITIONAL_ACCESS_QUESTION] || valid_symbols[NULLABLE_QUESTION] || valid_symbols[TERNARY_QUESTION] ||
          valid_symbols[CREATION_NULLABLE_QUESTION]) &&
         !valid_symbols[OPT_SEMI]) {
-        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        while (is_whitespace(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '?') return scan_question(scanner, lexer, valid_symbols);
     }
 
     if ((valid_symbols[TYPE_LIST_OPEN] || valid_symbols[LESS_THAN]) && !valid_symbols[OPT_SEMI]) {
-        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        while (is_whitespace(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '<') return scan_less_than(lexer, valid_symbols);
     }
 
@@ -379,7 +383,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
                 while (is_line_terminator(lexer->lookahead)) advance(lexer);
                 lexer->mark_end(lexer);
             }
-            while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) advance(lexer);
+            while (is_whitespace(lexer->lookahead)) advance(lexer);
             scanner->next_file_directive = scan_file_directive_prefix(lexer);
             lexer->result_symbol = valid_symbols[FILE_DIRECTIVE_NEWLINE] ? FILE_DIRECTIVE_NEWLINE : DIRECTIVE_NEWLINE;
             return true;
@@ -395,12 +399,17 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     if (valid_symbols[OPT_SEMI]) {
         lexer->result_symbol = OPT_SEMI;
-        if (lexer->lookahead == ';') advance(lexer);
+        lexer->mark_end(lexer);
+        while (is_whitespace(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead == ';') {
+            advance(lexer);
+            lexer->mark_end(lexer);
+        }
         return true;
     }
 
     if (valid_symbols[RAW_STRING_START]) {
-        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        while (is_whitespace(lexer->lookahead)) skip(lexer);
 
         quote_count = consume_run(lexer, '"');
         if (quote_count >= 3) {
@@ -441,7 +450,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
 
     if (valid_symbols[INTERPOLATION_REGULAR_START] || valid_symbols[INTERPOLATION_VERBATIM_START] ||
         valid_symbols[INTERPOLATION_RAW_START]) {
-        while (is_unicode_whitespace(lexer->lookahead)) skip(lexer);
+        while (is_whitespace(lexer->lookahead)) skip(lexer);
 
         bool is_verbatim = lexer->lookahead == '@';
         if (is_verbatim) advance(lexer);
@@ -561,7 +570,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         uint8_t brace_advanced = 0;
         Interpolation *current_interpolation = array_back(&scanner->interpolation_stack);
 
-        while (is_unicode_whitespace(lexer->lookahead)) advance(lexer);
+        while (is_whitespace(lexer->lookahead)) advance(lexer);
 
         while (lexer->lookahead == '}') {
             advance(lexer);
@@ -635,11 +644,6 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
     return false;
 }
 
-static bool is_directive_horizontal(int32_t c) {
-    return c == ' ' || c == '\t' || c == '\v' || c == '\f' || c == 0xA0 || c == 0x1680 ||
-        (c >= 0x2000 && c <= 0x200A) || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
-}
-
 #include "pragmaDirectives.h"
 
 // code-gauge-allow functionCognitiveComplexity -- Directive-kind recognition and fallback share the source line and marked token end.
@@ -705,7 +709,7 @@ static bool scan_interpolation_recovery(Scanner *scanner, TSLexer *lexer) {
 
 static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_directive) {
     bool line_start = next_file_directive;
-    while (is_directive_horizontal(lexer->lookahead) || is_line_terminator(lexer->lookahead)) {
+    while (is_whitespace(lexer->lookahead)) {
         if (is_line_terminator(lexer->lookahead)) line_start = true;
         skip(lexer);
     }

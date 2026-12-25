@@ -17,7 +17,7 @@ static QuestionScanResult scan_record_keyword(TSLexer *lexer, const bool *valid_
     if ((!valid_symbols[RECORD_KEYWORD] && !member_modifier) || valid_symbols[DIRECTIVE_NEWLINE] ||
         valid_symbols[FILE_DIRECTIVE_NEWLINE] || valid_symbols[PRAGMA_TEXT] || valid_symbols[PRAGMA_BOUNDARY])
         return QUESTION_NOT_STARTED;
-    while (is_space_but_line_feed(lexer->lookahead) || is_line_terminator(lexer->lookahead)) skip(lexer);
+    while (is_whitespace(lexer->lookahead)) skip(lexer);
     int32_t first = lexer->lookahead;
     if (first != 'r' && !(member_modifier && (first == 'p' || first == 'f'))) return QUESTION_NOT_STARTED;
     char word[8];
