@@ -685,3 +685,35 @@ public static class E
             parameters: (parameter_list)
             body: (arrow_expression_clause
               (identifier))))))))
+
+================================================================================
+Primary constructor base arguments before a directive
+================================================================================
+
+class Tunnel(Options options, Tunnel tail) : LoggingTunnel(options, tail)
+#pragma warning disable CS9113
+{
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (parameter_list
+      (parameter
+        (identifier)
+        (identifier))
+      (parameter
+        (identifier)
+        (identifier)))
+    (base_list
+      (identifier)
+      (argument_list
+        (argument
+          (identifier))
+        (argument
+          (identifier))))
+    (preproc_pragma
+      (identifier))
+    (declaration_list)))

@@ -66,9 +66,11 @@ clone Mirror https://github.com/MirrorNetworking/Mirror ff17fbdad17dd9229a9fb1e1
 clone Newtonsoft.Json https://github.com/JamesNK/Newtonsoft.Json 52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa # MIT
 clone nunit https://github.com/nunit/nunit 803adc6b56ec4cba1e917204b1f5797f2d879361 # MIT
 clone orchard https://github.com/OrchardCMS/orchard 8c47962e3c1ae025fc65d585f41d0ad9897d90b2 # BSD-3-Clause
+clone orleans https://github.com/dotnet/orleans 5fed23ed36a16202a5f38f476499f9e3effb80de '/src/api/Orleans.Durable/' "${generated[@]}" # MIT
 clone PowerToys https://github.com/microsoft/PowerToys e73df95473f3796bf96100a74afecf50785d8cc2 # MIT
 clone roslyn https://github.com/dotnet/roslyn f1a3b89687417a8749a6c554e2bb1fbe39630dc0 '/src/Compilers/Core/Portable/' '/src/Compilers/CSharp/Portable/' '!/src/Compilers/CSharp/Portable/Generated/' "${generated[@]}" # MIT
 clone runtime https://github.com/dotnet/runtime 6d574553e558082e62acb45eec182efb57f44762 '/src/libraries/System.Net.Http/src/' '/src/libraries/System.Private.CoreLib/src/' '/src/libraries/System.Text.Json/src/' '!*.wit.*.cs' '!WasiHttp.cs' '!WasiPoll.cs' '!CharUnicodeInfoData.cs' '!EncodingData.cs' '!/src/libraries/System.Private.CoreLib/src/System/Diagnostics/Tracing/TraceLogging/EnumHelper.cs' "${generated[@]}" # MIT
+clone StackExchange.Redis https://github.com/StackExchange/StackExchange.Redis 9b6ce9c64e82ee3ad52157309874cda4718565e6 '/tests/StackExchange.Redis.Tests/TransportMaintenance*' "${generated[@]}" # MIT
 
 files=$(mktemp)
 output=$(mktemp)

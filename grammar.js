@@ -122,7 +122,6 @@ module.exports = grammar({
 
     [$.event_declaration, $.variable_declarator],
 
-    [$.base_list],
     [$.using_directive, $.modifier],
     [$.using_directive],
 
@@ -337,7 +336,8 @@ module.exports = grammar({
     _type_header: ($) =>
       seq(
         field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list, $.base_list)),
+        repeat(choice($.type_parameter_list, $.parameter_list)),
+        repeat($.base_list),
         optional($._type_constraints)
       ),
 
@@ -641,7 +641,9 @@ module.exports = grammar({
         repeat($.attribute_list),
         choice(
           repeat($.modifier),
-          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier)))
+          prec.dynamic(1, seq(repeat($.modifier), alias('partial', $.modifier), repeat($.modifier))),
+          // Only directly before the name, as `safe` may precede other modifiers of a method (`safe extern int M()`).
+          prec.dynamic(1, seq(repeat($.modifier), alias('safe', $.modifier)))
         ),
         field('name', choice($.identifier, alias(sym('_record_constructor'), $.identifier))),
         field('parameters', $.parameter_list),
@@ -750,7 +752,13 @@ module.exports = grammar({
       ),
 
     _parameter_array: ($) =>
-      seq(repeat($.attribute_list), 'params', field('type', $.type), field('name', $.identifier)),
+      seq(
+        repeat($.attribute_list),
+        optional(alias('scoped', $.modifier)),
+        'params',
+        field('type', $.type),
+        field('name', $.identifier)
+      ),
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
 
