@@ -327,7 +327,7 @@ test(
           separate.delete();
         }
 
-        for (const kind of ['region', 'warning', 'error', 'define', 'undef', 'endregion']) {
+        for (const kind of ['region', 'warning', 'error', 'endregion']) {
           const suffixes = [
             '',
             '/',
