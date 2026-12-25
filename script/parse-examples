@@ -63,6 +63,7 @@ clone aspire https://github.com/dotnet/aspire 47a0c00c387b4aa7bcc3db427512b9f028
 clone aspnetcore https://github.com/dotnet/aspnetcore d9f12370740b5a2a09b9f878d7ce77bf9c02dbb3 '/src/Components/*/src/' '/src/Http/*/src/' '/src/Mvc/*/src/' '/src/Servers/Kestrel/Core/src/' '/src/SignalR/server/Core/src/' '!/src/Http/Http.Results/src/ResultsCache.StatusCodes.cs' '!/src/Http/Routing/src/Matching/ILEmitTrieFactory.cs' "${generated[@]}" # MIT
 clone efcore https://github.com/dotnet/efcore 6228424d241924132ea7f4e9190a8b6b5d15f51a '/src/EFCore/' '/src/EFCore.Relational/' '/src/EFCore.SqlServer/' "${generated[@]}" # MIT
 clone eShop https://github.com/dotnet/eShop f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd '/src/' '!Migrations/' '!/src/ClientApp/Services/Basket/Protos/' "${generated[@]}" # MIT
+clone MantleCMS https://github.com/gordon-matt/MantleCMS cee194241e05cbf8db9cc183786d0edabc908f19 '/Mantle.Web.Abstractions/Helpers/' "${generated[@]}" # MIT
 clone Mirror https://github.com/MirrorNetworking/Mirror ff17fbdad17dd9229a9fb1e1ffd7ee58ce33e1f8 '/Assets/Mirror/' '!/Assets/Mirror/Tests/' "${generated[@]}" # MIT
 clone Newtonsoft.Json https://github.com/JamesNK/Newtonsoft.Json 52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa # MIT
 clone nunit https://github.com/nunit/nunit 803adc6b56ec4cba1e917204b1f5797f2d879361 # MIT
