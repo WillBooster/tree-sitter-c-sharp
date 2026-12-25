@@ -58,7 +58,10 @@ export TREE_SITTER_LIBDIR=$PWD/.tmp/tree-sitter-lib
 # game code) and libraries in ASP.NET Core, Blazor, EF Core, .NET MAUI, WPF, WinUI, and Unity, along with the .NET base
 # class libraries and the C# compiler, whose sources select platforms with `#if`. Patterns exclude tests, files that
 # tools generate, and files with syntax errors inside `#if` blocks that no build enables.
+# A pattern may still select a single file of these kinds that reproduces a fixed defect, such as the API listing of
+# Orleans and the test of StackExchange.Redis.
 generated=('!*.Designer.cs' '!*.Generated.cs' '!*.generated.cs' '!*.g.cs')
+clone aspire https://github.com/dotnet/aspire 47a0c00c387b4aa7bcc3db427512b9f0288e767a '/src/Shared/ConsoleLogs/' "${generated[@]}" # MIT
 clone aspnetcore https://github.com/dotnet/aspnetcore d9f12370740b5a2a09b9f878d7ce77bf9c02dbb3 '/src/Components/*/src/' '/src/Http/*/src/' '/src/Mvc/*/src/' '/src/Servers/Kestrel/Core/src/' '/src/SignalR/server/Core/src/' '!/src/Http/Http.Results/src/ResultsCache.StatusCodes.cs' '!/src/Http/Routing/src/Matching/ILEmitTrieFactory.cs' "${generated[@]}" # MIT
 clone efcore https://github.com/dotnet/efcore 6228424d241924132ea7f4e9190a8b6b5d15f51a '/src/EFCore/' '/src/EFCore.Relational/' '/src/EFCore.SqlServer/' "${generated[@]}" # MIT
 clone eShop https://github.com/dotnet/eShop f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd '/src/' '!Migrations/' '!/src/ClientApp/Services/Basket/Protos/' "${generated[@]}" # MIT

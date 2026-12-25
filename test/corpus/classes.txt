@@ -690,7 +690,7 @@ public static class E
 Primary constructor base arguments before a directive
 ================================================================================
 
-class Tunnel(Options options, Tunnel tail) : LoggingTunnel(options, tail)
+class Gate(int x) : Base(x)
 #pragma warning disable CS9113
 {
 }
@@ -702,16 +702,11 @@ class Tunnel(Options options, Tunnel tail) : LoggingTunnel(options, tail)
     (identifier)
     (parameter_list
       (parameter
-        (identifier)
-        (identifier))
-      (parameter
-        (identifier)
+        (predefined_type)
         (identifier)))
     (base_list
       (identifier)
       (argument_list
-        (argument
-          (identifier))
         (argument
           (identifier))))
     (preproc_pragma

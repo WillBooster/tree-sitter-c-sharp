@@ -6145,3 +6145,100 @@ var b = o is (int Id, string Name)[] entries;
                     (identifier)))
                 (array_rank_specifier))
               (identifier))))))))
+
+================================================================================
+Spread elements with lower-precedence operators
+================================================================================
+
+int[] all = [.. head ?? [], .. ready ? tail : [], .. last is null ? [] : last, .. left + right, .. a..b];
+bool ends = all is [1, .. var rest] and [.., 2];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (array_type
+          (predefined_type)
+          (array_rank_specifier))
+        (variable_declarator
+          (identifier)
+          (collection_expression
+            (collection_element
+              (spread_element
+                (binary_expression
+                  (identifier)
+                  (collection_expression))))
+            (collection_element
+              (spread_element
+                (conditional_expression
+                  (identifier)
+                  (identifier)
+                  (collection_expression))))
+            (collection_element
+              (spread_element
+                (conditional_expression
+                  (is_pattern_expression
+                    (identifier)
+                    (constant_pattern
+                      (null_literal)))
+                  (collection_expression)
+                  (identifier))))
+            (collection_element
+              (spread_element
+                (binary_expression
+                  (identifier)
+                  (identifier))))
+            (collection_element
+              (spread_element
+                (range_expression
+                  (identifier)
+                  (identifier)))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (predefined_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (and_pattern
+              (list_pattern
+                (constant_pattern
+                  (integer_literal))
+                (slice_pattern
+                  (declaration_pattern
+                    (implicit_type)
+                    (identifier))))
+              (list_pattern
+                (slice_pattern)
+                (constant_pattern
+                  (integer_literal))))))))))
+
+
+================================================================================
+Range from a parenthesized start
+================================================================================
+
+var part = text[(start)..match.Index];
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (element_access_expression
+            (identifier)
+            (bracketed_argument_list
+              (argument
+                (range_expression
+                  (parenthesized_expression
+                    (identifier))
+                  (member_access_expression
+                    (identifier)
+                    (identifier)))))))))))
