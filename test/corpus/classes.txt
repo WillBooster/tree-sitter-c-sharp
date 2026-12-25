@@ -685,3 +685,25 @@ public static class E
             parameters: (parameter_list)
             body: (arrow_expression_clause
               (identifier))))))))
+
+================================================================================
+Optional semicolons after white space
+================================================================================
+
+struct A { } ;
+class B { }
+;
+interface C { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (struct_declaration
+    (identifier)
+    (declaration_list))
+  (class_declaration
+    (identifier)
+    (declaration_list))
+  (interface_declaration
+    (identifier)
+    (declaration_list)))

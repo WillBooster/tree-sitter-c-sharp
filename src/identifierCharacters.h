@@ -4,7 +4,6 @@
 
 #include "tree_sitter/parser.h"
 #include <string.h>
-#include <wctype.h>
 
 static inline bool buf_equals(const char *buf, size_t n, const char *kw) {
     for (size_t i = 0; i < n; i++) {
@@ -20,10 +19,6 @@ static inline bool is_ascii_in(int32_t c, const char *characters) {
         if (c == (unsigned char)*characters) return true;
     }
     return false;
-}
-
-static inline bool is_unicode_whitespace(int32_t c) {
-    return c >= 0 && (c < 0x80 ? (c == ' ' || (uint32_t)(c - '	') < 5) : iswspace((wint_t)c) != 0);
 }
 
 static inline bool at_eof(const TSLexer *lexer) {

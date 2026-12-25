@@ -186,3 +186,21 @@ class Z {
         type: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)))))
+
+================================================================================
+Unicode spaces between tokens
+================================================================================
+
+class A { int　x; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (field_declaration
+        (variable_declaration
+          (predefined_type)
+          (variable_declarator
+            (identifier)))))))
