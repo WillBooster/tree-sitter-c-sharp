@@ -673,26 +673,28 @@ const MaxLargeMicroseconds = 5_000_000;
 // Thread CPU time excludes competing test files and background compilation. The growth limit permits roughly n^1.25
 // scaling across a tenfold input increase; the absolute limit also catches a uniformly slow parser.
 function expectBoundedGrowth(small: string, large: string, expectedErrors: ErrorExpectation = true): void {
-  const warmup = parseCpuTime(large, expectedErrors);
-  const smallSamples: ParseCpuSample[] = [];
-  const largeSamples: ParseCpuSample[] = [];
-  let smallFastest = Infinity;
-  let largeFastest = Infinity;
   // On macos-15-intel runners, the thread CPU time of an identical parse rises up to tenfold for seconds at a time.
-  // Such noise only adds time, so further rounds bring the fastest samples closer to the real cost, while super-linear
-  // growth slows every large sample and still fails after the last round.
+  // Such noise only adds time: a single large sample within the limits proves the growth bounded, while a slow small
+  // sample could hide growth, so the small source is measured repeatedly, also after the large one in case a slow phase
+  // ends in between. Super-linear growth slows every large sample and still fails after the last round.
+  const smallSamples = [parseCpuTime(small, expectedErrors), parseCpuTime(small, expectedErrors)];
+  const largeSamples: ParseCpuSample[] = [];
+  let growth = Infinity;
+  let largeFastest = Infinity;
   for (let round = 1; round <= 10; round++) {
-    const smallSample = parseCpuTime(small, expectedErrors);
-    const largeSample = parseCpuTime(large, expectedErrors);
-    smallSamples.push(smallSample);
-    largeSamples.push(largeSample);
-    smallFastest = Math.min(smallFastest, smallSample.cpuMicroseconds);
-    largeFastest = Math.min(largeFastest, largeSample.cpuMicroseconds);
-    if (round >= 3 && largeFastest / smallFastest < MaxGrowth && largeFastest < MaxLargeMicroseconds) return;
+    largeSamples.push(parseCpuTime(large, expectedErrors));
+    smallSamples.push(parseCpuTime(small, expectedErrors));
+    largeFastest = fastestMicroseconds(largeSamples);
+    growth = largeFastest / fastestMicroseconds(smallSamples);
+    if (growth < MaxGrowth && largeFastest < MaxLargeMicroseconds) return;
   }
-  const samples = JSON.stringify({ warmup, smallSamples, largeSamples });
-  expect(largeFastest / smallFastest, samples).toBeLessThan(MaxGrowth);
+  const samples = JSON.stringify({ smallSamples, largeSamples });
+  expect(growth, samples).toBeLessThan(MaxGrowth);
   expect(largeFastest, samples).toBeLessThan(MaxLargeMicroseconds);
+}
+
+function fastestMicroseconds(samples: ParseCpuSample[]): number {
+  return Math.min(...samples.map((sample) => sample.cpuMicroseconds));
 }
 
 function parseCpuTime(source: string, expectedErrors: ErrorExpectation = true): ParseCpuSample {
