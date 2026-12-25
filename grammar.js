@@ -2107,9 +2107,9 @@ module.exports = grammar({
 
     preproc_warning: () => argumentDirective('warning'),
 
-    preproc_define: () => argumentDirective('define'),
+    preproc_define: ($) => seq(preprocessor('define'), $.identifier, directiveEnd()),
 
-    preproc_undef: () => argumentDirective('undef'),
+    preproc_undef: ($) => seq(preprocessor('undef'), $.identifier, directiveEnd()),
 
     file_directive: ($) =>
       seq(

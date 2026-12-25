@@ -98,16 +98,17 @@ If conditions
 Define and undefine directives
 ================================================================================
 
-#define SOMETHING
+#define SOMETHING // note
 #undef BAD
 
 --------------------------------------------------------------------------------
 
 (compilation_unit
   (preproc_define
-    (preproc_arg))
+    (identifier)
+    (comment))
   (preproc_undef
-    (preproc_arg)))
+    (identifier)))
 
 ================================================================================
 Line directives

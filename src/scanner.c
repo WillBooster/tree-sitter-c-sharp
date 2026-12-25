@@ -362,7 +362,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '/') {
             advance(lexer);
-            // The compiler reads only a leading `//` as a comment; `/*` and any later `//` belong to the text.
+            // The compiler reads only a leading `//` as a comment; `/*` and any later `//` belong to the message.
             return lexer->lookahead != '/' && scan_preproc_arg(lexer, PREPROC_ARG);
         }
         if (!at_eof(lexer) && !is_line_terminator(lexer->lookahead)) return scan_preproc_arg(lexer, PREPROC_ARG);

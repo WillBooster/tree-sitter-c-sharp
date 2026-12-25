@@ -4919,10 +4919,10 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": false,
+      "required": true,
       "types": [
         {
-          "type": "preproc_arg",
+          "type": "identifier",
           "named": true
         }
       ]
@@ -5086,10 +5086,10 @@
     "fields": {},
     "children": {
       "multiple": false,
-      "required": false,
+      "required": true,
       "types": [
         {
-          "type": "preproc_arg",
+          "type": "identifier",
           "named": true
         }
       ]

@@ -208,7 +208,7 @@ test('keeps file-directive-looking text inside preprocessor arguments', () => {
   const parser = new Parser();
   parser.setLanguage(language);
   try {
-    for (const kind of ['region', 'endregion', 'define', 'undef', 'error', 'warning']) {
+    for (const kind of ['region', 'endregion', 'error', 'warning']) {
       for (const argument of ['#:foo', '#:sdk X', '#:package Humanizer', '#:/ is not valid here']) {
         const source = `#${kind} ${argument}\nclass C{}`;
         const tree = parser.parse(source)!;
@@ -236,7 +236,7 @@ test('keeps file-directive-looking text inside preprocessor arguments', () => {
 test('preserves classes after directive-looking preprocessor arguments containing comments', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    for (const kind of ['region', 'endregion', 'define', 'undef', 'error', 'warning']) {
+    for (const kind of ['region', 'endregion', 'error', 'warning']) {
       for (const argument of ['#:sdk/*b*/', '#:a/*b*/ more', '#:Newtonsoft.Json/*/x more']) {
         const source = `#${kind} ${argument}\nclass C{}`;
         const tree = parser.parse(source)!;
