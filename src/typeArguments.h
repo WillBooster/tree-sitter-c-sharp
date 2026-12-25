@@ -21,6 +21,8 @@ static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols) {
     if (!valid_symbols[LESS_THAN]) return true;
     bool definite = false;
     bool pattern = valid_symbols[PATTERN_TYPE_END];
+    // No operand of a comparison starts with an attribute.
+    if (valid_symbols[TYPE_LIST_OPEN] && lexer->lookahead == '[') return true;
     if (!valid_symbols[TYPE_LIST_OPEN] || !type_arguments_follow(lexer, &definite)) {
         lexer->result_symbol = LESS_THAN;
     } else if (valid_symbols[AS_TYPE_END] || (definite && pattern)) {
@@ -83,12 +85,13 @@ static bool type_arguments_follow(TSLexer *lexer, bool *definite) {
                 if (!is_ascii_in(c, ".,*]")) return false;
         }
     }
-    return false;
+    // No comparison goes on for so long with nothing but tokens of type arguments.
+    return true;
 }
 
 static bool skip_type_parameter_attributes(TSLexer *lexer) {
     unsigned depth = 0;
-    for (unsigned budget = 256; budget > 0 && !at_eof(lexer); budget--) {
+    for (unsigned budget = 2048; budget > 0 && !at_eof(lexer); budget--) {
         int32_t c = advance_skipping_literal(lexer);
         if (c == '[') depth++;
         if (c == ']' && --depth == 0) return true;

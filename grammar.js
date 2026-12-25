@@ -605,14 +605,9 @@ module.exports = grammar({
         repeat($.attribute_list),
         repeat($.modifier),
         choice('implicit', 'explicit'),
-        repeat1(
-          choice(
-            // Intentionally structured this way for grammar size
-            $.explicit_interface_specifier,
-            'operator',
-            'checked'
-          )
-        ),
+        optional($.explicit_interface_specifier),
+        'operator',
+        optional('checked'),
         field('type', $.type),
         field('parameters', $.parameter_list),
         $._function_body
@@ -1197,7 +1192,7 @@ module.exports = grammar({
 
     subpattern: ($) => prec.right(seq(optional(choice(seq($.expression, ':'), seq($.identifier, ':'))), $.pattern)),
 
-    relational_pattern: ($) => seq(choice('<', '<=', '>', operator('>=')), $._shift_expression),
+    relational_pattern: ($) => seq(choice(lessThan(), '<=', '>', operator('>=')), $._shift_expression),
 
     negated_pattern: ($) => prec(PREC.UNARY, seq('not', $.pattern)),
 
@@ -1232,7 +1227,7 @@ module.exports = grammar({
         $.conditional_expression,
         $.is_pattern_expression,
         $.as_expression,
-        alias($._as_concatenation, $.binary_expression),
+        alias($._as_operation, $.binary_expression),
         $.throw_expression,
         $.lambda_expression,
         $.ref_expression,
@@ -1374,14 +1369,26 @@ module.exports = grammar({
         )
       ),
 
-    // The compiler reads `x as string + y` as `(x as string) + y`.
-    _as_concatenation: ($) =>
-      prec.left(
-        PREC.ADD,
-        seq(
-          field('left', choice($.as_expression, alias($._as_concatenation, $.binary_expression))),
-          field('operator', '+'),
-          field('right', $._shift_expression)
+    // The compiler reads `x as string + y` as `(x as string) + y`, but `x as T * y` as a cast to a pointer type.
+    _as_operation: ($) =>
+      choice(
+        .../** @type {[string, number][]} */ ([
+          ['>>', PREC.SHIFT],
+          ['>>>', PREC.SHIFT],
+          ['<<', PREC.SHIFT],
+          ['+', PREC.ADD],
+          ['-', PREC.ADD],
+          ['/', PREC.MULT],
+          ['%', PREC.MULT],
+        ]).map(([operator, precedence]) =>
+          prec.left(
+            precedence,
+            seq(
+              field('left', choice($.as_expression, alias($._as_operation, $.binary_expression))),
+              field('operator', operator),
+              field('right', $._shift_expression)
+            )
+          )
         )
       ),
 

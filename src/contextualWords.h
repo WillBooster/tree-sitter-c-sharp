@@ -21,7 +21,7 @@ static bool starts_pattern(TSLexer *lexer);
 static bool is_word(const char *word, size_t length, const Word *words, size_t count);
 static size_t read_word(TSLexer *lexer, Word word);
 static bool follow_parentheses(TSLexer *lexer);
-static bool precedes_designations(TSLexer *lexer);
+static bool precedes_designations(TSLexer *lexer, bool adjacent);
 static bool skip_await_trivia(TSLexer *lexer);
 
 #define IS_WORD(word, length, words) is_word(word, length, words, sizeof words / sizeof *words)
@@ -71,6 +71,7 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
 
 static bool keyword_context_follows(TSLexer *lexer, enum TokenType token) {
     if (token == AWAIT_IDENTIFIER) return await_continues_identifier(lexer);
+    bool adjacent = lexer->lookahead == '(';
     if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
     switch (token) {
         case CONTEXTUAL_MODIFIER: return precedes_modified_declaration(lexer);
@@ -82,7 +83,7 @@ static bool keyword_context_follows(TSLexer *lexer, enum TokenType token) {
         case SCOPED_KEYWORD: return precedes_scoped_type(lexer);
         case UNION_KEYWORD: return precedes_union_name(lexer);
         case RECORD_KEYWORD: return precedes_record_name(lexer);
-        default: return lexer->lookahead == '(' ? precedes_designations(lexer) : precedes_name(lexer);
+        default: return lexer->lookahead == '(' ? precedes_designations(lexer, adjacent) : precedes_name(lexer);
     }
 }
 
@@ -100,16 +101,35 @@ static bool precedes_name(TSLexer *lexer) {
     return !IS_WORD(word, length, operators);
 }
 
-// Whether the parenthesized list that the lexer is at has at least two elements, as opposed to the argument of a method named `var`.
-static bool precedes_designations(TSLexer *lexer) {
+// Whether the parenthesized list that the lexer is at deconstructs a value, as opposed to the parameters or arguments of a
+// method named `var`. In a pattern, only the space before the list tells its names from arguments.
+static bool precedes_designations(TSLexer *lexer, bool adjacent) {
     unsigned depth = 0;
-    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
-        int32_t c = advance_skipping_literal(lexer);
-        if (c == ',') return true;
-        depth += is_ascii_in(c, "(") - is_ascii_in(c, ")");
-        if (depth == 0) return false;
+    bool list = false;
+    bool name = false;
+    do {
+        int32_t c = lexer->lookahead;
+        if (is_id_start(c) || is_ascii_in(c, "@\\")) {
+            if (name) return false;
+            advance(lexer);
+            advance_identifier(lexer);
+            name = true;
+        } else {
+            if (!is_ascii_in(c, "(),") || (name && c == '(')) return false;
+            advance(lexer);
+            depth += (c == '(') - (c == ')');
+            list |= c == ',';
+            name = c == ')';
+        }
+        if (!skip_await_trivia(lexer)) return false;
+    } while (depth && !at_eof(lexer));
+    if (!list) return false;
+    if (!adjacent) return true;
+    if (lexer->lookahead == '=') {
+        advance(lexer);
+        return !is_ascii_in(lexer->lookahead, "=>");
     }
-    return false;
+    return precedes_word(lexer, "in", "in");
 }
 
 // Whether `async`, `partial`, or the like modifies what follows: a declaration, whose type may be a tuple, or a lambda.
@@ -216,7 +236,7 @@ static bool is_word(const char *word, size_t length, const Word *words, size_t c
 // Moves behind the bounded, balanced parenthesized group that the lexer is at and the trivia after it.
 static bool follow_parentheses(TSLexer *lexer) {
     unsigned depth = 0;
-    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer); budget--) {
+    for (unsigned budget = 4096; budget > 0 && !at_eof(lexer); budget--) {
         int32_t c = advance_skipping_literal(lexer);
         if (c == '(') depth++;
         if (c == ')' && --depth == 0) return skip_await_trivia(lexer);
