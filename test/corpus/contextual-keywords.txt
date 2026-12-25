@@ -1173,6 +1173,7 @@ class C {
   void Register<[Kept] T>() {
     foreach (Row group in rows) Add(new Row?[group]);
     if (order is bool descending) order = from r in rows orderby r.Id descending, r.Name select r;
+    async handle = null;
     var line = text as string + tail;
     var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
   }
@@ -1248,6 +1249,12 @@ class C {
                       (identifier)))
                   (select_clause
                     (identifier))))))
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (null_literal))))
           (local_declaration_statement
             (variable_declaration
               (implicit_type)

@@ -28,7 +28,6 @@ The grammar is based upon the Roslyn grammar with changes in order to:
 Known gaps:
 
 - `var` and `await` cannot be used as identifiers everywhere they are valid
-- `async`, `file`, `partial`, `required`, `safe`, and `closed` cannot name types
 
 ## Syntax trees
 

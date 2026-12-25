@@ -126,7 +126,12 @@ static bool precedes_modified_declaration(TSLexer *lexer) {
     if (!is_id_start(lexer->lookahead)) return false;
     Word word;
     size_t length = read_word(lexer, word);
-    return !IS_WORD(word, length, OPERATOR_WORDS);
+    if (IS_WORD(word, length, OPERATOR_WORDS)) return false;
+    // A variable name follows a type named `async` or the like.
+    if (!skip_await_trivia(lexer)) return true;
+    if (lexer->lookahead != '=') return !is_ascii_in(lexer->lookahead, ";,)");
+    advance(lexer);
+    return lexer->lookahead == '>';
 }
 
 // Whether `x in` or `T x in` follows, for a type `T` of bounded length.
