@@ -9118,22 +9118,8 @@
           "type": "FIELD",
           "name": "name",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "identifier"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_scoped_keyword"
-                },
-                "named": true,
-                "value": "identifier"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_range_variable"
           }
         },
         {
@@ -9143,6 +9129,24 @@
         {
           "type": "SYMBOL",
           "name": "expression"
+        }
+      ]
+    },
+    "_range_variable": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "identifier"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_scoped_keyword"
+          },
+          "named": true,
+          "value": "identifier"
         }
       ]
     },
@@ -9283,7 +9287,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "identifier"
+          "name": "_range_variable"
         },
         {
           "type": "STRING",

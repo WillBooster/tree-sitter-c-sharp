@@ -1175,6 +1175,8 @@ class C {
     if (order is bool descending) order = from r in rows orderby r.Id descending, r.Name select r;
     async handle = null;
     var names = from scoped in scopes where scoped.Active select scoped.Name;
+    var pairs = from s in xs join scoped in ys on s equals scoped select s;
+    groups.Subscribe(async group => 1);
     var line = text as string + tail;
     var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
   }
@@ -1273,6 +1275,33 @@ class C {
                     (member_access_expression
                       (identifier)
                       (identifier)))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (join_clause
+                    (identifier)
+                    (identifier)
+                    (identifier)
+                    (identifier))
+                  (select_clause
+                    (identifier))))))
+          (expression_statement
+            (invocation_expression
+              (member_access_expression
+                (identifier)
+                (identifier))
+              (argument_list
+                (argument
+                  (lambda_expression
+                    (modifier)
+                    (implicit_parameter)
+                    (integer_literal))))))
           (local_declaration_statement
             (variable_declaration
               (implicit_type)

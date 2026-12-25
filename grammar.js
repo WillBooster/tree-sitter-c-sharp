@@ -1403,14 +1403,10 @@ module.exports = grammar({
     query_expression: ($) => seq($.from_clause, $._query_body),
 
     from_clause: ($) =>
-      seq(
-        contextual('from'),
-        optional(field('type', $.type)),
-        // The scanner reads `scoped in` as the start of a parameter.
-        field('name', choice($.identifier, alias(sym('_scoped_keyword'), $.identifier))),
-        'in',
-        $.expression
-      ),
+      seq(contextual('from'), optional(field('type', $.type)), field('name', $._range_variable), 'in', $.expression),
+
+    // The scanner reads `scoped in` as the start of a parameter.
+    _range_variable: ($) => choice($.identifier, alias(sym('_scoped_keyword'), $.identifier)),
 
     _query_body: ($) =>
       prec.right(sep1(seq(repeat($._query_clause), $._select_or_group_clause), seq('into', $.identifier))),
@@ -1419,7 +1415,7 @@ module.exports = grammar({
 
     join_clause: ($) => seq('join', $._join_header, $._join_body, optional($.join_into_clause)),
 
-    _join_header: ($) => seq(optional(field('type', $.type)), $.identifier, 'in', $.expression),
+    _join_header: ($) => seq(optional(field('type', $.type)), $._range_variable, 'in', $.expression),
 
     _join_body: ($) => seq('on', $.expression, 'equals', $.expression),
 
