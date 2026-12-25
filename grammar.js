@@ -766,7 +766,7 @@ module.exports = grammar({
 
     tuple_pattern: ($) => seq('(', commaSep1(choice(field('name', $.identifier), $.discard, $.tuple_pattern)), ')'),
 
-    _deconstruction: ($) => prec.dynamic(2, seq(field('type', $.implicit_type), $.parenthesized_variable_designation)),
+    _deconstruction: ($) => seq(field('type', $.implicit_type), $.parenthesized_variable_designation),
 
     argument: ($) =>
       prec(

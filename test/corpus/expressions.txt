@@ -6328,3 +6328,29 @@ var b = x is (-1) and > 0;
                     (integer_literal))))
               (relational_pattern
                 (integer_literal)))))))))
+
+================================================================================
+Nested var patterns in a case label
+================================================================================
+
+switch (x) { case (null, var (a, b)): break; }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (switch_statement
+      (identifier)
+      (switch_body
+        (switch_section
+          (recursive_pattern
+            (positional_pattern_clause
+              (subpattern
+                (constant_pattern
+                  (null_literal)))
+              (subpattern
+                (var_pattern
+                  (parenthesized_variable_designation
+                    (identifier)
+                    (identifier))))))
+          (break_statement))))))

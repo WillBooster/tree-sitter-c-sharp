@@ -3760,25 +3760,21 @@
       ]
     },
     "_deconstruction": {
-      "type": "PREC_DYNAMIC",
-      "value": 2,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "FIELD",
-            "name": "type",
-            "content": {
-              "type": "SYMBOL",
-              "name": "implicit_type"
-            }
-          },
-          {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "type",
+          "content": {
             "type": "SYMBOL",
-            "name": "parenthesized_variable_designation"
+            "name": "implicit_type"
           }
-        ]
-      }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "parenthesized_variable_designation"
+        }
+      ]
     },
     "argument": {
       "type": "PREC",
