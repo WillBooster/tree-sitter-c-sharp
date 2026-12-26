@@ -46,7 +46,7 @@ test('recovers from an error on each line in linear time', { timeout: 60_000 }, 
   expectBoundedGrowth('$ a\n'.repeat(5000), '$ a\n'.repeat(50_000));
 });
 
-test.each(['@ ) ', '@ # ', '@ #:x/*c*/ '])(
+test.each(['@ ) ', '@ # ', '@ #:x/*c*/ ', 'await #'])(
   'recovers from a long malformed line containing %s in linear time',
   { timeout: 60_000 },
   (fragment) => {

@@ -97,16 +97,32 @@ static unsigned consume_run(TSLexer *lexer, int32_t c);
 static bool finish_operator(TSLexer *lexer, const bool *valid_symbols, enum TokenType token);
 static bool skip_block_comment(TSLexer *lexer);
 static void advance_to_line_end(TSLexer *lexer);
+static bool skip_trivia(TSLexer *lexer, bool directives);
+static bool skip_inactive_section(TSLexer *lexer);
 
 // Returns whether it stopped after a `/` that starts no comment, which the lexer is then past.
-static bool skip_ws_and_comments(TSLexer *lexer) {
+static bool skip_ws_and_comments(TSLexer *lexer) { return skip_trivia(lexer, false); }
+
+// Skips directives as well, along with the entire inactive body after a branch that the written parser does not select.
+static bool skip_trivia_and_directives(TSLexer *lexer) { return skip_trivia(lexer, true); }
+
+static bool skip_trivia(TSLexer *lexer, bool directives) {
+    // Reading a `#` inside a line as a directive would skip to the line end at each token of a long malformed line.
+    bool line_start = false;
     for (;;) {
         int32_t c = lexer->lookahead;
         if (is_whitespace(c)) {
+            line_start |= is_line_terminator(c);
             advance(lexer);
             continue;
         }
+        if (directives && line_start && c == '#') {
+            advance(lexer);
+            if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
+            continue;
+        }
         if (c != '/') return false;
+        line_start = false;
         advance(lexer);
         if (lexer->lookahead == '/') advance_to_line_end(lexer);
         else if (lexer->lookahead == '*') skip_block_comment(lexer);
@@ -277,8 +293,6 @@ static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
-static bool skip_inactive_section(TSLexer *lexer);
-static bool skip_trivia_and_directives(TSLexer *lexer);
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
 static void advance_identifier(TSLexer *lexer);
@@ -637,16 +651,6 @@ static void advance_identifier(TSLexer *lexer) {
 }
 
 static bool select_question(TSLexer *lexer, const bool *valid_symbols, QuestionReading reading);
-
-// The written parser's branch selection can take this read past an entire inactive body.
-static bool skip_trivia_and_directives(TSLexer *lexer) {
-    while (!skip_ws_and_comments(lexer)) {
-        if (lexer->lookahead != '#') return false;
-        advance(lexer);
-        if (!skip_inactive_section(lexer)) advance_to_line_end(lexer);
-    }
-    return true;
-}
 
 static QuestionReading read_question_operand(TSLexer *lexer);
 static bool scan_bracket_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, bool adjacent);
