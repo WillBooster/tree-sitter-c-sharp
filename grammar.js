@@ -1233,6 +1233,8 @@ module.exports = grammar({
         $.ref_expression,
         $.initializer_expression,
         $.query_expression,
+        alias($._cast_query, $.cast_expression),
+        alias($._prefixed_query, $.prefix_unary_expression),
         $.invalid_expression
       ),
 
@@ -1485,6 +1487,11 @@ module.exports = grammar({
         // which outweighs the element access preference (+5) for `(items)[i]`.
         prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
       ),
+
+    // A query extends as far as possible, so an operation on one is no operand of a tighter operator.
+    _cast_query: ($) => seq('(', field('type', $.type), ')', field('value', $.query_expression)),
+
+    _prefixed_query: ($) => seq(choice('+', '-', '!', '~'), $.query_expression),
 
     _generic_type_name: ($) =>
       choice(

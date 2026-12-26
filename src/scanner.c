@@ -278,6 +278,7 @@ static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
 static bool scan_preproc_inactive(TSLexer *lexer);
 static bool skip_inactive_section(TSLexer *lexer);
+static bool skip_trivia_and_directives(TSLexer *lexer);
 static bool scan_question(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 
 static void advance_identifier(TSLexer *lexer);

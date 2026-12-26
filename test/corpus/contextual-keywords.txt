@@ -1801,3 +1801,68 @@ class C : B<N.T0, N.T1, N.T2, N.T3, N.T4, N.T5, N.T6, N.T7, N.T8, N.T9, N.T10, N
             (identifier)
             (identifier)))))
     (declaration_list)))
+
+================================================================================
+Queries after casts and unary operators
+================================================================================
+
+var a = (IO<int>) from x in xs select x;
+var b = +from x in xs select x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (query_expression
+              (from_clause
+                (identifier)
+                (identifier))
+              (select_clause
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (prefix_unary_expression
+            (query_expression
+              (from_clause
+                (identifier)
+                (identifier))
+              (select_clause
+                (identifier)))))))))
+
+================================================================================
+Contextual keywords before inactive branches
+================================================================================
+
+#if A
+internal record X
+#else
+[Foo]
+public sealed class X : Attribute
+#endif
+{
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    (identifier))
+  (record_declaration
+    (modifier)
+    (identifier)
+    (preproc_inactive)
+    (declaration_list)))

@@ -4,9 +4,9 @@ scanner.c:_array__grow
 # Num Counters:
 4
 # Counter Values:
-3078
-504
-323
+3083
+505
+324
 0
 
 scanner.c:_array__reserve
@@ -15,8 +15,8 @@ scanner.c:_array__reserve
 # Num Counters:
 3
 # Counter Values:
-5231
-504
+5232
+505
 181
 
 scanner.c:advance
@@ -68,9 +68,9 @@ scanner.c:advance_to_line_end
 4
 # Counter Values:
 408
-6978
-7386
-6978
+6969
+7377
+6969
 
 scanner.c:at_eof
 # Func Hash:
@@ -78,7 +78,7 @@ scanner.c:at_eof
 # Num Counters:
 3
 # Counter Values:
-163134
+163126
 5
 5
 
@@ -100,11 +100,11 @@ scanner.c:buf_equals
 # Num Counters:
 5
 # Counter Values:
-4233934
-4532253
-4213944
-4527883
-318309
+4233937
+4532257
+4213946
+4527887
+318311
 
 scanner.c:condition_is_false
 # Func Hash:
@@ -112,11 +112,11 @@ scanner.c:condition_is_false
 # Num Counters:
 5
 # Counter Values:
-167
+168
 0
 61
 0
-167
+168
 
 scanner.c:condition_precedence
 # Func Hash:
@@ -124,7 +124,7 @@ scanner.c:condition_precedence
 # Num Counters:
 9
 # Counter Values:
-468
+469
 0
 67
 134
@@ -132,7 +132,7 @@ scanner.c:condition_precedence
 0
 0
 64
-191
+192
 
 scanner.c:consume_access_dot
 # Func Hash:
@@ -396,26 +396,26 @@ scanner.c:is_directive_horizontal
 # Num Counters:
 22
 # Counter Values:
-3193430
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1565977
-1566534
-1565977
+3193434
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1565980
+1566537
+1565980
 0
 0
 
@@ -425,9 +425,9 @@ scanner.c:is_id_continue
 # Num Counters:
 3
 # Counter Values:
-1697123
-210815
-204824
+1697129
+210816
+204825
 
 scanner.c:is_id_start
 # Func Hash:
@@ -435,10 +435,10 @@ scanner.c:is_id_start
 # Num Counters:
 4
 # Counter Values:
-1771483
-1771483
-228815
-225071
+1771490
+1771490
+228816
+225072
 
 scanner.c:is_line_terminator
 # Func Hash:
@@ -446,15 +446,15 @@ scanner.c:is_line_terminator
 # Num Counters:
 9
 # Counter Values:
-1589092
-1423900
-1423900
-1423900
-1423900
-1423900
-1423900
-1572179
-1423900
+1583805
+1418628
+1418628
+1418628
+1418628
+1418628
+1418628
+1566896
+1418628
 
 scanner.c:is_pragma_end
 # Func Hash:
@@ -1022,18 +1022,26 @@ scanner.c:probe_text
 0
 0
 
+scanner.c:reach_token
+# Func Hash:
+1562
+# Num Counters:
+1
+# Counter Values:
+6319
+
 scanner.c:read_condition_operand
 # Func Hash:
 1059310402041346148
 # Num Counters:
 8
 # Counter Values:
-240
-328
-240
-240
-264
-240
+241
+329
+241
+241
+265
+241
 0
 0
 
@@ -1043,12 +1051,12 @@ scanner.c:read_condition_operator
 # Num Counters:
 18
 # Counter Values:
-264
+265
 77
-167
+168
 101
 97
-264
+265
 101
 24
 0
@@ -1068,10 +1076,10 @@ scanner.c:read_condition_symbol
 # Num Counters:
 13
 # Counter Values:
-240
-2581
-1309
-1309
+241
+2586
+1314
+1314
 0
 0
 0
@@ -1080,7 +1088,7 @@ scanner.c:read_condition_symbol
 28
 0
 1
-239
+240
 
 scanner.c:read_directive_name
 # Func Hash:
@@ -1088,12 +1096,12 @@ scanner.c:read_directive_name
 # Num Counters:
 6
 # Counter Values:
-940
+941
 0
-5181
-5181
-5181
-4090
+5183
+5183
+5183
+4092
 
 scanner.c:read_false_condition
 # Func Hash:
@@ -1101,17 +1109,17 @@ scanner.c:read_false_condition
 # Num Counters:
 16
 # Counter Values:
-167
-264
+168
+265
 0
-240
+241
 0
 137
 204
 137
 0
-167
-167
+168
+168
 0
 73
 0
@@ -1665,26 +1673,6 @@ scanner.c:skip
 # Counter Values:
 1664615
 
-scanner.c:skip_await_trivia
-# Func Hash:
-2381788603446237644
-# Num Counters:
-13
-# Counter Values:
-6319
-6320
-5424
-5279
-5263
-1
-17
-1
-6319
-0
-0
-0
-0
-
 scanner.c:skip_block_comment
 # Func Hash:
 1568
@@ -1721,9 +1709,9 @@ scanner.c:skip_inactive_section
 # Num Counters:
 6
 # Counter Values:
-884
-167
-167
+885
+168
+168
 661
 716
 661
@@ -1769,10 +1757,10 @@ scanner.c:skip_trivia_and_directives
 # Num Counters:
 4
 # Counter Values:
-11868
-11866
-11866
-0
+18187
+18186
+18185
+1
 
 scanner.c:skip_type_parameter_attributes
 # Func Hash:
@@ -1808,10 +1796,10 @@ scanner.c:skip_ws_and_comments
 # Num Counters:
 6
 # Counter Values:
-219901
-332852
-112933
-219880
+226221
+344596
+118357
+226200
 10
 8
 

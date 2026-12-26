@@ -25,7 +25,7 @@ static bool is_word(const char *word, size_t length, const Word *words, size_t c
 static size_t read_word(TSLexer *lexer, Word word);
 static bool follow_parentheses(TSLexer *lexer);
 static bool precedes_designations(TSLexer *lexer, bool adjacent);
-static bool skip_await_trivia(TSLexer *lexer);
+static bool reach_token(TSLexer *lexer);
 
 #define IS_WORD(word, length, words) is_word(word, length, words, sizeof words / sizeof *words)
 
@@ -75,7 +75,7 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
 static bool keyword_context_follows(TSLexer *lexer, enum TokenType token, bool async) {
     if (token == AWAIT_IDENTIFIER) return await_continues_identifier(lexer);
     bool adjacent = lexer->lookahead == '(';
-    if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    if (!reach_token(lexer) || at_eof(lexer)) return false;
     switch (token) {
         case CONTEXTUAL_MODIFIER: return precedes_modified_declaration(lexer, async);
         case FROM_KEYWORD: return precedes_query_source(lexer);
@@ -125,7 +125,7 @@ static bool precedes_designations(TSLexer *lexer, bool adjacent) {
             list |= c == ',';
             name = c == ')';
         }
-        if (!skip_await_trivia(lexer)) return false;
+        if (!reach_token(lexer)) return false;
     } while (depth && !at_eof(lexer));
     if (!list) return false;
     if (!adjacent) return true;
@@ -149,7 +149,7 @@ static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
     Word word;
     size_t length = read_word(lexer, word);
     bool operator_word = IS_WORD(word, length, OPERATOR_WORDS);
-    if (!skip_await_trivia(lexer)) return !operator_word;
+    if (!reach_token(lexer)) return !operator_word;
     if (lexer->lookahead == '=') return precedes_arrow(lexer);
     // A variable name follows a type named `async` or the like.
     return !operator_word && !is_ascii_in(lexer->lookahead, ";,)");
@@ -160,7 +160,7 @@ static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
 static bool precedes_query_source(TSLexer *lexer) {
     bool operand = false;
     for (unsigned tokens = 0; tokens < 256; tokens++) {
-        if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+        if (!reach_token(lexer) || at_eof(lexer)) return false;
         if (is_id_start(lexer->lookahead)) {
             Word word;
             size_t length = read_word(lexer, word);
@@ -187,7 +187,7 @@ static bool precedes_scoped_type(TSLexer *lexer) {
         advance(lexer);
         advance_identifier(lexer);
     }
-    if (!skip_await_trivia(lexer)) return false;
+    if (!reach_token(lexer)) return false;
     return is_ascii_in(lexer->lookahead, "<.:?[*") || precedes_name(lexer);
 }
 
@@ -199,12 +199,12 @@ static bool precedes_parameter(TSLexer *lexer) {
     unsigned depth = 0;
     bool type = false;
     bool tuple = false;
-    for (unsigned tokens = 0; tokens < 256 && skip_await_trivia(lexer) && !at_eof(lexer); tokens++) {
+    for (unsigned tokens = 0; tokens < 256 && reach_token(lexer) && !at_eof(lexer); tokens++) {
         int32_t c = lexer->lookahead;
         if (is_id_start(c)) {
             Word word;
             size_t length = read_word(lexer, word);
-            if (!depth && type) return skip_await_trivia(lexer) && is_ascii_in(lexer->lookahead, ",)=");
+            if (!depth && type) return reach_token(lexer) && is_ascii_in(lexer->lookahead, ",)=");
             if (!depth && IS_WORD(word, length, operators)) return false;
             type |= !depth;
             continue;
@@ -222,7 +222,7 @@ static bool precedes_parameter(TSLexer *lexer) {
 }
 
 static bool precedes_arrow(TSLexer *lexer) {
-    if (!skip_await_trivia(lexer) || lexer->lookahead != '=') return false;
+    if (!reach_token(lexer) || lexer->lookahead != '=') return false;
     advance(lexer);
     return lexer->lookahead == '>';
 }
@@ -230,7 +230,7 @@ static bool precedes_arrow(TSLexer *lexer) {
 static bool precedes_union_name(TSLexer *lexer) {
     if (!precedes_name(lexer)) return false;
     advance_identifier(lexer);
-    return skip_await_trivia(lexer) && is_ascii_in(lexer->lookahead, "(<");
+    return reach_token(lexer) && is_ascii_in(lexer->lookahead, "(<");
 }
 
 // After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type named
@@ -238,7 +238,7 @@ static bool precedes_union_name(TSLexer *lexer) {
 static bool precedes_record_name(TSLexer *lexer) {
     if (!precedes_name(lexer)) return false;
     advance_identifier(lexer);
-    if (!skip_await_trivia(lexer)) return true;
+    if (!reach_token(lexer)) return true;
     if (lexer->lookahead != '(') return is_ascii_in(lexer->lookahead, "<:;{") || is_id_start(lexer->lookahead);
     return !follow_parentheses(lexer) || lexer->lookahead != '=';
 }
@@ -252,7 +252,7 @@ static bool precedes_word(TSLexer *lexer, const char *first, const char *second)
 // Whether the word that the lexer has just read names a variable, as what follows ends the declaration of one. No
 // operand of the word as a keyword starts so, but a comma can follow the direction of an ordering.
 static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
-    if (!skip_await_trivia(lexer) || at_eof(lexer)) return true;
+    if (!reach_token(lexer) || at_eof(lexer)) return true;
     if (lexer->lookahead == ',') return !direction;
     if (is_ascii_in(lexer->lookahead, ")]};:?=&|^")) return true;
     static const Word followers[] = {"when", "and", "or"};
@@ -261,7 +261,7 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
     if (buf_equals(word, length, "in")) return true;
     // `T select when x` guards a pattern, but `select when.X` selects a member of a variable named `when`. Where both are
     // possible, as before `(` or `+`, the guard is the more common one.
-    if (combinator || !IS_WORD(word, length, followers) || !skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    if (combinator || !IS_WORD(word, length, followers) || !reach_token(lexer) || at_eof(lexer)) return false;
     if (is_ascii_in(lexer->lookahead, ".,;)]}=?/%|^")) return false;
     length = read_word(lexer, word);
     return !IS_WORD(word, length, OPERATOR_WORDS) || !precedes_operand(lexer);
@@ -270,7 +270,7 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
 // Whether an operand follows a word, so that the word is an operator, as in `by when into g`, rather than a variable, as
 // in `T group when group.X`.
 static bool precedes_operand(TSLexer *lexer) {
-    if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    if (!reach_token(lexer) || at_eof(lexer)) return false;
     int32_t c = lexer->lookahead;
     if (!is_id_start(c)) return is_ascii_in(c, "\"'$@") || (c >= '0' && c <= '9');
     static const Word operators[] = {"is", "as", "and", "or"};
@@ -296,7 +296,7 @@ static bool follow_parentheses(TSLexer *lexer) {
     for (unsigned budget = 4096; budget > 0 && !at_eof(lexer); budget--) {
         int32_t c = advance_skipping_literal(lexer);
         if (c == '(') depth++;
-        if (c == ')' && --depth == 0) return skip_await_trivia(lexer);
+        if (c == ')' && --depth == 0) return reach_token(lexer);
     }
     return false;
 }
@@ -308,7 +308,7 @@ static bool follow_parentheses(TSLexer *lexer) {
 // operator because `await (task)` is common in async functions; `..` and a `!` followed by an operand keep it as well,
 // as the identifier reading is no more common there.
 static bool await_continues_identifier(TSLexer *lexer) {
-    if (!skip_await_trivia(lexer)) return true;
+    if (!reach_token(lexer)) return true;
     if (lexer->lookahead == '!') {
         advance(lexer);
         return continues_expression(lexer);
@@ -318,7 +318,7 @@ static bool await_continues_identifier(TSLexer *lexer) {
 
 // Whether the next token can follow a complete expression or pattern but cannot start an operand.
 static bool continues_expression(TSLexer *lexer) {
-    if (!skip_await_trivia(lexer) || at_eof(lexer)) return true;
+    if (!reach_token(lexer) || at_eof(lexer)) return true;
     int32_t c = lexer->lookahead;
     if (c == '.') {
         advance(lexer);
@@ -332,7 +332,7 @@ static bool continues_expression(TSLexer *lexer) {
     Word word;
     size_t length = read_word(lexer, word);
     if (lexer->lookahead == '\\') return false;
-    if (buf_equals(word, length, "with")) return skip_await_trivia(lexer) && lexer->lookahead == '{';
+    if (buf_equals(word, length, "with")) return reach_token(lexer) && lexer->lookahead == '{';
     if (buf_equals(word, length, "is") || buf_equals(word, length, "as") || buf_equals(word, length, "switch"))
         return true;
     // These pattern words are also variable names that an async function can await, as in `await or;`.
@@ -344,7 +344,7 @@ static bool continues_expression(TSLexer *lexer) {
 // Excludes pattern starts that can also continue an awaited variable, such as `(` in `await or(x)` or the keyword in
 // `await or is T`, so a pattern like `x is await or (1)` keeps the operator.
 static bool starts_pattern(TSLexer *lexer) {
-    if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    if (!reach_token(lexer) || at_eof(lexer)) return false;
     int32_t c = lexer->lookahead;
     if (c == '.') {
         advance(lexer);
@@ -356,24 +356,8 @@ static bool starts_pattern(TSLexer *lexer) {
     return lexer->lookahead == '\\' || !IS_WORD(word, length, OPERATOR_WORDS);
 }
 
-// Skips whitespace, comments, and directive lines. Returns false after consuming a `/` that is a division operator or
-// an unterminated comment.
-static bool skip_await_trivia(TSLexer *lexer) {
-    bool line_start = false;
-    for (;;) {
-        while (is_whitespace(lexer->lookahead)) {
-            line_start = line_start || is_line_terminator(lexer->lookahead);
-            advance(lexer);
-        }
-        if (line_start && lexer->lookahead == '#') {
-            advance_to_line_end(lexer);
-            continue;
-        }
-        if (lexer->lookahead != '/') return true;
-        advance(lexer);
-        if (lexer->lookahead == '/') advance_to_line_end(lexer);
-        else if (lexer->lookahead != '*' || !skip_block_comment(lexer)) return false;
-    }
-}
+// Moves to the next token that the parser sees. Returns false after consuming a `/` that is a division operator or an
+// unterminated comment.
+static bool reach_token(TSLexer *lexer) { return !skip_trivia_and_directives(lexer); }
 
 #endif

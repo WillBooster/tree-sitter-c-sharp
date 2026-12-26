@@ -1778,6 +1778,10 @@
             "named": true
           },
           {
+            "type": "query_expression",
+            "named": true
+          },
+          {
             "type": "reftype_expression",
             "named": true
           },
@@ -5746,6 +5750,10 @@
         },
         {
           "type": "prefix_unary_expression",
+          "named": true
+        },
+        {
+          "type": "query_expression",
           "named": true
         },
         {
