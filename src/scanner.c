@@ -532,7 +532,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     advance(lexer);
     if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
     advance(lexer);
-    return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, PREPROC_ARG);
+    return line_start && scan_file_directive_kind(lexer);
 }
 
 #include "preprocInactive.h"
