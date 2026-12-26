@@ -730,9 +730,9 @@ scanner.c:precedes_designations
 
 scanner.c:precedes_modified_declaration
 # Func Hash:
-597320305337426092
+2368453004968924878
 # Num Counters:
-13
+16
 # Counter Values:
 395
 11
@@ -745,8 +745,11 @@ scanner.c:precedes_modified_declaration
 15
 0
 8
+8
+8
 360
 360
+0
 
 scanner.c:precedes_name
 # Func Hash:

@@ -139,7 +139,8 @@ static bool precedes_designations(TSLexer *lexer, bool adjacent) {
 // Whether `async`, `partial`, or the like modifies what follows: a declaration, whose type may be a tuple, or, for
 // `async`, a lambda.
 static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
-    if (lexer->lookahead == '(') {
+    bool tuple = lexer->lookahead == '(';
+    if (tuple) {
         if (!follow_parentheses(lexer)) return false;
         if (lexer->lookahead == '=') return async && precedes_arrow(lexer);
         if (is_ascii_in(lexer->lookahead, "[?")) return true;
@@ -150,9 +151,9 @@ static bool precedes_modified_declaration(TSLexer *lexer, bool async) {
     size_t length = read_word(lexer, word);
     bool operator_word = IS_WORD(word, length, OPERATOR_WORDS);
     if (!reach_token(lexer)) return !operator_word;
-    if (lexer->lookahead == '=') return precedes_arrow(lexer);
+    if (lexer->lookahead == '=' && !tuple) return precedes_arrow(lexer);
     // A variable name follows a type named `async` or the like.
-    return !operator_word && !is_ascii_in(lexer->lookahead, ";,)");
+    return !operator_word && (tuple || !is_ascii_in(lexer->lookahead, ";,)"));
 }
 
 // Whether `x in` or `T x in` follows, for a type `T` of bounded length.

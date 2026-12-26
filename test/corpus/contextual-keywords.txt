@@ -1169,6 +1169,7 @@ Tokens that depend on the text after them
 
 class C {
   Node? Parent => null;
+  public required (int X, int Y) Key;
   static explicit operator Node?(C c) => null;
   void Register<[Kept] T>() {
     foreach (Row group in rows) Add(new Row?[group]);
@@ -1197,6 +1198,19 @@ class C {
         (identifier)
         (arrow_expression_clause
           (null_literal)))
+      (field_declaration
+        (modifier)
+        (modifier)
+        (variable_declaration
+          (tuple_type
+            (tuple_element
+              (predefined_type)
+              (identifier))
+            (tuple_element
+              (predefined_type)
+              (identifier)))
+          (variable_declarator
+            (identifier))))
       (conversion_operator_declaration
         (modifier)
         (nullable_type
