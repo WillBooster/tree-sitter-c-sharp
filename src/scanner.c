@@ -107,7 +107,6 @@ static bool skip_ws_and_comments(TSLexer *lexer) { return skip_trivia(lexer, fal
 static bool skip_trivia_and_directives(TSLexer *lexer) { return skip_trivia(lexer, true); }
 
 static bool skip_trivia(TSLexer *lexer, bool directives) {
-    // Reading a `#` inside a line as a directive would skip to the line end at each token of a long malformed line.
     bool line_start = false;
     for (;;) {
         int32_t c = lexer->lookahead;
@@ -532,7 +531,15 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     advance(lexer);
     if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
     advance(lexer);
-    return line_start && scan_file_directive_kind(lexer);
+    if (line_start) return scan_file_directive_kind(lexer);
+    // Takes the rest of the line, where a `/*` opens no comment. Another reading can discard this token at each `#:` of
+    // the line, so the limit keeps the time linear.
+    for (unsigned budget = 1024; budget > 0 && !at_eof(lexer) && !is_line_terminator(lexer->lookahead); budget--) {
+        advance(lexer);
+    }
+    lexer->mark_end(lexer);
+    lexer->result_symbol = PREPROC_ARG;
+    return true;
 }
 
 #include "preprocInactive.h"

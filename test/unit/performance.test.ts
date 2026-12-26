@@ -44,7 +44,7 @@ test('recovers from an error on each line in linear time', { timeout: 60_000 }, 
   expectBoundedGrowth('$ a\n'.repeat(5000), '$ a\n'.repeat(50_000));
 });
 
-test.each(['@ ) ', '@ # ', '@ #:x/*c*/ ', 'await #'])(
+test.each(['@ ) ', '@ # ', '@ #:x/*c*/ ', 'await #', "'#:x "])(
   'recovers from a long malformed line containing %s in linear time',
   { timeout: 60_000 },
   (fragment) => {
@@ -60,6 +60,10 @@ test.each(['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029'])(
     expectBoundedGrowth(line.repeat(500) + 'class C {}', line.repeat(5000) + 'class C {}');
   }
 );
+
+test('parses a chain of parenthesized names and binary operators in linear time', { timeout: 60_000 }, () => {
+  expectBoundedGrowth('x = ' + '(T)- '.repeat(500) + '1;', 'x = ' + '(T)- '.repeat(5000) + '1;', false);
+});
 
 test.each([
   { name: 'lambda arguments', source: failedGenericLambdaSource },

@@ -1476,10 +1476,23 @@ module.exports = grammar({
     cast_expression: ($) =>
       choice(
         prec.dynamic(1, seq('(', field('type', $.type), ')', field('value', $._unary_expression))),
+        prec(1, prec.dynamic(1, seq('(', field('type', $._name), ')', field('value', $._named_cast_operand)))),
         // Roslyn reads a bracket after a parenthesized generic name as a cast operand (`(ReadOnlySpan<int>)[1, 2]`),
         // which outweighs the element access preference (+5) for `(items)[i]`.
         prec.dynamic(6, seq('(', field('type', $._generic_type_name), ')', field('value', $.collection_expression)))
       ),
+
+    // The compiler reads an operator that is unary or binary after `(a)` as binary, unlike after `(int)`.
+    _named_cast_operand: ($) =>
+      choice(
+        $._primary_expression,
+        alias($._named_cast_prefix, $.prefix_unary_expression),
+        $.cast_expression,
+        $.await_expression,
+        $.anonymous_method_expression
+      ),
+
+    _named_cast_prefix: ($) => seq(choice('!', '~'), $._unary_expression),
 
     // A query extends as far as possible, so an operation on one is no operand of a tighter operator.
     _query_operation: ($) =>
@@ -1490,7 +1503,11 @@ module.exports = grammar({
         alias($._awaited_query, $.await_expression)
       ),
 
-    _cast_query: ($) => seq('(', field('type', $.type), ')', field('value', $._query_operation)),
+    _cast_query: ($) =>
+      choice(
+        seq('(', field('type', $.type), ')', field('value', $._query_operation)),
+        prec(1, seq('(', field('type', $._name), ')', field('value', $._query_operation)))
+      ),
 
     _prefixed_query: ($) => seq(choice('+', '-', '!', '~'), $._query_operation),
 
