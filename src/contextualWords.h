@@ -259,9 +259,10 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
     Word word;
     size_t length = read_word(lexer, word);
     if (buf_equals(word, length, "in")) return true;
-    // `T select when x` guards a pattern, but `select when.X` selects a member of a variable named `when`.
+    // `T select when x` guards a pattern, but `select when.X` selects a member of a variable named `when`. Where both are
+    // possible, as before `(` or `+`, the guard is the more common one.
     if (combinator || !IS_WORD(word, length, followers) || !skip_await_trivia(lexer) || at_eof(lexer)) return false;
-    if (is_ascii_in(lexer->lookahead, ".,;)]}=?+*/%&|^")) return false;
+    if (is_ascii_in(lexer->lookahead, ".,;)]}=?/%|^")) return false;
     length = read_word(lexer, word);
     return !IS_WORD(word, length, OPERATOR_WORDS) || !precedes_operand(lexer);
 }
@@ -271,7 +272,7 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
 static bool precedes_operand(TSLexer *lexer) {
     if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
     int32_t c = lexer->lookahead;
-    if (!is_id_start(c)) return is_ascii_in(c, "(\"'$@") || (c >= '0' && c <= '9');
+    if (!is_id_start(c)) return is_ascii_in(c, "\"'$@") || (c >= '0' && c <= '9');
     static const Word operators[] = {"is", "as", "and", "or"};
     Word word;
     size_t length = read_word(lexer, word);
