@@ -12,13 +12,8 @@ const { alias, choice, field, grammar, optional, prec, repeat, repeat1, reserved
   /** @type {typeof globalThis & import('@willbooster/web-tree-sitter/dsl').DSL} */ (globalThis);
 
 const PREC = {
-  GENERIC: 19,
   DOT: 18,
-  INVOCATION: 18,
-  POSTFIX: 18,
-  PREFIX: 17,
   UNARY: 17,
-  CAST: 17,
   RANGE: 16,
   SWITCH: 15,
   WITH: 14,
@@ -34,8 +29,6 @@ const PREC = {
   LOGICAL_OR: 4,
   COALESCING: 3,
   CONDITIONAL: 2,
-  ASSIGN: 1,
-  SELECT: 0,
 };
 
 const directiveHorizontal = String.raw` \t\v\f\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF`;
