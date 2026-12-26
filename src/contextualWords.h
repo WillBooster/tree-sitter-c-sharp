@@ -17,6 +17,7 @@ static bool precedes_union_name(TSLexer *lexer);
 static bool precedes_record_name(TSLexer *lexer);
 static bool precedes_word(TSLexer *lexer, const char *first, const char *second);
 static bool names_variable(TSLexer *lexer, bool combinator, bool direction);
+static bool precedes_operand(TSLexer *lexer);
 static bool await_continues_identifier(TSLexer *lexer);
 static bool continues_expression(TSLexer *lexer);
 static bool starts_pattern(TSLexer *lexer);
@@ -262,7 +263,19 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
     if (combinator || !IS_WORD(word, length, followers) || !skip_await_trivia(lexer) || at_eof(lexer)) return false;
     if (is_ascii_in(lexer->lookahead, ".,;)]}=?+*/%&|^")) return false;
     length = read_word(lexer, word);
-    return !IS_WORD(word, length, OPERATOR_WORDS);
+    return !IS_WORD(word, length, OPERATOR_WORDS) || !precedes_operand(lexer);
+}
+
+// Whether an operand follows a word, so that the word is an operator, as in `by when into g`, rather than a variable, as
+// in `T group when group.X`.
+static bool precedes_operand(TSLexer *lexer) {
+    if (!skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    int32_t c = lexer->lookahead;
+    if (!is_id_start(c)) return is_ascii_in(c, "(\"'$@") || (c >= '0' && c <= '9');
+    static const Word operators[] = {"is", "as", "and", "or"};
+    Word word;
+    size_t length = read_word(lexer, word);
+    return !IS_WORD(word, length, operators);
 }
 
 // Reads an identifier, truncated to a length that no keyword has.

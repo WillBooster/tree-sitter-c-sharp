@@ -1181,7 +1181,7 @@ class C {
     var rest = from scoped in xs ?? ys select scoped;
     var rule = from when in xs let or = when orderby when.X group or by when into g select g;
     var line = text as string + tail;
-    var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
+    var size = value switch { string s when !int.TryParse(s, out _) => 1, T group when group.X => 2, _ => 0 };
   }
 }
 
@@ -1397,6 +1397,15 @@ class C {
                               (identifier))
                             (argument
                               (identifier))))))
+                    (integer_literal))
+                  (switch_expression_arm
+                    (declaration_pattern
+                      (identifier)
+                      (identifier))
+                    (when_clause
+                      (member_access_expression
+                        (identifier)
+                        (identifier)))
                     (integer_literal))
                   (switch_expression_arm
                     (discard)

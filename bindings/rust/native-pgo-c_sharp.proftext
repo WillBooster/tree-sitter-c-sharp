@@ -617,9 +617,9 @@ scanner.c:name_ends_type
 
 scanner.c:names_variable
 # Func Hash:
-14565516081997860233
+12473812732818476766
 # Num Counters:
-15
+17
 # Counter Values:
 272
 0
@@ -634,6 +634,8 @@ scanner.c:names_variable
 0
 0
 40
+0
+0
 0
 0
 
@@ -755,6 +757,21 @@ scanner.c:precedes_name
 3621
 2
 3
+
+scanner.c:precedes_operand
+# Func Hash:
+8478699273188814093
+# Num Counters:
+8
+# Counter Values:
+0
+0
+0
+0
+0
+0
+0
+0
 
 scanner.c:precedes_parameter
 # Func Hash:
