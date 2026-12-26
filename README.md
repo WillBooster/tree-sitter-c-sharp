@@ -108,15 +108,12 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/57.0.1), the full-parse runtime this package is tested and
-fuzzed with.
-ABI `0x57420016` rejects upstream's `tree-sitter` crate and pre-`56.0.0` WillBooster runtimes.
-Use `willbooster-tree-sitter` 56.x or 57.x. Cargo allows only one copy of the native library, so all grammar
-crates in the same dependency graph must accept the version you use. If your project already depends on one of these
-versions, keep it and skip the first command:
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter) in the range `>=56.0.0, <59.0.0`.
+Cargo allows one copy of the native library, so all grammars must share a compatible runtime.
+Skip the first command when the project already depends on a version in this range.
 
 ```sh
-cargo add willbooster-tree-sitter@57.0.1 --rename tree-sitter
+cargo add 'willbooster-tree-sitter@>=56.0.0, <59.0.0' --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
@@ -182,7 +179,8 @@ with no external definitions. In Rust, `configuration::project(source, symbols)`
 `select(source, Some(symbols))`. Use `projection.view.source()`, `.code()` and `.excluded()`
 to access the source, parser input and masked ranges.
 
-The npm package includes an optional WebAssembly module built from the same Rust selector.
+The Rust `web` feature exports `projectCSharp` through wasm-bindgen so multiple grammars can share a module.
+The npm package exposes the same selector as `project` in its configuration module.
 In a browser, serve its Wasm next to the JavaScript module or supply its URL to the initializer.
 In Node.js, initialize it with the bytes.
 

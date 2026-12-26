@@ -15,7 +15,7 @@
 //! ```
 //!
 //! The parser uses WillBooster ABI `0x57420016`, which upstream's `tree-sitter` crate and pre-`56.0.0` WillBooster runtimes reject.
-//! Require `willbooster-tree-sitter` 56.x or 57.x. Tests and fuzzing use 57.0.1.
+//! Use `willbooster-tree-sitter` in the range `>=56.0.0, <59.0.0`. Tests and fuzzing use 57.0.1.
 //!
 //! [`Parser`]: https://docs.rs/willbooster-tree-sitter/57.0.1/tree_sitter/struct.Parser.html
 //! [tree-sitter]: https://tree-sitter.github.io/
@@ -40,17 +40,13 @@ pub const NODE_TYPES: &str = include_str!("../../src/node-types.json");
 mod tests {
     use tree_sitter::Parser;
 
-    fn new_parser() -> Parser {
-        let mut parser = Parser::new();
-        parser
-            .set_language(&super::LANGUAGE.into())
-            .expect("Error loading C# parser");
-        parser
-    }
-
     #[test]
-    fn test_can_load_grammar() {
-        new_parser();
+    fn generated_abi_matches_the_documented_version() {
+        assert_eq!(
+            tree_sitter::Language::from(super::LANGUAGE).abi_version(),
+            0x5742_0016,
+            "Check the minimum Rust and npm runtime versions against the generated ABI"
+        );
     }
 
     // The input was captured by `tree-sitter fuzz` with TREE_SITTER_SEED=1133.
@@ -63,7 +59,11 @@ mod tests {
             "var b = true == 1 as int? is int;\n",
         );
         let var_b = code.find("var b").unwrap();
-        let tree = new_parser().parse(code).unwrap();
+        let mut parser = Parser::new();
+        parser
+            .set_language(&super::LANGUAGE.into())
+            .expect("Error loading C# parser");
+        let tree = parser.parse(code).unwrap();
         assert_eq!(
             tree.root_node()
                 .named_descendant_for_byte_range(var_b, var_b + 3)

@@ -23,7 +23,7 @@ struct Projection<'a> {
     byte_offsets: Uint32Array,
 }
 
-#[wasm_bindgen]
+#[wasm_bindgen(js_name = projectCSharp)]
 pub fn project(source: JsString, symbols: Option<Vec<String>>) -> Result<JsValue, JsError> {
     let names = symbols
         .as_ref()
