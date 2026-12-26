@@ -61,6 +61,7 @@ export TREE_SITTER_LIBDIR=$PWD/.tmp/tree-sitter-lib
 # A pattern may still select a single file of these kinds that reproduces a fixed defect, such as the API listing of
 # Orleans and the test of StackExchange.Redis.
 generated=('!*.Designer.cs' '!*.Generated.cs' '!*.generated.cs' '!*.g.cs')
+clone angor https://github.com/block-core/angor 5c5bac1a96ba15323c461cf90d6b572a25ccfc53 '/src/sdk/Angor.Sdk/Funding/Founder/Operations/' "${generated[@]}" # MIT
 clone aspire https://github.com/dotnet/aspire 47a0c00c387b4aa7bcc3db427512b9f0288e767a '/src/Shared/ConsoleLogs/' "${generated[@]}" # MIT
 clone aspnetcore https://github.com/dotnet/aspnetcore d9f12370740b5a2a09b9f878d7ce77bf9c02dbb3 '/src/Components/*/src/' '/src/Http/*/src/' '/src/Mvc/*/src/' '/src/Servers/Kestrel/Core/src/' '/src/SignalR/server/Core/src/' '!/src/Http/Http.Results/src/ResultsCache.StatusCodes.cs' '!/src/Http/Routing/src/Matching/ILEmitTrieFactory.cs' "${generated[@]}" # MIT
 clone Avalonia https://github.com/AvaloniaUI/Avalonia 497d32974d2ec0e6589a48b29a18d324f5458c11 '/src/Avalonia.X11/' "${generated[@]}" # MIT

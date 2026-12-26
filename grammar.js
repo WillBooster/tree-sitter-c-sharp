@@ -1225,9 +1225,7 @@ module.exports = grammar({
         $.lambda_expression,
         $.ref_expression,
         $.initializer_expression,
-        $.query_expression,
-        alias($._cast_query, $.cast_expression),
-        alias($._prefixed_query, $.prefix_unary_expression),
+        $._query_operation,
         $.invalid_expression
       ),
 
@@ -1307,6 +1305,7 @@ module.exports = grammar({
         $.postfix_unary_expression,
         $.prefix_unary_expression,
         $.await_expression,
+        alias($._awaited_query, $.await_expression),
         $.object_creation_expression,
         $.parenthesized_expression
       ),
@@ -1483,9 +1482,19 @@ module.exports = grammar({
       ),
 
     // A query extends as far as possible, so an operation on one is no operand of a tighter operator.
-    _cast_query: ($) => seq('(', field('type', $.type), ')', field('value', $.query_expression)),
+    _query_operation: ($) =>
+      choice(
+        $.query_expression,
+        alias($._cast_query, $.cast_expression),
+        alias($._prefixed_query, $.prefix_unary_expression),
+        alias($._awaited_query, $.await_expression)
+      ),
 
-    _prefixed_query: ($) => seq(choice('+', '-', '!', '~'), $.query_expression),
+    _cast_query: ($) => seq('(', field('type', $.type), ')', field('value', $._query_operation)),
+
+    _prefixed_query: ($) => seq(choice('+', '-', '!', '~'), $._query_operation),
+
+    _awaited_query: ($) => seq('await', $._query_operation),
 
     _generic_type_name: ($) =>
       choice(
