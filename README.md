@@ -40,7 +40,8 @@ A `conditional_access_expression` holds its receiver and the member or element b
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
-A `raw_string_literal` has no children. The operator of a compound assignment expression is an `assignment_operator` node.
+A `raw_string_literal` has no children. Compound assignments and their operator overload declarations
+use an `assignment_operator` node for the operator.
 In invalid code, an expression followed by a stray `:` or query or pattern keyword, such as `(0 where)`, can be an
 `invalid_expression`.
 
@@ -57,10 +58,10 @@ field names, and the trees that error recovery produces may change; such changes
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/57.0.1), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/58.0.4), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
 The parser uses WillBooster ABI `0x57420016`, which upstream Tree-sitter runtimes and pre-`56.0.0` WillBooster runtimes reject.
-Require `@willbooster/web-tree-sitter` 56.0.0 or later. The package tests use 57.0.1.
+Require `@willbooster/web-tree-sitter` 56.0.0 or later. The package tests use 58.0.4.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:

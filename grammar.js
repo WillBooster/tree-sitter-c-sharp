@@ -395,14 +395,13 @@ module.exports = grammar({
 
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
 
-    _class_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'class', $._type_header),
+    _class_declaration_initializer: ($) => seq(optional($._attributes_and_modifiers), 'class', $._type_header),
 
     struct_declaration: ($) => seq($._struct_declaration_initializer, $._declaration_list_body),
 
     _struct_declaration_initializer: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         optional(seq('ref', optional(alias(sym('_contextual_modifier'), $.modifier)))),
         'struct',
         $._type_header
@@ -416,7 +415,7 @@ module.exports = grammar({
         )
       ),
 
-    _enum_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), 'enum', $.enum_header),
+    _enum_declaration_initializer: ($) => seq(optional($._attributes_and_modifiers), 'enum', $.enum_header),
 
     enum_header: ($) => {
       const path = seq($.identifier, repeat(seq(choice('.', operator('::')), $.identifier)));
@@ -431,23 +430,21 @@ module.exports = grammar({
 
     interface_declaration: ($) => seq($._interface_declaration_initializer, $._declaration_list_body),
 
-    _interface_declaration_initializer: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), 'interface', $._type_header),
+    _interface_declaration_initializer: ($) => seq(optional($._attributes_and_modifiers), 'interface', $._type_header),
 
     delegate_declaration: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), 'delegate', field('returns', $.type), $._signature, ';'),
+      seq(optional($._attributes_and_modifiers), 'delegate', field('returns', $.type), $._signature, ';'),
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
-    _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
+    _record_declaration_initializer: ($) => seq(optional($._attributes_and_modifiers), $._record_header),
 
     // `record` is a contextual keyword, which the scanner reads as one only before a record declaration's name.
     _record_header: ($) => seq(sym('_record_keyword'), optional(choice('class', 'struct')), $._type_header),
 
     union_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         contextual('union'),
         field('name', $.identifier),
         optional(field('type_parameters', $.type_parameter_list)),
@@ -459,6 +456,8 @@ module.exports = grammar({
     union_case_list: ($) => seq('(', commaSep1($.type), ')'),
 
     _declaration_list_body: ($) => prec.right(choice(seq(field('body', $.declaration_list), optional(';')), ';')),
+
+    _attributes_and_modifiers: ($) => choice(seq(repeat1($.attribute_list), repeat($.modifier)), repeat1($.modifier)),
 
     modifier: () =>
       choice(
@@ -511,8 +510,7 @@ module.exports = grammar({
 
     operator_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'operator',
@@ -543,17 +541,7 @@ module.exports = grammar({
             '<',
             operator('>='),
             '<=',
-            '+=',
-            '-=',
-            '*=',
-            '/=',
-            '%=',
-            '^=',
-            '|=',
-            '&=',
-            '<<=',
-            '>>=',
-            '>>>='
+            sym('assignment_operator')
           )
         ),
         field('parameters', $.parameter_list),
@@ -562,8 +550,7 @@ module.exports = grammar({
 
     conversion_operator_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         choice('implicit', 'explicit'),
         optional($.explicit_interface_specifier),
         'operator',
@@ -629,14 +616,13 @@ module.exports = grammar({
 
     extension_body: ($) => seq('{', repeat($.declaration), '}', optional(';')),
 
-    field_declaration: ($) => seq(repeat($.attribute_list), repeat($.modifier), $.variable_declaration, ';'),
+    field_declaration: ($) => seq(optional($._attributes_and_modifiers), $.variable_declaration, ';'),
 
     constructor_declaration: ($) => seq($._constructor_declaration_initializer, $._function_body),
 
     _constructor_declaration_initializer: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         field('name', $.identifier),
         field('parameters', $.parameter_list),
         optional($.constructor_initializer)
@@ -644,8 +630,7 @@ module.exports = grammar({
 
     destructor_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         '~',
         field('name', $.identifier),
         field('parameters', $.parameter_list),
@@ -656,8 +641,7 @@ module.exports = grammar({
 
     _method_signature: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
         $._signature
@@ -673,8 +657,7 @@ module.exports = grammar({
 
     event_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         'event',
         field('type', $.type),
         optional($.explicit_interface_specifier),
@@ -683,17 +666,16 @@ module.exports = grammar({
       ),
 
     event_field_declaration: ($) =>
-      prec.dynamic(1, seq(repeat($.attribute_list), repeat($.modifier), 'event', $.variable_declaration, ';')),
+      prec.dynamic(1, seq(optional($._attributes_and_modifiers), 'event', $.variable_declaration, ';')),
 
     accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
 
     accessor_declaration: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), field('name', $.identifier), $._function_body),
+      seq(optional($._attributes_and_modifiers), field('name', $.identifier), $._function_body),
 
     indexer_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         'this',
@@ -705,8 +687,7 @@ module.exports = grammar({
 
     property_declaration: ($) =>
       seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
+        optional($._attributes_and_modifiers),
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
@@ -1006,10 +987,10 @@ module.exports = grammar({
     while_statement: ($) => seq('while', '(', field('condition', $.expression), ')', field('body', $.statement)),
 
     local_declaration_statement: ($) =>
-      seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, ';'),
+      seq(optional('await'), optional('using'), optional($._attributes_and_modifiers), $.variable_declaration, ';'),
 
     local_function_statement: ($) =>
-      seq(repeat($.attribute_list), repeat($.modifier), field('returns', $.type), $._signature, $._function_body),
+      seq(optional($._attributes_and_modifiers), field('returns', $.type), $._signature, $._function_body),
 
     pattern: ($) => choice($.constant_pattern, ...nonconstantPatterns($)),
 
