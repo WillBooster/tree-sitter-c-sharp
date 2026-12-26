@@ -67,13 +67,13 @@ file class file { }
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -82,7 +82,7 @@ file class file { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -148,13 +148,13 @@ class scoped { }
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -163,7 +163,7 @@ class scoped { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -174,7 +174,7 @@ class scoped { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -185,7 +185,7 @@ class scoped { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -194,7 +194,7 @@ class scoped { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -319,13 +319,13 @@ class set { }
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -334,7 +334,7 @@ class set { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -343,7 +343,7 @@ class set { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -407,13 +407,13 @@ class var { }
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -422,7 +422,7 @@ class var { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -431,7 +431,7 @@ class var { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -501,13 +501,13 @@ class nameof { }
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -516,7 +516,7 @@ class nameof { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -525,7 +525,7 @@ class nameof { }
       body: (block)))
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -615,7 +615,7 @@ class C {
                 (identifier))))
           (local_function_statement
             (modifier)
-            type: (identifier)
+            returns: (identifier)
             name: (identifier)
             parameters: (parameter_list)
             body: (arrow_expression_clause
@@ -626,7 +626,7 @@ class C {
           (local_function_statement
             (modifier)
             (modifier)
-            type: (identifier)
+            returns: (identifier)
             name: (identifier)
             parameters: (parameter_list)
             body: (arrow_expression_clause

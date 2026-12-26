@@ -29,8 +29,10 @@ class A {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block))
           (accessor_declaration
+            name: (identifier)
             body: (block))))))
   (struct_declaration
     name: (identifier)
@@ -44,8 +46,10 @@ class A {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block))
           (accessor_declaration
+            name: (identifier)
             body: (block))))))
   (class_declaration
     name: (identifier)
@@ -56,11 +60,13 @@ class A {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (arrow_expression_clause
               (invocation_expression
                 function: (identifier)
                 arguments: (argument_list))))
           (accessor_declaration
+            name: (identifier)
             body: (arrow_expression_clause
               (invocation_expression
                 function: (identifier)
@@ -96,6 +102,8 @@ partial class C {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block))
           (accessor_declaration
+            name: (identifier)
             body: (block)))))))

@@ -206,8 +206,10 @@ class Zzz {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block))
           (accessor_declaration
+            name: (identifier)
             body: (block))))))
   (class_declaration
     name: (identifier)
@@ -261,6 +263,7 @@ class Zzz {
             (attribute_list
               (attribute
                 name: (identifier)))
+            name: (identifier)
             body: (block))
           (accessor_declaration
             (attribute_list
@@ -272,6 +275,7 @@ class Zzz {
             (attribute_list
               (attribute
                 name: (identifier)))
+            name: (identifier)
             body: (block)))))))
 
 ================================================================================
@@ -327,8 +331,10 @@ class A<[typevar: B] TC>
         (predefined_type)
         (identifier)
         (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))
+          (accessor_declaration
+            (identifier))
+          (accessor_declaration
+            (identifier))))
       (method_declaration
         (attribute_list
           (attribute_target_specifier
@@ -382,7 +388,7 @@ void A() { }
       (attribute_list
         (attribute
           name: (identifier)))
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block)))
@@ -395,7 +401,7 @@ void A() { }
             (type_argument_list
               (identifier)
               (identifier)))))
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block))))

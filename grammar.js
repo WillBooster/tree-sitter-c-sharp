@@ -383,13 +383,15 @@ module.exports = grammar({
       ),
 
     _type_constraints: ($) => repeat1($.type_parameter_constraints_clause),
+
     _type_header: ($) =>
       seq(
         field('name', $.identifier),
         repeat(choice($.type_parameter_list, $.parameter_list)),
-        repeat($.base_list),
-        optional($._type_constraints)
+        optional($._type_header_end)
       ),
+
+    _type_header_end: ($) => choice(seq(repeat1($.base_list), optional($._type_constraints)), $._type_constraints),
 
     class_declaration: ($) => seq($._class_declaration_initializer, $._declaration_list_body),
 
@@ -430,49 +432,17 @@ module.exports = grammar({
     interface_declaration: ($) => seq($._interface_declaration_initializer, $._declaration_list_body),
 
     _interface_declaration_initializer: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        'interface',
-        field('name', $.identifier),
-        field('type_parameters', optional($.type_parameter_list)),
-        optional($.base_list),
-        optional($._type_constraints)
-      ),
+      seq(repeat($.attribute_list), repeat($.modifier), 'interface', $._type_header),
 
-    delegate_declaration: ($) => seq($._delegate_declaration_initializer, optional($._type_constraints), ';'),
-
-    _delegate_declaration_initializer: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        'delegate',
-        field('type', $.type),
-        field('name', $.identifier),
-        field('type_parameters', optional($.type_parameter_list)),
-        field('parameters', $.parameter_list)
-      ),
+    delegate_declaration: ($) =>
+      seq(repeat($.attribute_list), repeat($.modifier), 'delegate', field('returns', $.type), $._signature, ';'),
 
     record_declaration: ($) => seq($._record_declaration_initializer, $._declaration_list_body),
 
     _record_declaration_initializer: ($) => seq(repeat($.attribute_list), repeat($.modifier), $._record_header),
 
     // `record` is a contextual keyword, which the scanner reads as one only before a record declaration's name.
-    _record_header: ($) =>
-      seq(
-        sym('_record_keyword'),
-        optional(choice('class', 'struct')),
-        field('name', $.identifier),
-        repeat(choice($.type_parameter_list, $.parameter_list)),
-        optional(alias($.record_base, $.base_list)),
-        optional($._type_constraints)
-      ),
-
-    record_base: ($) =>
-      choice(
-        seq(':', commaSep1($._name)),
-        seq(':', $.primary_constructor_base_type, optional(seq(',', commaSep1($._name))))
-      ),
+    _record_header: ($) => seq(sym('_record_keyword'), optional(choice('class', 'struct')), $._type_header),
 
     union_declaration: ($) =>
       seq(
@@ -482,16 +452,13 @@ module.exports = grammar({
         field('name', $.identifier),
         optional(field('type_parameters', $.type_parameter_list)),
         field('cases', $.union_case_list),
-        optional($.base_list),
-        optional($._type_constraints),
+        optional($._type_header_end),
         $._declaration_list_body
       ),
 
     union_case_list: ($) => seq('(', commaSep1($.type), ')'),
 
     _declaration_list_body: ($) => prec.right(choice(seq(field('body', $.declaration_list), optional(';')), ';')),
-
-    primary_constructor_base_type: ($) => seq(field('type', $._name), $.argument_list),
 
     modifier: () =>
       choice(
@@ -693,6 +660,11 @@ module.exports = grammar({
         repeat($.modifier),
         field('returns', $.type),
         optional($.explicit_interface_specifier),
+        $._signature
+      ),
+
+    _signature: ($) =>
+      seq(
         field('name', $.identifier),
         field('type_parameters', optional($.type_parameter_list)),
         field('parameters', $.parameter_list),
@@ -716,12 +688,7 @@ module.exports = grammar({
     accessor_list: ($) => seq('{', repeat($.accessor_declaration), '}'),
 
     accessor_declaration: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        field('name', choice('get', 'set', 'add', 'remove', 'init', $.identifier)),
-        $._function_body
-      ),
+      seq(repeat($.attribute_list), repeat($.modifier), field('name', $.identifier), $._function_body),
 
     indexer_declaration: ($) =>
       seq(
@@ -731,10 +698,10 @@ module.exports = grammar({
         optional($.explicit_interface_specifier),
         'this',
         field('parameters', $.bracketed_parameter_list),
-        choice(field('accessors', $.accessor_list), seq(field('value', $.arrow_expression_clause), ';'))
+        $._property_body
       ),
 
-    bracketed_parameter_list: ($) => seq('[', sep(choice($.parameter, $._parameter_array), ','), ']'),
+    bracketed_parameter_list: ($) => seq('[', sep($.parameter, ','), ']'),
 
     property_declaration: ($) =>
       seq(
@@ -743,22 +710,25 @@ module.exports = grammar({
         field('type', $.type),
         optional($.explicit_interface_specifier),
         field('name', $.identifier),
-        choice(
-          seq(field('accessors', $.accessor_list), optional(seq('=', field('value', $.expression), ';'))),
-          seq(field('value', $.arrow_expression_clause), ';')
-        )
+        $._property_body
+      ),
+
+    _property_body: ($) =>
+      choice(
+        seq(field('accessors', $.accessor_list), optional(seq('=', field('value', $.expression), ';'))),
+        seq(field('value', $.arrow_expression_clause), ';')
       ),
 
     explicit_interface_specifier: ($) => prec(PREC.DOT, seq($._name, '.')),
 
-    parameter_list: ($) => seq('(', sep(choice($.parameter, $._parameter_array), ','), ')'),
+    parameter_list: ($) => seq('(', sep($.parameter, ','), ')'),
 
     // `ref`, `out`, and `in` stay out of the repeat: reducing the repeat after them would compete with the shift of
     // the next token into an argument (`(ref x)`), whose precedence wins, so `(ref int i) =>` would read `ref int` as a
     // ref_type while a method's `(ref int i)` reads `ref` as a modifier.
     _parameter_type_with_modifiers: ($) =>
       seq(
-        repeat(prec.left(alias(choice('this', sym('_scoped_keyword'), 'readonly'), $.modifier))),
+        repeat(prec.left(alias(choice('this', sym('_scoped_keyword'), 'readonly', 'params'), $.modifier))),
         optional(
           seq(
             alias(choice('ref', 'out', 'in'), $.modifier),
@@ -774,15 +744,6 @@ module.exports = grammar({
         optional($._parameter_type_with_modifiers),
         field('name', $.identifier),
         optional(seq('=', $.expression))
-      ),
-
-    _parameter_array: ($) =>
-      seq(
-        repeat($.attribute_list),
-        optional(alias(sym('_scoped_keyword'), $.modifier)),
-        'params',
-        field('type', $.type),
-        field('name', $.identifier)
       ),
 
     constructor_initializer: ($) => seq(':', choice('base', 'this'), $.argument_list),
@@ -869,19 +830,11 @@ module.exports = grammar({
     _pointer_base_type: ($) => $._non_array_type,
 
     function_pointer_type: ($) =>
-      seq(
-        'delegate',
-        '*',
-        optional($.calling_convention),
-        '<',
-        repeat(seq($.function_pointer_parameter, ',')),
-        field('returns', $.type),
-        '>'
-      ),
+      seq('delegate', '*', optional($.calling_convention), '<', commaSep1($.function_pointer_parameter), '>'),
 
     calling_convention: ($) => choice('managed', seq('unmanaged', optional(seq('[', commaSep1($.identifier), ']')))),
 
-    function_pointer_parameter: ($) => seq(optional(choice('ref', 'out', 'in')), field('type', $._ref_base_type)),
+    function_pointer_parameter: ($) => seq(optional(choice('out', 'in')), field('type', $.type)),
 
     predefined_type: () =>
       token(
@@ -907,8 +860,6 @@ module.exports = grammar({
 
     // Right-associative so that a parameter's `ref int x` keeps `ref` as a modifier instead of reducing a ref_type.
     ref_type: ($) => prec.right(seq('ref', optional('readonly'), field('type', $.type))),
-
-    _ref_base_type: ($) => choice($._unmodified_type, $.implicit_type),
 
     scoped_type: ($) => seq(contextual('scoped'), field('type', $._scoped_base_type)),
 
@@ -1058,17 +1009,7 @@ module.exports = grammar({
       seq(optional('await'), optional('using'), repeat($.modifier), $.variable_declaration, ';'),
 
     local_function_statement: ($) =>
-      seq($._local_function_declaration, optional($._type_constraints), $._function_body),
-
-    _local_function_declaration: ($) =>
-      seq(
-        repeat($.attribute_list),
-        repeat($.modifier),
-        field('type', $.type),
-        field('name', $.identifier),
-        field('type_parameters', optional($.type_parameter_list)),
-        field('parameters', $.parameter_list)
-      ),
+      seq(repeat($.attribute_list), repeat($.modifier), field('returns', $.type), $._signature, $._function_body),
 
     pattern: ($) => choice($.constant_pattern, ...nonconstantPatterns($)),
 
@@ -1994,20 +1935,15 @@ module.exports = grammar({
               alias(sym('_file_directive_include'), '#:include'),
               alias(sym('_file_directive_exclude'), '#:exclude')
             ),
-            optional(seq($._file_directive_spacing, field('value', $.file_directive_value)))
+            optional(field('value', $.file_directive_value))
           ),
-          seq(
-            sym('file_directive_kind'),
-            optional(seq($._file_directive_spacing, optional(field('value', $.file_directive_value))))
-          )
+          seq(sym('file_directive_kind'), optional(field('value', $.file_directive_value)))
         ),
-        optional($._file_directive_spacing),
         choice(sym('_file_directive_newline'), sym('_end_of_input'))
       ),
 
-    _file_directive_spacing: () => token.immediate(prec(1, new RegExp(`[${directiveHorizontal}]+`))),
     file_directive_name: () =>
-      token.immediate(
+      token(
         prec(
           2,
           choice(
@@ -2017,7 +1953,7 @@ module.exports = grammar({
         )
       ),
     file_directive_value: () =>
-      token.immediate(
+      token(
         prec(
           1,
           new RegExp(
@@ -2043,7 +1979,7 @@ function argumentDirective(command) {
 }
 
 /**
- * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'_file_directive_spacing' | 'file_directive_name' | 'file_directive_value'>} $
+ * @param {import('@willbooster/web-tree-sitter/dsl').GrammarSymbols<'file_directive_name' | 'file_directive_value'>} $
  * @param {import('@willbooster/web-tree-sitter/dsl').Rule} kind
  * @param {string} separator
  * @param {string} extraField
@@ -2053,25 +1989,17 @@ function fileDirectiveArguments($, kind, separator, extraField) {
   return seq(
     kind,
     optional(
-      seq(
-        $._file_directive_spacing,
-        choice(
-          seq(
-            field('name', $.file_directive_name),
-            optional(
-              choice(
-                seq(
-                  optional($._file_directive_spacing),
-                  token.immediate(prec(2, separator)),
-                  optional($._file_directive_spacing),
-                  optional(field('value', $.file_directive_value))
-                ),
-                seq(optional($._file_directive_spacing), field(extraField, $.file_directive_value))
-              )
+      choice(
+        seq(
+          field('name', $.file_directive_name),
+          optional(
+            choice(
+              seq(token(prec(2, separator)), optional(field('value', $.file_directive_value))),
+              field(extraField, $.file_directive_value)
             )
-          ),
-          field('value', $.file_directive_value)
-        )
+          )
+        ),
+        field('value', $.file_directive_value)
       )
     )
   );

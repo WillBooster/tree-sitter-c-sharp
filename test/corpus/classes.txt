@@ -284,10 +284,12 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
             name: (identifier)))
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block
               (return_statement
                 (identifier))))
           (accessor_declaration
+            name: (identifier)
             body: (block
               (expression_statement
                 (assignment_expression
@@ -316,6 +318,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
             name: (identifier)))
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (arrow_expression_clause
               (element_access_expression
                 expression: (identifier)
@@ -323,6 +326,7 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
                   (argument
                     (identifier))))))
           (accessor_declaration
+            name: (identifier)
             body: (arrow_expression_clause
               (assignment_expression
                 left: (element_access_expression
@@ -335,12 +339,15 @@ public class NoBodyPrimaryWithBase(int x) : Base(x);
         (modifier)
         type: (predefined_type)
         parameters: (bracketed_parameter_list
-          type: (array_type
-            type: (predefined_type)
-            rank: (array_rank_specifier))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (array_type
+              type: (predefined_type)
+              rank: (array_rank_specifier))
+            name: (identifier)))
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             body: (block
               (return_statement
                 (integer_literal))))))

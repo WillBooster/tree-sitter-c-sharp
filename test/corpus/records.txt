@@ -47,8 +47,10 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))))
+          (accessor_declaration
+            name: (identifier))
+          (accessor_declaration
+            name: (identifier))))))
   (record_declaration
     name: (identifier)
     body: (declaration_list
@@ -56,8 +58,10 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))))
+          (accessor_declaration
+            name: (identifier))
+          (accessor_declaration
+            name: (identifier))))))
   (record_declaration
     name: (identifier)
     body: (declaration_list
@@ -65,8 +69,10 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))))
+          (accessor_declaration
+            name: (identifier))
+          (accessor_declaration
+            name: (identifier))))))
   (record_declaration
     (modifier)
     name: (identifier)
@@ -140,13 +146,12 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      (primary_constructor_base_type
-        type: (identifier)
-        (argument_list
-          (argument
-            (identifier))
-          (argument
-            (identifier))))))
+      (identifier)
+      (argument_list
+        (argument
+          (identifier))
+        (argument
+          (identifier)))))
   (record_declaration
     name: (identifier)
     (parameter_list
@@ -160,13 +165,12 @@ record NoBody;
         type: (predefined_type)
         name: (identifier)))
     (base_list
-      (primary_constructor_base_type
-        type: (identifier)
-        (argument_list
-          (argument
-            (identifier))
-          (argument
-            (identifier))))
+      (identifier)
+      (argument_list
+        (argument
+          (identifier))
+        (argument
+          (identifier)))
       (qualified_name
         qualifier: (identifier)
         name: (identifier))
@@ -175,12 +179,11 @@ record NoBody;
     name: (identifier)
     (parameter_list)
     (base_list
-      (primary_constructor_base_type
-        type: (generic_name
-          (identifier)
-          (type_argument_list
-            (identifier)))
-        (argument_list))
+      (generic_name
+        (identifier)
+        (type_argument_list
+          (identifier)))
+      (argument_list)
       (identifier)))
   (record_declaration
     (modifier)

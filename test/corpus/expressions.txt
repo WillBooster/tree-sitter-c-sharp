@@ -563,7 +563,7 @@ void Test() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1284,7 +1284,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1308,7 +1308,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1338,7 +1338,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1365,7 +1365,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1392,7 +1392,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1427,7 +1427,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1482,7 +1482,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1515,7 +1515,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1548,7 +1548,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1581,7 +1581,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1614,7 +1614,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1651,7 +1651,7 @@ void m() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1729,7 +1729,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1797,7 +1797,7 @@ void a()
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1827,7 +1827,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1892,7 +1892,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2001,7 +2001,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2035,7 +2035,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2063,7 +2063,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2091,7 +2091,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2125,7 +2125,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2153,7 +2153,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2185,7 +2185,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2233,7 +2233,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2272,7 +2272,7 @@ void a() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2306,7 +2306,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2333,7 +2333,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2364,7 +2364,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2389,7 +2389,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2415,7 +2415,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2441,7 +2441,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2487,7 +2487,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2567,7 +2567,7 @@ void b() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -2608,7 +2608,7 @@ string b(Object operation) =>
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -2646,7 +2646,7 @@ string b(Object operation) =>
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -3019,7 +3019,7 @@ void Test(int value) {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -3055,7 +3055,7 @@ void Test(int value) {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list
         (parameter
@@ -3437,7 +3437,7 @@ void Do() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -4755,7 +4755,7 @@ void A() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -4787,7 +4787,7 @@ void A() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block

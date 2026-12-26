@@ -58,24 +58,30 @@ private interface NoBody;
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)))
+          (accessor_declaration
+            name: (identifier))))
       (property_declaration
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)))
+          (accessor_declaration
+            name: (identifier))))
       (property_declaration
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))
+          (accessor_declaration
+            name: (identifier))
+          (accessor_declaration
+            name: (identifier))))
       (property_declaration
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)
-          (accessor_declaration)))
+          (accessor_declaration
+            name: (identifier))
+          (accessor_declaration
+            name: (identifier))))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
@@ -102,7 +108,7 @@ private interface NoBody;
   (interface_declaration
     (modifier)
     name: (identifier)
-    type_parameters: (type_parameter_list
+    (type_parameter_list
       (type_parameter
         name: (identifier)))
     (base_list
@@ -112,7 +118,7 @@ private interface NoBody;
   (interface_declaration
     (modifier)
     name: (identifier)
-    type_parameters: (type_parameter_list
+    (type_parameter_list
       (type_parameter
         name: (identifier)))
     (base_list
@@ -125,7 +131,7 @@ private interface NoBody;
   (interface_declaration
     (modifier)
     name: (identifier)
-    type_parameters: (type_parameter_list
+    (type_parameter_list
       (type_parameter
         name: (identifier))
       (type_parameter
@@ -164,8 +170,10 @@ private interface NoBody;
                 type: (predefined_type)
                 name: (identifier)))
             accessors: (accessor_list
-              (accessor_declaration)
-              (accessor_declaration)))))))
+              (accessor_declaration
+                name: (identifier))
+              (accessor_declaration
+                name: (identifier))))))))
   (interface_declaration
     name: (identifier)
     body: (declaration_list
@@ -188,7 +196,7 @@ private interface NoBody;
   (interface_declaration
     (modifier)
     name: (identifier)
-    type_parameters: (type_parameter_list
+    (type_parameter_list
       (type_parameter
         name: (identifier)))
     (type_parameter_constraints_clause
