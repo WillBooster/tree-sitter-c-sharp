@@ -5,8 +5,6 @@ import { gzipSync } from 'node:zlib';
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 import { expect, test } from 'vitest';
 
-import { generationInputMtime } from '../helpers/generationInputs.js';
-
 type ErrorExpectation = boolean | 'unchecked';
 
 const Root = path.join(import.meta.dirname, '../..');
@@ -23,8 +21,8 @@ function mtime(name: string): number {
 // brings the slowdown back. CI runs `bun run build/ci` first.
 test('uses a Wasm build built from the current parser', () => {
   expect(
-    Math.max(generationInputMtime(Root), mtime('grammar.js')) > mtime('src/parser.c'),
-    'generation inputs changed after src/parser.c was generated; run `bun run build/ci`'
+    Math.max(mtime('tree-sitter.json'), mtime('grammar.js')) > mtime('src/parser.c'),
+    'the grammar changed after src/parser.c was generated; run `bun run build/ci`'
   ).toBe(false);
   const sourceInputMtimes = fs
     .readdirSync(path.join(Root, 'src'), { recursive: true, encoding: 'utf8' })
@@ -38,8 +36,8 @@ test('uses a Wasm build built from the current parser', () => {
 
 test('ships Wasm within raw and compressed size budgets', () => {
   const wasm = fs.readFileSync(WasmPath);
-  expect(wasm.byteLength).toBeLessThanOrEqual(12.125 * 1024 * 1024);
-  expect(gzipSync(wasm).byteLength).toBeLessThanOrEqual(1.375 * 1024 * 1024);
+  expect(wasm.byteLength).toBeLessThanOrEqual(256 * 1024);
+  expect(gzipSync(wasm).byteLength).toBeLessThanOrEqual(96 * 1024);
 });
 
 test('recovers from an error on each line in linear time', { timeout: 60_000 }, () => {
