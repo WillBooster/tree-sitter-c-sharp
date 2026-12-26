@@ -1179,6 +1179,7 @@ class C {
     groups.Subscribe(async group => 1);
     foreach (var scoped in xs) Use(scoped, (scoped in T from) => 1, (scoped in x) => 1);
     var rest = from scoped in xs ?? ys select scoped;
+    var rule = from when in xs let or = when orderby when.X group or by when into g select g;
     var line = text as string + tail;
     var size = value switch { string s when !int.TryParse(s, out _) => 1, _ => 0 };
   }
@@ -1340,6 +1341,28 @@ class C {
                     (binary_expression
                       (identifier)
                       (identifier)))
+                  (select_clause
+                    (identifier))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (let_clause
+                    (identifier)
+                    (identifier))
+                  (order_by_clause
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (group_clause
+                    (identifier)
+                    (identifier))
+                  (identifier)
                   (select_clause
                     (identifier))))))
           (local_declaration_statement

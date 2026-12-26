@@ -257,7 +257,12 @@ static bool names_variable(TSLexer *lexer, bool combinator, bool direction) {
     static const Word followers[] = {"when", "and", "or"};
     Word word;
     size_t length = read_word(lexer, word);
-    return buf_equals(word, length, "in") || (!combinator && IS_WORD(word, length, followers));
+    if (buf_equals(word, length, "in")) return true;
+    // `T select when x` guards a pattern, but `select when.X` selects a member of a variable named `when`.
+    if (combinator || !IS_WORD(word, length, followers) || !skip_await_trivia(lexer) || at_eof(lexer)) return false;
+    if (is_ascii_in(lexer->lookahead, ".,;)]}=?+*/%&|^")) return false;
+    length = read_word(lexer, word);
+    return !IS_WORD(word, length, OPERATOR_WORDS);
 }
 
 // Reads an identifier, truncated to a length that no keyword has.

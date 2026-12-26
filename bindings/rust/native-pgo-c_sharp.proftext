@@ -617,9 +617,9 @@ scanner.c:name_ends_type
 
 scanner.c:names_variable
 # Func Hash:
-14722475044260146507
+14565516081997860233
 # Num Counters:
-9
+15
 # Counter Values:
 272
 0
@@ -627,8 +627,14 @@ scanner.c:names_variable
 272
 6
 13
+2
 251
+0
+0
+0
+0
 40
+0
 0
 
 scanner.c:nested_arm_token
