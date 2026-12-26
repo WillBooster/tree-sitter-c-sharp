@@ -134,6 +134,7 @@ class C {
         name: (identifier)
         accessors: (accessor_list
           (accessor_declaration
+            name: (identifier)
             (preproc_if
               condition: (identifier))
             body: (block
@@ -146,7 +147,7 @@ class C {
         parameters: (parameter_list)
         body: (block
           (local_function_statement
-            type: (predefined_type)
+            returns: (predefined_type)
             name: (identifier)
             parameters: (parameter_list)
             (preproc_if
@@ -380,7 +381,7 @@ class C {
         body: (block
           (local_function_statement
             (modifier)
-            type: (predefined_type)
+            returns: (predefined_type)
             name: (identifier)
             parameters: (parameter_list
               (parameter
@@ -491,7 +492,7 @@ class C {
         parameters: (parameter_list)
         body: (block
           (local_function_statement
-            type: (identifier)
+            returns: (identifier)
             name: (identifier)
             type_parameters: (type_parameter_list
               (type_parameter

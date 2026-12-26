@@ -58,11 +58,10 @@ class Following {}
     (base_list
       (preproc_if
         (identifier))
-      (primary_constructor_base_type
-        (identifier)
-        (argument_list
-          (argument
-            (identifier)))))
+      (identifier)
+      (argument_list
+        (argument
+          (identifier))))
     (preproc_inactive)
     (declaration_list))
   (class_declaration

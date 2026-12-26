@@ -242,7 +242,7 @@ class A {
         parameters: (parameter_list)
         body: (block
           (local_function_statement
-            type: (tuple_type
+            returns: (tuple_type
               (tuple_element
                 type: (predefined_type)
                 name: (identifier))
@@ -987,7 +987,7 @@ async void Sample() {
   (global_statement
     (local_function_statement
       (modifier)
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1052,7 +1052,7 @@ ref T Choice(bool condition, ref T a, ref T b)
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (ref_type
+      returns: (ref_type
         type: (identifier))
       name: (identifier)
       parameters: (parameter_list

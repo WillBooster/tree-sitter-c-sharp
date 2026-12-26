@@ -832,7 +832,7 @@ public class C : I<C>
   (interface_declaration
     (modifier)
     name: (identifier)
-    type_parameters: (type_parameter_list
+    (type_parameter_list
       (type_parameter
         name: (identifier)))
     (type_parameter_constraints_clause

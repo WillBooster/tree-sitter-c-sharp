@@ -235,11 +235,13 @@ ref struct S {
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
-          type: (nullable_type
-            type: (array_type
-              type: (predefined_type)
-              rank: (array_rank_specifier)))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (nullable_type
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier)))
+            name: (identifier)))
         body: (arrow_expression_clause
           (integer_literal)))))
   (class_declaration
@@ -325,40 +327,48 @@ class C {
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
-          type: (array_type
-            type: (predefined_type)
-            rank: (array_rank_specifier))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (array_type
+              type: (predefined_type)
+              rank: (array_rank_specifier))
+            name: (identifier)))
         body: (block))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
-          type: (generic_name
-            (identifier)
-            (type_argument_list
-              (predefined_type)))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            name: (identifier)))
         body: (block))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
-          type: (generic_name
-            (identifier)
-            (type_argument_list
-              (predefined_type)))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            name: (identifier)))
         body: (block))
       (method_declaration
         returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
-          type: (generic_name
-            (identifier)
-            (type_argument_list
-              (predefined_type)))
-          name: (identifier))
+          (parameter
+            (modifier)
+            type: (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            name: (identifier)))
         body: (block)))))
 
 ================================================================================
@@ -421,12 +431,14 @@ class A {
         (predefined_type)
         (identifier)
         (parameter_list
-          (modifier)
-          (generic_name
-            (identifier)
-            (type_argument_list
-              (predefined_type)))
-          (identifier))))))
+          (parameter
+            (modifier)
+            (modifier)
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (identifier)))))))
 
 ================================================================================
 Safe modifier before a constructor and a method

@@ -115,7 +115,8 @@ struct A {
           type: (function_pointer_type
             (function_pointer_parameter
               type: (predefined_type))
-            returns: (predefined_type))
+            (function_pointer_parameter
+              type: (predefined_type)))
           (variable_declarator
             name: (identifier))))
       (field_declaration
@@ -125,12 +126,16 @@ struct A {
               type: (function_pointer_type
                 (function_pointer_parameter
                   type: (predefined_type))
-                returns: (predefined_type)))
-            returns: (function_pointer_type
-              (function_pointer_parameter
-                type: (predefined_type))
-              returns: (ref_type
-                type: (predefined_type))))
+                (function_pointer_parameter
+                  type: (predefined_type))))
+            (function_pointer_parameter
+              type: (function_pointer_type
+                (function_pointer_parameter
+                  type: (ref_type
+                    type: (predefined_type)))
+                (function_pointer_parameter
+                  type: (ref_type
+                    type: (predefined_type))))))
           (variable_declarator
             name: (identifier))))
       (comment)
@@ -140,7 +145,8 @@ struct A {
             (calling_convention)
             (function_pointer_parameter
               type: (predefined_type))
-            returns: (predefined_type))
+            (function_pointer_parameter
+              type: (predefined_type)))
           (variable_declarator
             name: (identifier))))
       (field_declaration
@@ -153,11 +159,14 @@ struct A {
                   (identifier))
                 (function_pointer_parameter
                   type: (predefined_type))
-                returns: (predefined_type)))
-            returns: (function_pointer_type
-              (function_pointer_parameter
-                type: (predefined_type))
-              returns: (predefined_type)))
+                (function_pointer_parameter
+                  type: (predefined_type))))
+            (function_pointer_parameter
+              type: (function_pointer_type
+                (function_pointer_parameter
+                  type: (predefined_type))
+                (function_pointer_parameter
+                  type: (predefined_type)))))
           (variable_declarator
             name: (identifier))))
       (property_declaration

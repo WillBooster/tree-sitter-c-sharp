@@ -128,7 +128,7 @@ class Z {
 (compilation_unit
   (delegate_declaration
     (modifier)
-    type: (predefined_type)
+    returns: (predefined_type)
     name: (identifier)
     parameters: (parameter_list
       (parameter
@@ -139,7 +139,7 @@ class Z {
           (escape_sequence)))))
   (delegate_declaration
     (modifier)
-    type: (ref_type
+    returns: (ref_type
       type: (predefined_type))
     name: (identifier)
     parameters: (parameter_list
@@ -151,7 +151,7 @@ class Z {
           (escape_sequence)))))
   (delegate_declaration
     (modifier)
-    type: (ref_type
+    returns: (ref_type
       type: (predefined_type))
     name: (identifier)
     parameters: (parameter_list
@@ -162,7 +162,7 @@ class Z {
         (character_literal
           (escape_sequence)))))
   (delegate_declaration
-    type: (predefined_type)
+    returns: (predefined_type)
     name: (identifier)
     type_parameters: (type_parameter_list
       (type_parameter
@@ -172,18 +172,20 @@ class Z {
       (identifier)
       (type_parameter_constraint)))
   (delegate_declaration
-    type: (predefined_type)
+    returns: (predefined_type)
     name: (identifier)
     parameters: (parameter_list
-      type: (array_type
-        type: (predefined_type)
-        rank: (array_rank_specifier))
-      name: (identifier)))
+      (parameter
+        (modifier)
+        type: (array_type
+          type: (predefined_type)
+          rank: (array_rank_specifier))
+        name: (identifier))))
   (class_declaration
     name: (identifier)
     body: (declaration_list
       (delegate_declaration
-        type: (predefined_type)
+        returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list)))))
 

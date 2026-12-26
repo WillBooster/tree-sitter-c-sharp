@@ -421,7 +421,7 @@ void M() {
 (compilation_unit
   (global_statement
     (local_function_statement
-      type: (predefined_type)
+      returns: (predefined_type)
       name: (identifier)
       parameters: (parameter_list)
       body: (block
@@ -1462,7 +1462,8 @@ record R(int A);
         type: (predefined_type)
         name: (identifier)
         accessors: (accessor_list
-          (accessor_declaration)))))
+          (accessor_declaration
+            name: (identifier))))))
   (preproc_if
     condition: (identifier))
   (class_declaration
