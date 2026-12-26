@@ -471,8 +471,7 @@ var s = $$"""
         (variable_declarator
           name: (identifier)
           (string_literal
-            (string_literal_content)
-            (string_literal_encoding))))))
+            (string_literal_content))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -480,8 +479,7 @@ var s = $$"""
         (variable_declarator
           name: (identifier)
           (string_literal
-            (string_literal_content)
-            (string_literal_encoding))))))
+            (string_literal_content))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -504,12 +502,14 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (comment)
   (global_statement
     (local_declaration_statement
@@ -519,7 +519,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -528,9 +530,11 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (escape_sequence)
-            (escape_sequence))))))
+            (escape_sequence)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -539,7 +543,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -548,11 +554,13 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (escape_sequence)
             (string_content)
             (escape_sequence)
             (string_content)
-            (escape_sequence))))))
+            (escape_sequence)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -561,12 +569,14 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -575,13 +585,15 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_format_clause)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -590,6 +602,7 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
@@ -597,7 +610,8 @@ var s = $$"""
               (interpolation_alignment_clause
                 (integer_literal))
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -606,12 +620,14 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -620,13 +636,15 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_format_clause)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -635,6 +653,7 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
@@ -643,7 +662,8 @@ var s = $$"""
                 (prefix_unary_expression
                   (integer_literal)))
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -652,7 +672,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -661,7 +683,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -670,7 +694,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -679,19 +705,19 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
-            (string_content)
+            (interpolation
+              (interpolation_brace)
+              (identifier)
+              (interpolation_brace))
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
             (string_content)
-            (interpolation
-              (interpolation_brace)
-              (identifier)
-              (interpolation_brace))
-            (string_content))))))
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -700,6 +726,7 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (interpolation
               (interpolation_brace)
               (identifier)
@@ -708,7 +735,8 @@ var s = $$"""
             (interpolation
               (interpolation_brace)
               (identifier)
-              (interpolation_brace)))))))
+              (interpolation_brace))
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -717,12 +745,14 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (comment)
   (global_statement
     (local_declaration_statement
@@ -730,30 +760,21 @@ var s = $$"""
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (raw_string_literal
-            (raw_string_start)
-            (raw_string_content)
-            (raw_string_end))))))
+          (raw_string_literal)))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (raw_string_literal
-            (raw_string_start)
-            (raw_string_content)
-            (raw_string_end))))))
+          (raw_string_literal)))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (raw_string_literal
-            (raw_string_start)
-            (raw_string_content)
-            (raw_string_end))))))
+          (raw_string_literal)))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -800,7 +821,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -821,10 +844,7 @@ var s = $$"""
         type: (implicit_type)
         (variable_declarator
           name: (identifier)
-          (raw_string_literal
-            (raw_string_start)
-            (raw_string_content)
-            (raw_string_end))))))
+          (raw_string_literal)))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -844,7 +864,9 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -853,12 +875,14 @@ var s = $$"""
           name: (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -873,12 +897,15 @@ var s = $$"""
               (interpolation_brace)
               (interpolated_string_expression
                 (interpolation_start)
+                (interpolation_quote)
                 (string_content)
                 (interpolation
                   (interpolation_brace)
                   (integer_literal)
                   (interpolation_brace))
-                (string_content))
+                (string_content)
+                (interpolation_quote))
+              (interpolation_brace)
               (interpolation_brace))
             (string_content)
             (interpolation_quote)))))))
@@ -919,12 +946,14 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -933,7 +962,9 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -942,12 +973,14 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -956,12 +989,14 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -970,12 +1005,14 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content))))))
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -984,7 +1021,9 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -997,11 +1036,13 @@ var j = @$"""""""{{z}}{p}""""""";
             (interpolation
               (interpolation_brace)
               (identifier)
+              (interpolation_brace)
               (interpolation_brace))
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
+              (interpolation_brace)
               (interpolation_brace))
             (interpolation_quote))))))
   (global_statement
@@ -1027,7 +1068,9 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
-            (string_content))))))
+            (interpolation_quote)
+            (string_content)
+            (interpolation_quote))))))
   (global_statement
     (local_declaration_statement
       (variable_declaration
@@ -1036,12 +1079,14 @@ var j = @$"""""""{{z}}{p}""""""";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (string_content)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_brace))
-            (string_content)))))))
+            (string_content)
+            (interpolation_quote)))))))
 
 ================================================================================
 Escapes in interpolation format clauses
@@ -1060,8 +1105,10 @@ var a = $"{b:HH \"h\" \\}";
           (identifier)
           (interpolated_string_expression
             (interpolation_start)
+            (interpolation_quote)
             (interpolation
               (interpolation_brace)
               (identifier)
               (interpolation_format_clause)
-              (interpolation_brace))))))))
+              (interpolation_brace))
+            (interpolation_quote)))))))

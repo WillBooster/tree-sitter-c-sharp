@@ -946,6 +946,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -957,6 +958,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -968,6 +970,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -979,6 +982,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -990,6 +994,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1001,6 +1006,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1012,6 +1018,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1023,6 +1030,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1034,6 +1042,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1045,6 +1054,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1056,6 +1066,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1067,6 +1078,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1078,6 +1090,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1089,6 +1102,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier))))
       (operator_declaration
         (modifier)
@@ -1100,6 +1114,7 @@ class C {
         body: (arrow_expression_clause
           (assignment_expression
             left: (identifier)
+            operator: (assignment_operator)
             right: (identifier)))))))
 
 ================================================================================

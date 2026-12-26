@@ -40,6 +40,10 @@ A `conditional_access_expression` holds its receiver and the member or element b
 invocation, or element access that follows applies to that `conditional_access_expression`.
 The contextual type names `nint` and `nuint` use `identifier` nodes.
 
+A `raw_string_literal` has no children. The operator of a compound assignment expression is an `assignment_operator` node.
+In invalid code, an expression followed by a stray `:` or query or pattern keyword, such as `(0 where)`, can be an
+`invalid_expression`.
+
 ## Support Scope
 
 This fork maintains only full parsing of open-source code, optimized for binary size and parse speed. The goal is a
@@ -53,10 +57,10 @@ field names, and the trees that error recovery produces may change; such changes
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/52.0.2), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/55.0.0), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
 The parser uses WillBooster ABI `0x57420015`, which upstream Tree-sitter runtimes and pre-`33.4.0` WillBooster runtimes reject.
-Require `@willbooster/web-tree-sitter` in the range `^34.1.0 || ^36.0.3 || ^38.0.0 || ^52.0.2`. The package tests use 52.0.2.
+Require `@willbooster/web-tree-sitter` in the range `^34.1.0 || ^36.0.3 || ^38.0.0 || ^52.0.2 || ^53.0.2 || ^54.0.0 || ^55.0.0`. The package tests use 55.0.0.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
@@ -104,14 +108,14 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/52.0.2), the full-parse runtime this package is tested and
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter/55.0.0), the full-parse runtime this package is tested and
 fuzzed with.
 ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes.
-Use `willbooster-tree-sitter` 52.0.2 exactly. Cargo allows only one copy of the native library, so all grammar
+Use `willbooster-tree-sitter` 55.0.0 exactly. Cargo allows only one copy of the native library, so all grammar
 crates in the same dependency graph must accept this version:
 
 ```sh
-cargo add 'willbooster-tree-sitter@=52.0.2' --rename tree-sitter
+cargo add 'willbooster-tree-sitter@=55.0.0' --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 

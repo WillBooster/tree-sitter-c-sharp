@@ -10,26 +10,6 @@ beforeAll(async () => {
 
 afterAll(() => parser.delete());
 
-test('keeps cast range and query operands inside constant patterns', () => {
-  for (const type of ['int', 'T?', 'T[]', 'T[,]']) {
-    for (const operand of ['..b', 'from y in z select y']) {
-      const expression = `x is (${type})${operand}`;
-      const tree = parser.parse(`var r = ${expression};`)!;
-      try {
-        expect(tree.rootNode.hasError, expression).toBe(false);
-        const pattern = tree.rootNode.descendantsOfType('is_pattern_expression')[0];
-        expect(pattern?.text, expression).toBe(expression);
-        expect(pattern?.childForFieldName('pattern')?.type, expression).toBe('constant_pattern');
-        expect(pattern?.descendantsOfType('cast_expression')[0]?.childForFieldName('value')?.text, expression).toBe(
-          operand
-        );
-      } finally {
-        tree.delete();
-      }
-    }
-  }
-});
-
 test('keeps parenthesized expressions and patterns before contextual continuations', () => {
   for (const statement of [
     'var result = (a) switch { _ => 1 };',

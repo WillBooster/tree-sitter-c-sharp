@@ -156,7 +156,8 @@ class Zzz {
             (integer_literal))))
       (method_declaration
         (attribute_list
-          (attribute_target_specifier)
+          (attribute_target_specifier
+            (identifier))
           (attribute
             name: (identifier)))
         returns: (predefined_type)
@@ -297,25 +298,29 @@ class A<[typevar: B] TC>
 (compilation_unit
   (class_declaration
     (attribute_list
-      (attribute_target_specifier)
+      (attribute_target_specifier
+        (identifier))
       (attribute
         (identifier)))
     (identifier)
     (type_parameter_list
       (type_parameter
         (attribute_list
-          (attribute_target_specifier)
+          (attribute_target_specifier
+            (identifier))
           (attribute
             (identifier)))
         (identifier)))
     (declaration_list
       (property_declaration
         (attribute_list
-          (attribute_target_specifier)
+          (attribute_target_specifier
+            (identifier))
           (attribute
             (identifier)))
         (attribute_list
-          (attribute_target_specifier)
+          (attribute_target_specifier
+            (identifier))
           (attribute
             (identifier)))
         (modifier)
@@ -326,7 +331,8 @@ class A<[typevar: B] TC>
           (accessor_declaration)))
       (method_declaration
         (attribute_list
-          (attribute_target_specifier)
+          (attribute_target_specifier
+            (identifier))
           (attribute
             (identifier)))
         (attribute_list
@@ -339,7 +345,8 @@ class A<[typevar: B] TC>
         (parameter_list
           (parameter
             (attribute_list
-              (attribute_target_specifier)
+              (attribute_target_specifier
+                (identifier))
               (attribute
                 (identifier)))
             (predefined_type)

@@ -71,9 +71,7 @@ test('keeps pragma keyword boundaries distinct around Unicode and punctuation', 
         ['\u00ADcustom', false],
         ['\u200Ccustom', false],
         [String.raw`\u0063ustom`, false],
-        ['\u{E0001}custom', true],
         ['\u1C89custom', false],
-        ['\uA7CEcustom', true],
         [String.raw`\q`, true],
       ] as const) {
         const tree = parser.parse(

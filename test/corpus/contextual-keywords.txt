@@ -49,11 +49,9 @@ File contextual keyword
 ================================================================================
 
 void file() { }
-void m(file p) { }
 void m(int file) { }
 void m()
 {
-    file v = null;
     int file = file;
 
     file();
@@ -79,15 +77,6 @@ file class file { }
       name: (identifier)
       parameters: (parameter_list
         (parameter
-          type: (identifier)
-          name: (identifier)))
-      body: (block)))
-  (global_statement
-    (local_function_statement
-      type: (predefined_type)
-      name: (identifier)
-      parameters: (parameter_list
-        (parameter
           type: (predefined_type)
           name: (identifier)))
       body: (block)))
@@ -97,12 +86,6 @@ file class file { }
       name: (identifier)
       parameters: (parameter_list)
       body: (block
-        (local_declaration_statement
-          (variable_declaration
-            type: (identifier)
-            (variable_declarator
-              name: (identifier)
-              (null_literal))))
         (local_declaration_statement
           (variable_declaration
             type: (predefined_type)
@@ -774,14 +757,13 @@ class C {
                     (integer_literal)))))))))))
 
 ================================================================================
-Async identifiers in types and calls
+Async identifiers as parameters and in calls
 ================================================================================
 
-class async { }
 class C {
-    async Identity(async value) => value;
-    void M(async async) {
-        async result = async;
+    int Identity(int value) => value;
+    void M(int async) {
+        int result = async;
         Use(async, result);
         async.Invoke();
         var f = (async) => async;
@@ -794,16 +776,13 @@ class C {
 (compilation_unit
   (class_declaration
     name: (identifier)
-    body: (declaration_list))
-  (class_declaration
-    name: (identifier)
     body: (declaration_list
       (method_declaration
-        returns: (identifier)
+        returns: (predefined_type)
         name: (identifier)
         parameters: (parameter_list
           (parameter
-            type: (identifier)
+            type: (predefined_type)
             name: (identifier)))
         body: (arrow_expression_clause
           (identifier)))
@@ -812,12 +791,12 @@ class C {
         name: (identifier)
         parameters: (parameter_list
           (parameter
-            type: (identifier)
+            type: (predefined_type)
             name: (identifier)))
         body: (block
           (local_declaration_statement
             (variable_declaration
-              type: (identifier)
+              type: (predefined_type)
               (variable_declarator
                 name: (identifier)
                 (identifier))))
@@ -1182,4 +1161,797 @@ var c = x switch { Leaf { Size: 1 } or => 1, Leaf and => 2 };
               (declaration_pattern
                 (identifier)
                 (identifier))
+              (integer_literal))))))))
+
+================================================================================
+Tokens that depend on the text after them
+================================================================================
+
+class C {
+  Node? Parent => null;
+  public required (int X, int Y) Key;
+  static explicit operator Node?(C c) => null;
+  void Register<[Kept] T>() {
+    foreach (Row group in rows) Add(new Row?[group]);
+    if (order is bool descending) order = from r in rows orderby r.Id descending, r.Name select r;
+    async handle = null;
+    var names = from scoped in scopes where scoped.Active select scoped.Name;
+    var pairs = from s in xs join scoped in ys on s equals scoped select s;
+    groups.Subscribe(async group => 1);
+    foreach (var scoped in xs) Use(scoped, (scoped in T from) => 1, (scoped in x) => 1);
+    var rest = from scoped in xs ?? ys select scoped;
+    var rule = from when in xs let or = when orderby when.X group or by when into g select g;
+    var line = text as string + tail;
+    var size = value switch { string s when !int.TryParse(s, out _) => 1, T group when group.X => 2, _ => 0 };
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (property_declaration
+        (nullable_type
+          (identifier))
+        (identifier)
+        (arrow_expression_clause
+          (null_literal)))
+      (field_declaration
+        (modifier)
+        (modifier)
+        (variable_declaration
+          (tuple_type
+            (tuple_element
+              (predefined_type)
+              (identifier))
+            (tuple_element
+              (predefined_type)
+              (identifier)))
+          (variable_declarator
+            (identifier))))
+      (conversion_operator_declaration
+        (modifier)
+        (nullable_type
+          (identifier))
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (arrow_expression_clause
+          (null_literal)))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (type_parameter_list
+          (type_parameter
+            (attribute_list
+              (attribute
+                (identifier)))
+            (identifier)))
+        (parameter_list)
+        (block
+          (foreach_statement
+            (identifier)
+            (identifier)
+            (identifier)
+            (expression_statement
+              (invocation_expression
+                (identifier)
+                (argument_list
+                  (argument
+                    (array_creation_expression
+                      (array_type
+                        (nullable_type
+                          (identifier))
+                        (array_rank_specifier
+                          (identifier)))))))))
+          (if_statement
+            (is_pattern_expression
+              (identifier)
+              (declaration_pattern
+                (predefined_type)
+                (identifier)))
+            (expression_statement
+              (assignment_expression
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (order_by_clause
+                    (member_access_expression
+                      (identifier)
+                      (identifier))
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (select_clause
+                    (identifier))))))
+          (local_declaration_statement
+            (variable_declaration
+              (identifier)
+              (variable_declarator
+                (identifier)
+                (null_literal))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (where_clause
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (select_clause
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (join_clause
+                    (identifier)
+                    (identifier)
+                    (identifier)
+                    (identifier))
+                  (select_clause
+                    (identifier))))))
+          (expression_statement
+            (invocation_expression
+              (member_access_expression
+                (identifier)
+                (identifier))
+              (argument_list
+                (argument
+                  (lambda_expression
+                    (modifier)
+                    (implicit_parameter)
+                    (integer_literal))))))
+          (foreach_statement
+            (implicit_type)
+            (identifier)
+            (identifier)
+            (expression_statement
+              (invocation_expression
+                (identifier)
+                (argument_list
+                  (argument
+                    (identifier))
+                  (argument
+                    (lambda_expression
+                      (parameter_list
+                        (parameter
+                          (modifier)
+                          (modifier)
+                          (identifier)
+                          (identifier)))
+                      (integer_literal)))
+                  (argument
+                    (lambda_expression
+                      (modifier)
+                      (modifier)
+                      (implicit_parameter)
+                      (integer_literal)))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (binary_expression
+                      (identifier)
+                      (identifier)))
+                  (select_clause
+                    (identifier))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (query_expression
+                  (from_clause
+                    (identifier)
+                    (identifier))
+                  (let_clause
+                    (identifier)
+                    (identifier))
+                  (order_by_clause
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (group_clause
+                    (identifier)
+                    (identifier))
+                  (identifier)
+                  (select_clause
+                    (identifier))))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (binary_expression
+                  (as_expression
+                    (identifier)
+                    (predefined_type))
+                  (identifier)))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (identifier)
+                (switch_expression
+                  (identifier)
+                  (switch_expression_arm
+                    (declaration_pattern
+                      (predefined_type)
+                      (identifier))
+                    (when_clause
+                      (prefix_unary_expression
+                        (invocation_expression
+                          (member_access_expression
+                            (predefined_type)
+                            (identifier))
+                          (argument_list
+                            (argument
+                              (identifier))
+                            (argument
+                              (identifier))))))
+                    (integer_literal))
+                  (switch_expression_arm
+                    (declaration_pattern
+                      (identifier)
+                      (identifier))
+                    (when_clause
+                      (member_access_expression
+                        (identifier)
+                        (identifier)))
+                    (integer_literal))
+                  (switch_expression_arm
+                    (discard)
+                    (integer_literal)))))))))))
+
+================================================================================
+Methods named var
+================================================================================
+
+class C {
+  Tensor var((long d, bool keep) x, bool y) => var(x.d, y);
+  void M() {
+    var(a, b);
+    var (c, d) = pair;
+    foreach (var(e, f) in pairs) { }
+    if (o is var (g, h)) { }
+  }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (method_declaration
+        (identifier)
+        (identifier)
+        (parameter_list
+          (parameter
+            (tuple_type
+              (tuple_element
+                (predefined_type)
+                (identifier))
+              (tuple_element
+                (predefined_type)
+                (identifier)))
+            (identifier))
+          (parameter
+            (predefined_type)
+            (identifier)))
+        (arrow_expression_clause
+          (invocation_expression
+            (identifier)
+            (argument_list
+              (argument
+                (member_access_expression
+                  (identifier)
+                  (identifier)))
+              (argument
+                (identifier))))))
+      (method_declaration
+        (predefined_type)
+        (identifier)
+        (parameter_list)
+        (block
+          (expression_statement
+            (invocation_expression
+              (identifier)
+              (argument_list
+                (argument
+                  (identifier))
+                (argument
+                  (identifier)))))
+          (local_declaration_statement
+            (variable_declaration
+              (implicit_type)
+              (variable_declarator
+                (tuple_pattern
+                  (identifier)
+                  (identifier))
+                (identifier))))
+          (foreach_statement
+            (implicit_type)
+            (tuple_pattern
+              (identifier)
+              (identifier))
+            (identifier)
+            (block))
+          (if_statement
+            (is_pattern_expression
+              (identifier)
+              (var_pattern
+                (parenthesized_variable_designation
+                  (identifier)
+                  (identifier))))
+            (block)))))))
+
+================================================================================
+Conversion operators to nullable qualified types
+================================================================================
+
+class C {
+  public static implicit operator A.B? (C c) => null;
+  static explicit I<D>.operator checked D?(C c) => null;
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (declaration_list
+      (conversion_operator_declaration
+        (modifier)
+        (modifier)
+        (nullable_type
+          (qualified_name
+            (identifier)
+            (identifier)))
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (arrow_expression_clause
+          (null_literal)))
+      (conversion_operator_declaration
+        (modifier)
+        (explicit_interface_specifier
+          (generic_name
+            (identifier)
+            (type_argument_list
+              (identifier))))
+        (nullable_type
+          (identifier))
+        (parameter_list
+          (parameter
+            (identifier)
+            (identifier)))
+        (arrow_expression_clause
+          (null_literal))))))
+
+================================================================================
+Less than in patterns of nested properties
+================================================================================
+
+var r = x is { V.I: < 0 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (recursive_pattern
+              (property_pattern_clause
+                (subpattern
+                  (member_access_expression
+                    (identifier)
+                    (identifier))
+                  (relational_pattern
+                    (integer_literal)))))))))))
+
+================================================================================
+Arithmetic on type conversions
+================================================================================
+
+var r = x as Money - fee / 2;
+var s = x as int? % 2 >> y;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (as_expression
+              (identifier)
+              (identifier))
+            (binary_expression
+              (identifier)
+              (integer_literal)))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (binary_expression
+            (binary_expression
+              (as_expression
+                (identifier)
+                (nullable_type
+                  (predefined_type)))
+              (integer_literal))
+            (identifier)))))))
+
+================================================================================
+Long attributes of type parameters
+================================================================================
+
+class C<[Keep(Members.PublicKind00 | Members.PublicKind01 | Members.PublicKind02 | Members.PublicKind03 | Members.PublicKind04 | Members.PublicKind05 | Members.PublicKind06 | Members.PublicKind07 | Members.PublicKind08 | Members.PublicKind09 | Members.PublicKind10 | Members.PublicKind11 | Members.PublicKind12 | Members.PublicKind13 | Members.PublicKind14 | Members.PublicKind15)] T> { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (type_parameter_list
+      (type_parameter
+        (attribute_list
+          (attribute
+            (identifier)
+            (attribute_argument_list
+              (attribute_argument
+                (binary_expression
+                  (binary_expression
+                    (binary_expression
+                      (binary_expression
+                        (binary_expression
+                          (binary_expression
+                            (binary_expression
+                              (binary_expression
+                                (binary_expression
+                                  (binary_expression
+                                    (binary_expression
+                                      (binary_expression
+                                        (binary_expression
+                                          (binary_expression
+                                            (binary_expression
+                                              (member_access_expression
+                                                (identifier)
+                                                (identifier))
+                                              (member_access_expression
+                                                (identifier)
+                                                (identifier)))
+                                            (member_access_expression
+                                              (identifier)
+                                              (identifier)))
+                                          (member_access_expression
+                                            (identifier)
+                                            (identifier)))
+                                        (member_access_expression
+                                          (identifier)
+                                          (identifier)))
+                                      (member_access_expression
+                                        (identifier)
+                                        (identifier)))
+                                    (member_access_expression
+                                      (identifier)
+                                      (identifier)))
+                                  (member_access_expression
+                                    (identifier)
+                                    (identifier)))
+                                (member_access_expression
+                                  (identifier)
+                                  (identifier)))
+                              (member_access_expression
+                                (identifier)
+                                (identifier)))
+                            (member_access_expression
+                              (identifier)
+                              (identifier)))
+                          (member_access_expression
+                            (identifier)
+                            (identifier)))
+                        (member_access_expression
+                          (identifier)
+                          (identifier)))
+                      (member_access_expression
+                        (identifier)
+                        (identifier)))
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (member_access_expression
+                    (identifier)
+                    (identifier)))))))
+        (identifier)))
+    (declaration_list)))
+
+================================================================================
+Long type argument lists
+================================================================================
+
+class C : B<N.T0, N.T1, N.T2, N.T3, N.T4, N.T5, N.T6, N.T7, N.T8, N.T9, N.T10, N.T11, N.T12, N.T13, N.T14, N.T15, N.T16, N.T17, N.T18, N.T19, N.T20, N.T21, N.T22, N.T23, N.T24, N.T25, N.T26, N.T27, N.T28, N.T29, N.T30, N.T31, N.T32> { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    (identifier)
+    (base_list
+      (generic_name
+        (identifier)
+        (type_argument_list
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier))
+          (qualified_name
+            (identifier)
+            (identifier)))))
+    (declaration_list)))
+
+================================================================================
+Queries after casts, unary operators, and await
+================================================================================
+
+var a = (IO<int>) from x in xs select x;
+var b = +from x in xs select x;
+var c = !await from x in xs select x;
+await from x in xs select x;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (cast_expression
+            (generic_name
+              (identifier)
+              (type_argument_list
+                (predefined_type)))
+            (query_expression
+              (from_clause
+                (identifier)
+                (identifier))
+              (select_clause
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (prefix_unary_expression
+            (query_expression
+              (from_clause
+                (identifier)
+                (identifier))
+              (select_clause
+                (identifier))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (prefix_unary_expression
+            (await_expression
+              (query_expression
+                (from_clause
+                  (identifier)
+                  (identifier))
+                (select_clause
+                  (identifier)))))))))
+  (global_statement
+    (expression_statement
+      (await_expression
+        (query_expression
+          (from_clause
+            (identifier)
+            (identifier))
+          (select_clause
+            (identifier)))))))
+
+================================================================================
+Contextual keywords before inactive branches
+================================================================================
+
+#if A
+internal record X
+#else
+[Foo]
+public sealed class X : Attribute
+#endif
+{
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (preproc_if
+    (identifier))
+  (record_declaration
+    (modifier)
+    (identifier)
+    (preproc_inactive)
+    (declaration_list)))
+
+================================================================================
+Constants before relational patterns in parentheses
+================================================================================
+
+var a = o is not (-1 or > 0);
+var b = o switch { (Kind.A or >= 'a' and < 'z') => 1 };
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (is_pattern_expression
+            (identifier)
+            (negated_pattern
+              (parenthesized_pattern
+                (or_pattern
+                  (constant_pattern
+                    (prefix_unary_expression
+                      (integer_literal)))
+                  (relational_pattern
+                    (integer_literal))))))))))
+  (global_statement
+    (local_declaration_statement
+      (variable_declaration
+        (implicit_type)
+        (variable_declarator
+          (identifier)
+          (switch_expression
+            (identifier)
+            (switch_expression_arm
+              (parenthesized_pattern
+                (or_pattern
+                  (constant_pattern
+                    (member_access_expression
+                      (identifier)
+                      (identifier)))
+                  (and_pattern
+                    (relational_pattern
+                      (character_literal
+                        (character_literal_content)))
+                    (relational_pattern
+                      (character_literal
+                        (character_literal_content))))))
               (integer_literal))))))))

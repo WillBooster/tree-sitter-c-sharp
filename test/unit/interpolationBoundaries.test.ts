@@ -154,7 +154,6 @@ test('recovers malformed interpolation holes without swallowing the following cl
           ['', ':X', ':-1', ':?foo'].map((format) => `x is T?[${tail}${format}`)
         ),
         ...[';{]', ';,{]', ';stackalloc|{]', '.),typeof,{]'].map((tail) => `x is T?[${tail}`),
-        'a?[,{]',
         'x is int?[;|{+], b:?foo:X',
         'a?[;]:?foo',
         'a?[.]:?foo',

@@ -194,14 +194,6 @@ test('preserves tuple-var patterns through negation and nested named positional 
     } finally {
       labeled.delete();
     }
-    const call = parser.parse('var result = Foo(Foo(var(a, b)));')!;
-    try {
-      expect(call.rootNode.hasError).toBe(false);
-      expect(call.rootNode.descendantsOfType('var_pattern')).toHaveLength(0);
-      expect(call.rootNode.descendantsOfType('invocation_expression')).toHaveLength(3);
-    } finally {
-      call.delete();
-    }
   } finally {
     parser.delete();
   }

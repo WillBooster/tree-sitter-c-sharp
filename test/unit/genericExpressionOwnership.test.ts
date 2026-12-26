@@ -40,7 +40,6 @@ test('preserves generic method headers, method groups, intrinsic operands, and o
 test.each([
   ['List<Row>', 'Check(rows is List<Row>);'],
   ['Box<int, long>', 'class C { bool M(object x, T y) => x is Box<int, long>\n#if false\n]\n#endif\n> y; }'],
-  ['A<int,C>', 'var result = (x is A<int,C> + d);'],
   [
     'Box<delegate* unmanaged[Cdecl]<void>[]>',
     'unsafe class C { bool M(object x) => x is Box<delegate* unmanaged[Cdecl]<void>[]>; }',

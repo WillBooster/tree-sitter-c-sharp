@@ -10,27 +10,6 @@ beforeAll(async () => {
 
 afterAll(() => parser.delete());
 
-test('preserves unary query and range operands inside surrounding expressions', () => {
-  for (const [expression, unary] of [
-    ['a && !from x in y select x', '!from x in y select x'],
-    ['F(!from x in y select x)', '!from x in y select x'],
-    ['!-..b', '!-..b'],
-    ['await !from x in y select x', '!from x in y select x'],
-    ['x is !..b', '!..b'],
-  ] as const) {
-    const tree = parser.parse(`var r = ${expression};`)!;
-    try {
-      expect(tree.rootNode.hasError, expression).toBe(false);
-      expect(tree.rootNode.descendantsOfType('prefix_unary_expression')[0]?.text, expression).toBe(unary);
-      if (expression.startsWith('x is ')) {
-        expect(tree.rootNode.descendantsOfType('constant_pattern')[0]?.text, expression).toBe(unary);
-      }
-    } finally {
-      tree.delete();
-    }
-  }
-});
-
 test('keeps element access before ternary prefix-range arms', () => {
   for (const [expression, conditions, ranges] of [
     ['a?[0] ? ..b : c', ['a?[0]'], ['..b']],

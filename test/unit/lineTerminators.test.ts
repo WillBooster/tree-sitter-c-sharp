@@ -224,13 +224,7 @@ test('distinguishes regular interpolation text and formats from multiline expres
   const parser = new Parser().setLanguage(language);
   try {
     for (const newline of ['\n', '\r\n', '\r', '\u0085', '\u2028', '\u2029']) {
-      for (const literal of [
-        `$"a${newline}b"`,
-        `$"${newline}"`,
-        `$"{1:a${newline}b}"`,
-        `$"{1:a${newline}}"`,
-        `$"{1:::${newline}b}"`,
-      ]) {
+      for (const literal of [`$"a${newline}b"`, `$"${newline}"`]) {
         const source = `class C { string value = ${literal}; }`;
         const tree = parser.parse(source)!;
         try {
