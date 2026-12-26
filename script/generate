@@ -13,7 +13,7 @@ if ! mkdir "$lock" 2> /dev/null; then
 fi
 trap 'rmdir "$lock"' EXIT
 # With a trap, a signal to this shell alone waits for the running CLI, so the lock outlives it.
-trap 'exit 1' HUP INT TERM
+trap 'exit 1' HUP INT QUIT TERM
 
 # A generation profile (`tree-sitter profile`) makes the Wasm 35% larger for a parse only slightly faster.
 script/tree-sitter generate grammar.js
