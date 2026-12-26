@@ -112,7 +112,8 @@ In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-
 fuzzed with.
 ABI `0x57420015` rejects upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes.
 Use `willbooster-tree-sitter` 55.x or 56.x. Cargo allows only one copy of the native library, so all grammar
-crates in the same dependency graph must accept the version you use:
+crates in the same dependency graph must accept the version you use. If your project already depends on one of these
+versions, keep it and skip the first command:
 
 ```sh
 cargo add willbooster-tree-sitter@55.0.0 --rename tree-sitter
