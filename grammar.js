@@ -1239,8 +1239,9 @@ module.exports = grammar({
       ),
 
     // Accepts the tokens that can follow an expression in some context in every context, so that the states of an
-    // expression are the same in all of them. The precedence makes any other reading win.
-    invalid_expression: ($) => prec(-100, seq($.expression, choice(':', 'and', 'or', ...CLAUSE_WORDS))),
+    // expression are the same in all of them. The precedences make any other reading win.
+    invalid_expression: ($) =>
+      prec(-100, prec.dynamic(-100, seq($.expression, choice(':', 'and', 'or', ...CLAUSE_WORDS)))),
 
     // The operands of the shift, additive, and multiplicative operators.
     _shift_expression: ($) =>
