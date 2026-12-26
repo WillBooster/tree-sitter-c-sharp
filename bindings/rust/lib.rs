@@ -15,7 +15,7 @@
 //! ```
 //!
 //! The parser uses WillBooster ABI `0x57420015`, which upstream's `tree-sitter` crate and pre-`33.4.0` WillBooster runtimes reject.
-//! Require `willbooster-tree-sitter` 55.0.0 exactly. Tests and fuzzing use 55.0.0.
+//! Require `willbooster-tree-sitter` 55.x or 56.x. Tests and fuzzing use 55.0.0.
 //!
 //! [`Parser`]: https://docs.rs/willbooster-tree-sitter/55.0.0/tree_sitter/struct.Parser.html
 //! [tree-sitter]: https://tree-sitter.github.io/
