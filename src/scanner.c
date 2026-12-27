@@ -67,16 +67,16 @@ enum TokenType {
     CREATION_NULLABLE_QUESTION,
 };
 
-typedef enum {
+enum {
     REGULAR,
     VERBATIM,
     RAW,
-} StringType;
+};
 
 typedef struct {
     uint8_t dollar_count;
     uint8_t quote_count;
-    StringType string_type;
+    uint8_t string_type;
 } Interpolation;
 
 static inline bool is_verbatim(const Interpolation *interpolation) { return interpolation->string_type == VERBATIM; }
@@ -159,38 +159,22 @@ void tree_sitter_c_sharp_external_scanner_destroy(void *payload) {
 
 unsigned tree_sitter_c_sharp_external_scanner_serialize(void *payload, char *buffer) {
     Scanner *scanner = (Scanner *)payload;
-    if (!scanner->next_file_directive && !scanner->interpolation_stack.size) return 0;
-    if (scanner->interpolation_stack.size > UINT8_MAX) return 0;
-    unsigned size = 0;
-    buffer[size++] = (char)scanner->next_file_directive;
-    buffer[size++] = (char)scanner->interpolation_stack.size;
-    for (unsigned i = 0; i < scanner->interpolation_stack.size; i++) {
-        Interpolation item = scanner->interpolation_stack.contents[i];
-        buffer[size++] = (char)item.dollar_count;
-        buffer[size++] = (char)item.quote_count;
-        buffer[size++] = (char)item.string_type;
-    }
-    return size;
+    unsigned count = scanner->interpolation_stack.size;
+    if (!count && !scanner->next_file_directive) return 0;
+    if (count > (TREE_SITTER_SERIALIZATION_BUFFER_SIZE - 1) / sizeof(Interpolation)) return 0;
+    buffer[0] = (char)scanner->next_file_directive;
+    if (count) memcpy(buffer + 1, scanner->interpolation_stack.contents, count * sizeof(Interpolation));
+    return 1 + count * sizeof(Interpolation);
 }
 
 void tree_sitter_c_sharp_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
     Scanner *scanner = (Scanner *)payload;
-    scanner->next_file_directive = false;
-    array_clear(&scanner->interpolation_stack);
-    if (length < 2) return;
-    unsigned count = (unsigned char)buffer[1];
-    if (2 + count * 3 != length) return;
-    scanner->next_file_directive = buffer[0] != 0;
-    array_reserve(&scanner->interpolation_stack, count);
+    scanner->next_file_directive = length && buffer[0];
+    unsigned count = length ? (length - 1) / sizeof(Interpolation) : 0;
     scanner->interpolation_stack.size = count;
-    for (unsigned i = 0; i < count; i++) {
-        const char *item = buffer + 2 + i * 3;
-        scanner->interpolation_stack.contents[i] = (Interpolation){
-            .dollar_count = (unsigned char)item[0],
-            .quote_count = (unsigned char)item[1],
-            .string_type = (unsigned char)item[2],
-        };
-    }
+    if (!count) return;
+    array_reserve(&scanner->interpolation_stack, count);
+    memcpy(scanner->interpolation_stack.contents, buffer + 1, count * sizeof(Interpolation));
 }
 
 // Distinguishes a lookahead that is untouched, so that other tokens may still be scanned, from one that is consumed in
@@ -409,8 +393,8 @@ static bool scan_directive_end(Scanner *scanner, TSLexer *lexer, bool file_direc
 // Reads an operator of at least two characters. C# always takes the longest operator.
 static bool scan_operator(TSLexer *lexer, const bool *valid_symbols) {
     static const struct {
-        char text[2];
-        enum TokenType token;
+        char text[3];
+        uint8_t token;
     } operators[] = {
         {"==", EQUAL},     {"!=", NOT_EQUAL}, {"=>", ARROW},     {"->", POINTER_ARROW},
         {"&&", LOGICAL_AND}, {"||", LOGICAL_OR}, {"++", INCREMENT}, {"--", DECREMENT},

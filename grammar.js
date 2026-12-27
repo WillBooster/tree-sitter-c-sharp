@@ -260,7 +260,7 @@ module.exports = grammar({
     [$.attribute, $.type, $.recursive_pattern],
     [$.tuple_pattern, $._simple_name],
     [$.type_parameter, $._simple_name],
-    [$.binary_expression, $._bitwise_constant_expression],
+    [$.constant_pattern, $.expression],
     [$._named_subpattern, $.subpattern],
   ],
 
@@ -1135,6 +1135,7 @@ module.exports = grammar({
         $._shift_expression,
         $.assignment_expression,
         $.binary_expression,
+        alias($._bitwise_constant_expression, $.binary_expression),
         $.conditional_expression,
         $.is_pattern_expression,
         $.as_expression,
@@ -1240,9 +1241,6 @@ module.exports = grammar({
         .../** @type {[import('@willbooster/web-tree-sitter/dsl').RuleOrLiteral, number][]} */ ([
           [operator('&&'), PREC.LOGICAL_AND],
           [operator('||'), PREC.LOGICAL_OR],
-          ['&', PREC.AND],
-          ['^', PREC.XOR],
-          ['|', PREC.OR],
           [lessThan(), PREC.REL],
           ['<=', PREC.REL],
           [operator('=='), PREC.EQUAL],
@@ -1710,16 +1708,7 @@ module.exports = grammar({
     character_literal_content: () => token.immediate(/[^'\\\r\n\u0085\u2028\u2029]/),
 
     integer_literal: () =>
-      token(
-        seq(
-          choice(
-            decimalDigitSequence, // Decimal
-            /0[xX][0-9a-fA-F_]*[0-9a-fA-F]+/, // Hex
-            /0[bB][01_]*[01]+/ // Binary
-          ),
-          optional(/([uU][lL]?|[lL][uU]?)/)
-        )
-      ),
+      token(seq(choice(decimalDigitSequence, /0[xX][0-9a-fA-F_]+/, /0[bB][01_]+/), optional(/[uUlL]{1,2}/))),
 
     real_literal: () => {
       const suffix = /[fFdDmM]/;

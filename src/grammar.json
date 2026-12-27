@@ -7010,6 +7010,15 @@
           "name": "binary_expression"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_bitwise_constant_expression"
+          },
+          "named": true,
+          "value": "binary_expression"
+        },
+        {
           "type": "SYMBOL",
           "name": "conditional_expression"
         },
@@ -7502,105 +7511,6 @@
                   },
                   "named": false,
                   "value": "||"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "right",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC_LEFT",
-          "value": 8,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "left",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "operator",
-                "content": {
-                  "type": "STRING",
-                  "value": "&"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "right",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC_LEFT",
-          "value": 7,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "left",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "operator",
-                "content": {
-                  "type": "STRING",
-                  "value": "^"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "right",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC_LEFT",
-          "value": 6,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "left",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "expression"
-                }
-              },
-              {
-                "type": "FIELD",
-                "name": "operator",
-                "content": {
-                  "type": "STRING",
-                  "value": "|"
                 }
               },
               {
@@ -11789,11 +11699,11 @@
               },
               {
                 "type": "PATTERN",
-                "value": "0[xX][0-9a-fA-F_]*[0-9a-fA-F]+"
+                "value": "0[xX][0-9a-fA-F_]+"
               },
               {
                 "type": "PATTERN",
-                "value": "0[bB][01_]*[01]+"
+                "value": "0[bB][01_]+"
               }
             ]
           },
@@ -11802,7 +11712,7 @@
             "members": [
               {
                 "type": "PATTERN",
-                "value": "([uU][lL]?|[lL][uU]?)"
+                "value": "[uUlL]{1,2}"
               },
               {
                 "type": "BLANK"
@@ -13851,8 +13761,8 @@
       "_simple_name"
     ],
     [
-      "binary_expression",
-      "_bitwise_constant_expression"
+      "constant_pattern",
+      "expression"
     ],
     [
       "_named_subpattern",

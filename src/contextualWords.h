@@ -22,6 +22,8 @@ static bool await_continues_identifier(TSLexer *lexer);
 static bool continues_expression(TSLexer *lexer);
 static bool starts_pattern(TSLexer *lexer);
 static bool is_word(const char *word, size_t length, const Word *words, size_t count);
+static size_t read_keyword(TSLexer *lexer, Word word);
+static bool can_start_keyword(int32_t first, bool designation);
 static size_t read_word(TSLexer *lexer, Word word);
 static bool follow_parentheses(TSLexer *lexer);
 static bool precedes_designations(TSLexer *lexer, bool adjacent);
@@ -36,17 +38,15 @@ static const Word OPERATOR_WORDS[] = {
 };
 
 static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols) {
-    int32_t first = lexer->lookahead;
     bool designation = valid_symbols[DESIGNATION_WORD];
-    if (!is_ascii_in(first, "acfgnprsuvwy") && !(designation && is_ascii_in(first, "bdeijlo"))) return NOT_STARTED;
+    if (!can_start_keyword(lexer->lookahead, designation)) return NOT_STARTED;
     Word word;
-    size_t length = read_word(lexer, word);
-    if (lexer->lookahead == '\\') return MISMATCHED;
-    lexer->mark_end(lexer);
+    size_t length = read_keyword(lexer, word);
+    if (!length) return MISMATCHED;
 
     static const struct {
         Word text;
-        enum TokenType token;
+        uint8_t token;
     } keywords[] = {
         {"await", AWAIT_IDENTIFIER},     {"async", CONTEXTUAL_MODIFIER},    {"closed", CONTEXTUAL_MODIFIER},
         {"file", CONTEXTUAL_MODIFIER},   {"partial", CONTEXTUAL_MODIFIER},  {"required", CONTEXTUAL_MODIFIER},
@@ -56,20 +56,37 @@ static ScanResult scan_contextual_word(TSLexer *lexer, const bool *valid_symbols
         {"yield", YIELD_KEYWORD},
     };
     for (size_t i = 0; i < sizeof keywords / sizeof *keywords; i++) {
-        if (!buf_equals(word, length, keywords[i].text)) continue;
+        if (word[0] != keywords[i].text[0] || !buf_equals(word, length, keywords[i].text)) continue;
         enum TokenType token = keywords[i].token;
         if (!valid_symbols[token]) break;
+        lexer->mark_end(lexer);
         lexer->result_symbol = token;
-        return keyword_context_follows(lexer, token, first == 'a') ? MATCHED : MISMATCHED;
+        return keyword_context_follows(lexer, token, word[0] == 'a') ? MATCHED : MISMATCHED;
     }
     static const Word designations[] = {"and", "ascending", "by", "descending", "equals", "group", "into", "join", "let",
                                         "on", "or", "orderby", "select", "when", "where"};
     if (!designation || !IS_WORD(word, length, designations)) return MISMATCHED;
+    lexer->mark_end(lexer);
     lexer->result_symbol = DESIGNATION_WORD;
     static const Word combinators[] = {"and", "or", "when"};
     static const Word directions[] = {"ascending", "descending"};
     return names_variable(lexer, IS_WORD(word, length, combinators), IS_WORD(word, length, directions)) ? MATCHED
                                                                                                         : MISMATCHED;
+}
+
+static bool can_start_keyword(int32_t first, bool designation) {
+    if (first < 'a' || first > 'z') return false;
+    return is_ascii_in(first, "acfgnprsuvwy") || (designation && is_ascii_in(first, "bdeijlo"));
+}
+
+static size_t read_keyword(TSLexer *lexer, Word word) {
+    size_t length = 0;
+    while (lexer->lookahead >= 'a' && lexer->lookahead <= 'z') {
+        if (length == sizeof(Word) - 1) return 0;
+        word[length++] = (char)lexer->lookahead;
+        advance(lexer);
+    }
+    return is_id_continue(lexer->lookahead) || lexer->lookahead == '\\' ? 0 : length;
 }
 
 static bool keyword_context_follows(TSLexer *lexer, enum TokenType token, bool async) {
