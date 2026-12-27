@@ -220,11 +220,11 @@ module.exports = grammar({
     [$._deconstruction, $.type],
     [$._simple_name, $.generic_name],
     [$.enum_header],
-    [$._array_base_type, $.array_creation_expression],
+    [$._element_type, $.array_creation_expression],
     [$.type, $.array_creation_expression],
     [$.array_creation_expression, $._creation_array_type],
     [$.modifier, $.anonymous_method_expression],
-    [$._array_base_type, $.stackalloc_expression],
+    [$._element_type, $.stackalloc_expression],
     [$._simple_name, $._generic_type_name],
     [$.using_directive],
     [$.attribute, $.type],
@@ -289,7 +289,6 @@ module.exports = grammar({
   inline: ($) => [
     $._namespace_member_declaration,
     $._unmodified_type,
-    $._non_array_type,
     $._named_or_tuple_type,
     $._nullable_base_type,
     $._parameter_type_with_modifiers,
@@ -788,17 +787,16 @@ module.exports = grammar({
 
     type: ($) => choice($._unmodified_type, $.implicit_type, $.ref_type, $.scoped_type),
 
-    _unmodified_type: ($) => choice($.array_type, $._non_array_type),
-
-    _non_array_type: ($) => choice($._named_or_tuple_type, $.nullable_type, $.pointer_type, $.function_pointer_type),
+    _unmodified_type: ($) =>
+      choice($.array_type, $._named_or_tuple_type, $.nullable_type, $.pointer_type, $.function_pointer_type),
 
     _named_or_tuple_type: ($) => choice($._name, $.predefined_type, $.tuple_type),
 
     implicit_type: () => contextual('var'),
 
-    array_type: ($) => prec.dynamic(3, seq(field('type', $._array_base_type), field('rank', $.array_rank_specifier))),
+    array_type: ($) => prec.dynamic(3, seq(field('type', $._element_type), field('rank', $.array_rank_specifier))),
 
-    _array_base_type: ($) => $._unmodified_type,
+    _element_type: ($) => $._unmodified_type,
 
     array_rank_specifier: ($) => seq('[', commaSep(optional(prec.dynamic(-3, $.expression))), ']'),
 
@@ -806,9 +804,7 @@ module.exports = grammar({
 
     _nullable_base_type: ($) => choice($.array_type, $._named_or_tuple_type),
 
-    pointer_type: ($) => seq(field('type', $._pointer_base_type), '*'),
-
-    _pointer_base_type: ($) => $._non_array_type,
+    pointer_type: ($) => seq(field('type', $._element_type), '*'),
 
     function_pointer_type: ($) =>
       seq('delegate', '*', optional($.calling_convention), '<', commaSep1($.function_pointer_parameter), '>'),

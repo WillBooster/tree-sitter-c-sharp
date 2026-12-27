@@ -3901,15 +3901,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_non_array_type"
-        }
-      ]
-    },
-    "_non_array_type": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
           "name": "_named_or_tuple_type"
         },
         {
@@ -3963,7 +3954,7 @@
             "name": "type",
             "content": {
               "type": "SYMBOL",
-              "name": "_array_base_type"
+              "name": "_element_type"
             }
           },
           {
@@ -3977,7 +3968,7 @@
         ]
       }
     },
-    "_array_base_type": {
+    "_element_type": {
       "type": "SYMBOL",
       "name": "_unmodified_type"
     },
@@ -4116,7 +4107,7 @@
           "name": "type",
           "content": {
             "type": "SYMBOL",
-            "name": "_pointer_base_type"
+            "name": "_element_type"
           }
         },
         {
@@ -4124,10 +4115,6 @@
           "value": "*"
         }
       ]
-    },
-    "_pointer_base_type": {
-      "type": "SYMBOL",
-      "name": "_non_array_type"
     },
     "function_pointer_type": {
       "type": "SEQ",
@@ -13702,7 +13689,7 @@
       "enum_header"
     ],
     [
-      "_array_base_type",
+      "_element_type",
       "array_creation_expression"
     ],
     [
@@ -13718,7 +13705,7 @@
       "anonymous_method_expression"
     ],
     [
-      "_array_base_type",
+      "_element_type",
       "stackalloc_expression"
     ],
     [
@@ -14135,7 +14122,6 @@
   "inline": [
     "_namespace_member_declaration",
     "_unmodified_type",
-    "_non_array_type",
     "_named_or_tuple_type",
     "_nullable_base_type",
     "_parameter_type_with_modifiers",

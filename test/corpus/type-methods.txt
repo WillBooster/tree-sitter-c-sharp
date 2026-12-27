@@ -483,3 +483,36 @@ class A {
           (parameter
             (predefined_type)
             (identifier)))))))
+
+================================================================================
+Pointers to arrays in method parameters
+================================================================================
+
+unsafe class Worker {
+    void Fetch(string[]* names, Item[,]* values) {}
+}
+
+---
+
+(compilation_unit
+  (class_declaration
+    (modifier)
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (pointer_type
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier)))
+            name: (identifier))
+          (parameter
+            type: (pointer_type
+              type: (array_type
+                type: (identifier)
+                rank: (array_rank_specifier)))
+            name: (identifier)))
+        body: (block)))))
