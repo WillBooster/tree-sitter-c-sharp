@@ -109,12 +109,12 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter) in the range `>=56.0.0, <61.0.0`.
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter) in the range `>=56.0.0, <62.0.0`.
 Cargo allows one copy of the native library, so all grammars must share a compatible runtime.
 Skip the first command when the project already depends on a version in this range.
 
 ```sh
-cargo add 'willbooster-tree-sitter@>=56.0.0, <61.0.0' --rename tree-sitter
+cargo add 'willbooster-tree-sitter@>=56.0.0, <62.0.0' --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 
