@@ -958,7 +958,7 @@ module.exports = grammar({
         '(',
         choice(
           seq(field('type', $.type), field('left', choice($.identifier, $.tuple_pattern))),
-          field('left', $.expression)
+          field('left', choice($.identifier, $.tuple_expression))
         ),
         'in',
         field('right', $.expression),
