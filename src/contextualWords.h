@@ -13,8 +13,7 @@ static bool precedes_query_source(TSLexer *lexer);
 static bool precedes_scoped_type(TSLexer *lexer);
 static bool precedes_parameter(TSLexer *lexer);
 static bool precedes_arrow(TSLexer *lexer);
-static bool precedes_union_name(TSLexer *lexer);
-static bool precedes_record_name(TSLexer *lexer);
+static bool precedes_type_declaration_name(TSLexer *lexer);
 static bool precedes_word(TSLexer *lexer, const char *first, const char *second);
 static bool names_variable(TSLexer *lexer, bool combinator, bool direction);
 static bool precedes_operand(TSLexer *lexer);
@@ -101,8 +100,8 @@ static bool keyword_context_follows(TSLexer *lexer, enum TokenType token, bool a
         case NAMEOF_KEYWORD: return lexer->lookahead == '(';
         case WITH_KEYWORD: return lexer->lookahead == '{';
         case SCOPED_KEYWORD: return precedes_scoped_type(lexer);
-        case UNION_KEYWORD: return precedes_union_name(lexer);
-        case RECORD_KEYWORD: return precedes_record_name(lexer);
+        case UNION_KEYWORD:
+        case RECORD_KEYWORD: return precedes_type_declaration_name(lexer);
         default: return lexer->lookahead == '(' ? precedes_designations(lexer, adjacent) : precedes_name(lexer);
     }
 }
@@ -245,15 +244,7 @@ static bool precedes_arrow(TSLexer *lexer) {
     return lexer->lookahead == '>';
 }
 
-static bool precedes_union_name(TSLexer *lexer) {
-    if (!precedes_name(lexer)) return false;
-    advance_identifier(lexer);
-    return reach_token(lexer) && is_ascii_in(lexer->lookahead, "(<");
-}
-
-// After `record` and a name, an initializer declares a field or local, and an expression body a method, of a type named
-// `record`.
-static bool precedes_record_name(TSLexer *lexer) {
+static bool precedes_type_declaration_name(TSLexer *lexer) {
     if (!precedes_name(lexer)) return false;
     advance_identifier(lexer);
     if (!reach_token(lexer)) return true;

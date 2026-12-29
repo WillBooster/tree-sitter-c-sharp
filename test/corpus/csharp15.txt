@@ -68,6 +68,37 @@ class C {
             (identifier)))))))
 
 ================================================================================
+Partial union declarations share one case list
+================================================================================
+
+partial union Result(int, string);
+partial union Result {
+  public class Details {}
+}
+partial union Result;
+
+---
+
+(compilation_unit
+  (union_declaration
+    (modifier)
+    (identifier)
+    (union_case_list
+      (predefined_type)
+      (predefined_type)))
+  (union_declaration
+    (modifier)
+    (identifier)
+    (declaration_list
+      (class_declaration
+        (modifier)
+        (identifier)
+        (declaration_list))))
+  (union_declaration
+    (modifier)
+    (identifier)))
+
+================================================================================
 C# 15 jumps, collection arguments and unsafe expressions
 ================================================================================
 

@@ -448,7 +448,7 @@ module.exports = grammar({
         contextual('union'),
         field('name', $.identifier),
         optional(field('type_parameters', $.type_parameter_list)),
-        field('cases', $.union_case_list),
+        optional(field('cases', $.union_case_list)),
         optional($._type_header_end),
         $._declaration_list_body
       ),
