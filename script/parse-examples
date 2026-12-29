@@ -82,6 +82,7 @@ clone runtime https://github.com/dotnet/runtime 6d574553e558082e62acb45eec182efb
   '/src/libraries/System.Net.Http/src/' '/src/libraries/System.Private.CoreLib/src/' '/src/libraries/System.Text.Json/src/' '!*.wit.*.cs' '!WasiHttp.cs' '!WasiPoll.cs' '!CharUnicodeInfoData.cs' '!EncodingData.cs' '!/src/libraries/System.Private.CoreLib/src/System/Diagnostics/Tracing/TraceLogging/EnumHelper.cs' "${generated[@]}" # MIT
 clone StackExchange.Redis https://github.com/StackExchange/StackExchange.Redis 9b6ce9c64e82ee3ad52157309874cda4718565e6 '/tests/StackExchange.Redis.Tests/TransportMaintenance*' "${generated[@]}" # MIT
 clone stride https://github.com/stride3d/stride ab43b334a7fe8c10fc449cc364de8fe3ff2f0ead '/sources/shaders/Stride.Shaders.Parsers/Parsing/' "${generated[@]}" # MIT
+clone Sudoku https://github.com/kyoyama-kazusa/Sudoku af01a1a7c35649b0e4a439d3be735c113ea20fd4 '/src/Sudoku.Analytics/Analytics/Construction/Components/NodeParents*.cs' # MIT
 
 files=$(mktemp)
 output=$(mktemp)
