@@ -68,6 +68,7 @@ clone eShop https://github.com/dotnet/eShop f75cb1d7f56b6a65dbe0eb578a3e8317a542
 clone MantleCMS https://github.com/gordon-matt/MantleCMS cee194241e05cbf8db9cc183786d0edabc908f19 '/Mantle.Web.Abstractions/Helpers/' "${generated[@]}" # MIT
 clone maui https://github.com/dotnet/maui c508a27bf47b0b5cdc63922c63e92fb812dc8183 '/src/Controls/tests/DeviceTests/Elements/View/ViewTests.Windows.cs' "${generated[@]}" # MIT
 clone Mirror https://github.com/MirrorNetworking/Mirror ff17fbdad17dd9229a9fb1e1ffd7ee58ce33e1f8 '/Assets/Mirror/' '!/Assets/Mirror/Tests/' "${generated[@]}" # MIT
+clone monodevelop https://github.com/mono/monodevelop ba01d2d6d3c84e92a6b5f360dac76ee821547529 '/main/src/addins/MonoDevelop.AspNetCore/Templates/MiddlewareClassTemplate.cs' # LGPL-2.1
 clone Moodles https://github.com/kawaii/Moodles f4b7578c79fcabf42eda3b866736ed35955f3671 '/Moodles/GameHelpers/CharaWatcher.cs' # BSD-3-Clause
 clone Newtonsoft.Json https://github.com/JamesNK/Newtonsoft.Json 52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa # MIT
 clone nunit https://github.com/nunit/nunit 803adc6b56ec4cba1e917204b1f5797f2d879361 # MIT

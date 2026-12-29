@@ -270,7 +270,7 @@ module.exports = grammar({
 
   extras: ($) => [
     new RegExp(`[${directiveWhitespace}]+`),
-    $.comment,
+    sym('comment'),
     $.preproc_region,
     $.preproc_endregion,
     $.preproc_line,
@@ -1930,8 +1930,6 @@ module.exports = grammar({
       ),
 
     shebang_directive: () => token(seq('#!', /[^\r\n\u0085\u2028\u2029]*/)),
-
-    comment: () => token(choice(seq('//', /[^\r\n\u0085\u2028\u2029]*/), seq('/*', /[^*]*\*+([^/*][^*]*\*+)*/, '/'))),
   },
 });
 
