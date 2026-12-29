@@ -15,9 +15,9 @@
 //! ```
 //!
 //! The parser uses WillBooster ABI `0x57420017` and requires `willbooster-tree-sitter`
-//! in the range `>=60.0.3, <62.0.0`. Tests and fuzzing use 61.0.5.
+//! in the range `>=60.0.3, <63.0.0`. Tests and fuzzing use 62.0.0.
 //!
-//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/61.0.5/tree_sitter/struct.Parser.html
+//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/62.0.0/tree_sitter/struct.Parser.html
 //! [tree-sitter]: https://tree-sitter.github.io/
 
 pub mod configuration;
