@@ -58,10 +58,10 @@ field names, and the trees that error recovery produces may change; such changes
 ## Usage
 
 The npm package ships `tree-sitter-c_sharp.wasm` for
-[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/62.0.0), which runs in Node.js, Bun,
+[@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter/v/62.0.9), which runs in Node.js, Bun,
 browsers, and Cloudflare Workers.
-The parser uses WillBooster ABI `0x57420017`, which requires `@willbooster/web-tree-sitter` 60.0.3 or later.
-The package tests use 62.0.0.
+The parser uses WillBooster ABI `0x57420018`, which requires `@willbooster/web-tree-sitter` 62.0.3 or later.
+The package tests use 62.0.9.
 Install the runtime alongside the grammar when using the Wasm parser; it remains an optional peer for consumers that only use the grammar source.
 
 In Node.js and Bun, load it from the package:
@@ -109,12 +109,12 @@ When extending the source grammar, use `grammar.js` and the files under `src/` f
 Their external tokens and serialized scanner state must match.
 
 In Rust, depend on the [crate](https://crates.io/crates/willbooster-tree-sitter-c-sharp) and on
-[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter) in the range `>=60.0.3, <63.0.0`.
+[willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter) in the range `>=62.0.3, <63.0.0`.
 Cargo allows one copy of the native library, so all grammars must share a compatible runtime.
 Skip the first command when the project already depends on a version in this range.
 
 ```sh
-cargo add 'willbooster-tree-sitter@>=60.0.3, <63.0.0' --rename tree-sitter
+cargo add 'willbooster-tree-sitter@>=62.0.3, <63.0.0' --rename tree-sitter
 cargo add willbooster-tree-sitter-c-sharp --rename tree-sitter-c-sharp
 ```
 

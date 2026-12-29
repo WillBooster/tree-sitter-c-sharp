@@ -1,2 +1,1 @@
 examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitTests/BookmarkResolverTests.Common.cs
-examples/PowerToys/src/settings-ui/Settings.UI/ViewModels/PowerLauncherViewModel.cs

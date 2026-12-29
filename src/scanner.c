@@ -114,10 +114,19 @@ static bool skip_ws_and_comments(TSLexer *lexer) {
     }
 }
 
+static bool scan_line_tail(TSLexer *lexer, enum TokenType symbol) {
+    advance_to_line_end(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = symbol;
+    return true;
+}
+
 static bool scan_slash(TSLexer *lexer, const bool *valid_symbols) {
     advance(lexer);
     if (lexer->lookahead == '=') return finish_operator(lexer, valid_symbols, ASSIGNMENT_OPERATOR);
-    if (lexer->lookahead != '*' || !valid_symbols[COMMENT]) return false;
+    if (!valid_symbols[COMMENT]) return false;
+    if (lexer->lookahead == '/') return scan_line_tail(lexer, COMMENT);
+    if (lexer->lookahead != '*') return false;
     advance(lexer);
     const uint8_t stops = TSCommentStopLF | TSCommentStopCR | TSCommentStopNEL | TSCommentStopLS | TSCommentStopPS;
     lexer->scan_block_comment(lexer, stops);
@@ -250,13 +259,6 @@ static bool scan_file_directive_prefix(TSLexer *lexer) {
     return true;
 }
 
-static bool scan_preproc_arg(TSLexer *lexer, enum TokenType symbol) {
-    advance_to_line_end(lexer);
-    lexer->mark_end(lexer);
-    lexer->result_symbol = symbol;
-    return true;
-}
-
 static bool scan_file_directive_kind(TSLexer *lexer);
 static bool scan_pragma_boundary(TSLexer *lexer);
 static bool scan_pragma_text(TSLexer *lexer);
@@ -272,7 +274,7 @@ static int32_t advance_skipping_literal(TSLexer *lexer);
 #include "interpolation.h"
 
 static ScanResult scan_code(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
-static ScanResult scan_message(TSLexer *lexer);
+static bool scan_message(TSLexer *lexer);
 static bool scan_directive_end(Scanner *scanner, TSLexer *lexer, bool file_directive);
 static bool scan_less_than(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_operator(TSLexer *lexer, const bool *valid_symbols);
@@ -311,10 +313,7 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
         if (lambda != NOT_STARTED) return lambda == MATCHED;
     }
 
-    if (valid_symbols[PREPROC_ARG]) {
-        ScanResult message = scan_message(lexer);
-        if (message != NOT_STARTED) return message == MATCHED;
-    }
+    if (valid_symbols[PREPROC_ARG] && scan_message(lexer)) return true;
     if (valid_symbols[DIRECTIVE_NEWLINE] || valid_symbols[FILE_DIRECTIVE_NEWLINE]) {
         return scan_directive_end(scanner, lexer, valid_symbols[FILE_DIRECTIVE_NEWLINE]);
     }
@@ -356,16 +355,15 @@ static ScanResult scan_code(Scanner *scanner, TSLexer *lexer, const bool *valid_
     return matched ? MATCHED : MISMATCHED;
 }
 
-// Reads the text after `#error`, `#region`, or the like.
-static ScanResult scan_message(TSLexer *lexer) {
+static bool scan_message(TSLexer *lexer) {
     while (is_directive_horizontal(lexer->lookahead)) skip(lexer);
-    if (at_eof(lexer) || is_line_terminator(lexer->lookahead)) return NOT_STARTED;
+    if (at_eof(lexer) || is_line_terminator(lexer->lookahead)) return false;
+    // The compiler reads only a leading `//` as a comment. `/*` and any later `//` belong to the message.
     if (lexer->lookahead == '/') {
         advance(lexer);
-        // The compiler reads only a leading `//` as a comment; `/*` and any later `//` belong to the message.
-        if (lexer->lookahead == '/') return MISMATCHED;
+        if (lexer->lookahead == '/') return scan_line_tail(lexer, COMMENT);
     }
-    return scan_preproc_arg(lexer, PREPROC_ARG) ? MATCHED : MISMATCHED;
+    return scan_line_tail(lexer, PREPROC_ARG);
 }
 
 // Reads the line break that ends a directive, or the end of the input, which no regex token can match.
@@ -502,7 +500,7 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     advance(lexer);
     if (lexer->lookahead != ':') return scan_preproc_inactive(lexer);
     advance(lexer);
-    return line_start ? scan_file_directive_kind(lexer) : scan_preproc_arg(lexer, PREPROC_ARG);
+    return line_start ? scan_file_directive_kind(lexer) : scan_line_tail(lexer, PREPROC_ARG);
 }
 
 #include "preprocInactive.h"
