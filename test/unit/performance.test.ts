@@ -655,8 +655,8 @@ interface ParseCpuSample {
 }
 
 const MaxGrowth = 18;
-// process.threadCpuUsage reports microseconds.
 const MaxLargeMicroseconds = 5_000_000;
+const MinBatchMicroseconds = 20_000;
 
 // Thread CPU time excludes competing test files and background compilation. The growth limit permits roughly n^1.25
 // scaling across a tenfold input increase; the absolute limit also catches a uniformly slow parser.
@@ -685,7 +685,7 @@ function fastestMicroseconds(samples: ParseCpuSample[]): number {
   return Math.min(...samples.map((sample) => sample.cpuMicroseconds));
 }
 
-function parseCpuTime(source: string, expectedErrors: ErrorExpectation = true): ParseCpuSample {
+function parseCpuTime(source: string, expectedErrors: ErrorExpectation): ParseCpuSample {
   const wallStart = performance.now();
   const start = process.threadCpuUsage();
   let samples = 0;
@@ -700,7 +700,7 @@ function parseCpuTime(source: string, expectedErrors: ErrorExpectation = true): 
     samples++;
     const { system, user } = process.threadCpuUsage(start);
     elapsed = system + user;
-  } while (elapsed < 50_000);
+  } while (elapsed < MinBatchMicroseconds);
   const wallMilliseconds = performance.now() - wallStart;
   expect(allMatchErrors).toBe(true);
   return {
