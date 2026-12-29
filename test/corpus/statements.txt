@@ -1082,3 +1082,31 @@ ref T Choice(bool condition, ref T a, ref T b)
                       (identifier))
                     alternative: (ref_expression
                       (identifier))))))))))))
+
+================================================================================
+Pointer declarations in foreach loops
+================================================================================
+
+foreach (Entry* item in items) { }
+foreach (Cell<int>* cell in cells) { }
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (identifier))
+      left: (identifier)
+      right: (identifier)
+      body: (block)))
+  (global_statement
+    (foreach_statement
+      type: (pointer_type
+        type: (generic_name
+          (identifier)
+          (type_argument_list
+            (predefined_type))))
+      left: (identifier)
+      right: (identifier)
+      body: (block))))

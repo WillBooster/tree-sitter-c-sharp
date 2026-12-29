@@ -3492,7 +3492,11 @@
         "required": true,
         "types": [
           {
-            "type": "expression",
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "tuple_expression",
             "named": true
           },
           {
