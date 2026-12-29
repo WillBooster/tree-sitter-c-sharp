@@ -293,6 +293,7 @@ module.exports = grammar({
     $._nullable_base_type,
     $._parameter_type_with_modifiers,
     $._top_level_item_no_statement,
+    $._lambda_parameters,
   ],
 
   precedences: ($) => [
