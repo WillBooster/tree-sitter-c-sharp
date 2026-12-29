@@ -14,10 +14,10 @@
 //! assert!(!tree.root_node().has_error());
 //! ```
 //!
-//! The parser uses WillBooster ABI `0x57420017` and requires `willbooster-tree-sitter`
-//! in the range `>=60.0.3, <63.0.0`. Tests and fuzzing use 62.0.0.
+//! The parser uses WillBooster ABI `0x57420018` and requires `willbooster-tree-sitter`
+//! in the range `>=62.0.3, <63.0.0`. Tests and fuzzing use 62.0.9.
 //!
-//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/62.0.0/tree_sitter/struct.Parser.html
+//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/62.0.9/tree_sitter/struct.Parser.html
 //! [tree-sitter]: https://tree-sitter.github.io/
 
 pub mod configuration;
@@ -44,9 +44,42 @@ mod tests {
     fn generated_abi_matches_the_documented_version() {
         assert_eq!(
             tree_sitter::Language::from(super::LANGUAGE).abi_version(),
-            0x5742_0017,
+            0x5742_0018,
             "Check the minimum Rust and npm runtime versions against the generated ABI"
         );
+    }
+
+    #[test]
+    fn line_comment_keeps_non_utf8_bytes_until_the_line_break() {
+        let mut parser = Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        let code = b"// don\x92t\r\nclass C {}";
+        let tree = parser.parse(code).unwrap();
+        let root = tree.root_node();
+        assert!(!root.has_error());
+        let comment = root.named_child(0).unwrap();
+        assert_eq!(comment.kind(), "comment");
+        assert_eq!(&code[comment.byte_range()], b"// don\x92t");
+        assert_eq!(root.named_child(1).unwrap().kind(), "class_declaration");
+    }
+
+    #[test]
+    fn comments_during_recovery_keep_the_next_class_at_file_scope() {
+        let mut parser = Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        for comment in ["// if (open) {", "/*\n if (open) {\n*/"] {
+            let prefix = "class A { void F() { ) ";
+            let code = format!("{prefix}{comment}\n}} }}\nclass B {{}}");
+            let tree = parser.parse(&code).unwrap();
+            let root = tree.root_node();
+            let node = root
+                .named_descendant_for_byte_range(prefix.len(), prefix.len() + comment.len())
+                .unwrap();
+            assert_eq!(node.kind(), "comment");
+            let next = root.named_child(1).unwrap();
+            assert_eq!(next.kind(), "class_declaration");
+            assert_eq!(&code[next.byte_range()], "class B {}");
+        }
     }
 
     // The input was captured by `tree-sitter fuzz` with TREE_SITTER_SEED=1133.
