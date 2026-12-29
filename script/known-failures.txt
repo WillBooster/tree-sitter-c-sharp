@@ -1,1 +1,2 @@
 examples/PowerToys/src/modules/cmdpal/Tests/Microsoft.CmdPal.Ext.Bookmarks.UnitTests/BookmarkResolverTests.Common.cs
+examples/monodevelop/main/src/addins/MonoDevelop.AspNetCore/Templates/MiddlewareClassTemplate.cs

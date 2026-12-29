@@ -63,6 +63,25 @@ mod tests {
         assert_eq!(root.named_child(1).unwrap().kind(), "class_declaration");
     }
 
+    #[test]
+    fn comments_during_recovery_keep_the_next_class_at_file_scope() {
+        let mut parser = Parser::new();
+        parser.set_language(&super::LANGUAGE.into()).unwrap();
+        for comment in ["// if (open) {", "/*\n if (open) {\n*/"] {
+            let prefix = "class A { void F() { ) ";
+            let code = format!("{prefix}{comment}\n}} }}\nclass B {{}}");
+            let tree = parser.parse(&code).unwrap();
+            let root = tree.root_node();
+            let node = root
+                .named_descendant_for_byte_range(prefix.len(), prefix.len() + comment.len())
+                .unwrap();
+            assert_eq!(node.kind(), "comment");
+            let next = root.named_child(1).unwrap();
+            assert_eq!(next.kind(), "class_declaration");
+            assert_eq!(&code[next.byte_range()], "class B {}");
+        }
+    }
+
     // The input was captured by `tree-sitter fuzz` with TREE_SITTER_SEED=1133.
     #[test]
     fn test_parsing_var_as_an_implicit_type_after_an_error_on_a_preceding_line() {

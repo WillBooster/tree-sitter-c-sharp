@@ -121,10 +121,7 @@ static bool scan_line_tail(TSLexer *lexer, enum TokenType symbol) {
     return true;
 }
 
-static bool scan_slash(TSLexer *lexer, const bool *valid_symbols) {
-    advance(lexer);
-    if (lexer->lookahead == '=') return finish_operator(lexer, valid_symbols, ASSIGNMENT_OPERATOR);
-    if (!valid_symbols[COMMENT]) return false;
+static bool scan_comment_after_slash(TSLexer *lexer) {
     if (lexer->lookahead == '/') return scan_line_tail(lexer, COMMENT);
     if (lexer->lookahead != '*') return false;
     advance(lexer);
@@ -133,6 +130,12 @@ static bool scan_slash(TSLexer *lexer, const bool *valid_symbols) {
     lexer->mark_end(lexer);
     lexer->result_symbol = COMMENT;
     return true;
+}
+
+static bool scan_slash(TSLexer *lexer, const bool *valid_symbols) {
+    advance(lexer);
+    if (lexer->lookahead == '=') return finish_operator(lexer, valid_symbols, ASSIGNMENT_OPERATOR);
+    return valid_symbols[COMMENT] && scan_comment_after_slash(lexer);
 }
 
 static bool skip_block_comment(TSLexer *lexer) {
@@ -495,6 +498,10 @@ static bool scan_recovery(Scanner *scanner, TSLexer *lexer, bool next_file_direc
     }
     if (scanner->interpolation_stack.size && lexer->lookahead == '"') {
         return scan_interpolation_recovery(scanner, lexer);
+    }
+    if (lexer->lookahead == '/') {
+        advance(lexer);
+        return scan_comment_after_slash(lexer);
     }
     if (lexer->lookahead != '#') return false;
     advance(lexer);
