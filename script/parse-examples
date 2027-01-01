@@ -73,7 +73,6 @@ prepareCheckout() {
 }
 
 cd "$(dirname "$0")/.."
-export TREE_SITTER_LIBDIR=$PWD/.tmp/tree-sitter-lib
 
 # Each repository's license (SPDX) follows its pin. Together they cover applications (CMS, desktop, web, mobile, and
 # game code) and libraries in ASP.NET Core, Blazor, EF Core, .NET MAUI, WPF, WinUI, and Unity, along with the .NET base
