@@ -14,10 +14,10 @@
 //! assert!(!tree.root_node().has_error());
 //! ```
 //!
-//! The parser uses WillBooster ABI `0x57420018` and requires `willbooster-tree-sitter`
-//! in the range `>=62.0.3, <63.0.0`. Tests and fuzzing use 62.0.9.
+//! The parser uses WillBooster ABI `0x57420019` and requires `willbooster-tree-sitter`
+//! in the range `>=63.0.0, <64.0.0`. Tests and fuzzing use 63.0.0.
 //!
-//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/62.0.9/tree_sitter/struct.Parser.html
+//! [`Parser`]: https://docs.rs/willbooster-tree-sitter/63.0.0/tree_sitter/struct.Parser.html
 //! [tree-sitter]: https://tree-sitter.github.io/
 
 pub mod configuration;
@@ -44,7 +44,7 @@ mod tests {
     fn generated_abi_matches_the_documented_version() {
         assert_eq!(
             tree_sitter::Language::from(super::LANGUAGE).abi_version(),
-            0x5742_0018,
+            0x5742_0019,
             "Check the minimum Rust and npm runtime versions against the generated ABI"
         );
     }
